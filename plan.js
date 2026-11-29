@@ -121,12 +121,12 @@ function planDay(s){
     const late=s>='2026-11-30',later=s>='2026-12-14';
     const easy=s<'2026-11-09'?6:8;const LD=longDow(mon);const lkm=LONG[mon]!=null?LONG[mon]:8;
     const longItem=()=>it('run',LD===4?'ロング走（朝）':'ロング走',{km:lkm,detail:(LONG_NOTE[mon]?LONG_NOTE[mon]+'。':'')+P.long+(LD===4?'。水曜にずらしてもOK（その時は水木を入れ替え）':'')});
-    if(dow===1){items.push(it('genie','ジーニー ⓪〜③（30分版）',{routine:'genie',part:'short'}),pplItem('base',late?'legs':'legsOld',late?{extra:'翌日はロング・関門のランを入れない'}:{}));}
-    if(dow===2&&late)items.push(pplItem('base','chest'));
+    if(dow===1){items.push(late?it('genie','ジーニー・ゴルトレ（脚の日）',{routine:'genie',part:'legs'}):it('genie','ジーニー ⓪〜③（30分版）',{routine:'genie',part:'short'}),pplItem('base',late?'legs':'legsOld',late?{extra:'翌日はロング・関門のランを入れない'}:{}));}
+    if(dow===2&&late)items.push(it('genie','ジーニー・ゴルトレ（胸の日）',{routine:'genie',part:'chest'}),pplItem('base','chest'));
     if(dow===2){items.push(it('run',late?'イージーラン＋流し':'イージーラン',{km:late&&s<'2026-12-07'?6:easy,detail:P.easy+(late?'。最後に100m×4本を気持ちよく速く（流し）':'')}));}
-    if(dow===3){items.push(it('genie','ジーニー ⓪ほぐし・②肩胸椎',{routine:'genie',part:'upper'}),pplItem('base',late?'back':'push'));if(later)items.push(it('run','ゆっくりジョグ',{km:5,detail:P.easy}));}
+    if(dow===3){items.push(late?it('genie','ジーニー・ゴルトレ（背中の日）',{routine:'genie',part:'back'}):it('genie','ジーニー ⓪ほぐし・②肩胸椎',{routine:'genie',part:'upper'}),pplItem('base',late?'back':'push'));if(later)items.push(it('run','ゆっくりジョグ',{km:5,detail:P.easy}));}
     if(dow===4){items.push(it('goltore',`ゴルトレ Day${day}`,{routine:'y'+day}));if(LD===4&&lkm)items.push(longItem());else items.push(it('run','イージーラン',{km:late?6:5,detail:P.easy}));}
-    if(dow===5){items.push(it('genie','ジーニー ⑤⑥ジャンプ・回旋（15分）',{routine:'genie',part:'power'}),pplItem('base',late?'shoulder':'pull'));}
+    if(dow===5){items.push(late?it('genie','ジーニー・ゴルトレ（肩の日）',{routine:'genie',part:'shoulder'}):it('genie','ジーニー ⑤⑥ジャンプ・回旋（15分）',{routine:'genie',part:'power'}),pplItem('base',late?'shoulder':'pull'));}
     if(dow===6){if(LD===6&&lkm)items.push(longItem());items.push(it('pilates','ピラティスチェア 10分'));}
     if(dow===0){if(late)items.push(it('run','イージーラン＋流し',{km:later?8:6,detail:P.easy+'。最後に100m×4本の流し'}));else items.push(it('off','完全OFF',{detail:'ストレッチと散歩のみ'}));}
   }
@@ -138,19 +138,19 @@ function planDay(s){
     const taper=s>='2027-02-22';
     const race=s>='2027-03-01';
     const lkm=LONG[mon]!=null?LONG[mon]:16;
-    if(dow===1){items.push(it('genie','ジーニー ⓪〜③（30分版）',{routine:'genie',part:'short'}),(race?it('off','筋トレお休み',{detail:'レース週'}):pplItem('marathon',taper?'legsLight':'legs',{extra:'翌日はロング・関門のランを入れない'})));}
-    if(dow===2&&!race)items.push(pplItem('marathon','chest'));
+    if(dow===1){items.push(race?it('genie','ジーニー ⓪〜③（30分版）',{routine:'genie',part:'short'}):it('genie','ジーニー・ゴルトレ（脚の日）',{routine:'genie',part:'legs'}),(race?it('off','筋トレお休み',{detail:'レース週'}):pplItem('marathon',taper?'legsLight':'legs',{extra:'翌日はロング・関門のランを入れない'})));}
+    if(dow===2&&!race)items.push(it('genie','ジーニー・ゴルトレ（胸の日）',{routine:'genie',part:'chest'}),pplItem('marathon','chest'));
     if(dow===2){
       if(race)items.push(it('run','刺激走',{km:6,detail:`うち3kmをマラソンペース ${P.mp}`}));
       else if(wk%2===1)items.push(it('run','1kmインターバル',{km:taper?8:10,detail:`1km×${taper?3:5}本 ${P.interval}（つなぎ400mジョグ）。アップ・ダウン込み`}));
       else items.push(it('run','テンポ走',{km:taper||s<'2027-01-11'?8:10,detail:`${taper?4:6}kmを ${P.tempo}。アップ・ダウン込み`}));
     }
-    if(dow===3){if(!race)items.push(pplItem('marathon','back'));if(!race)items.push(it('run','イージーラン',{km:taper||s<'2027-01-11'?5:6,detail:P.easy}));}
+    if(dow===3){if(!race)items.push(it('genie','ジーニー・ゴルトレ（背中の日）',{routine:'genie',part:'back'}),pplItem('marathon','back'));if(!race)items.push(it('run','イージーラン',{km:taper||s<'2027-01-11'?5:6,detail:P.easy}));}
     if(dow===4){if(race)items.push(it('run','イージーラン',{km:5,detail:P.easy}));
       else if(lkm)items.push(it('run','ロング走（朝）',{km:lkm,detail:(LONG_NOTE[mon]?LONG_NOTE[mon]+'。':'')+P.long+'。水曜にずらしてもOK'}));
       else items.push(it('run','イージーラン＋流し',{km:6,detail:P.easy+'。最後に100m×4本の流し'}));
       items.push(it('goltore','骨盤分離＋ヒップツイスト',{routine:'y2',part:'short'}));}
-    if(dow===5){if(race)items.push(it('run','刺激走（朝）',{km:3,detail:'ゆっくり3km＋流し2本。あとはよく寝る'}));else items.push(pplItem('marathon','shoulder'));}
+    if(dow===5){if(race)items.push(it('run','刺激走（朝）',{km:3,detail:'ゆっくり3km＋流し2本。あとはよく寝る'}));else items.push(it('genie','ジーニー・ゴルトレ（肩の日）',{routine:'genie',part:'shoulder'}),pplItem('marathon','shoulder'));}
     if(dow===6){items.push(it('off','OFF（走らない）',{detail:race?'レース前日。散歩と準備だけ':'ストレッチと散歩'}));}
     if(dow===0){
       if(taper)items.push(it('run','マラソンペース走',{km:10,detail:`うち6kmを ${P.mp}。本番の靴・補給で`}));

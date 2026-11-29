@@ -240,6 +240,14 @@ async function renderToday(){
 // ── ゴルフ ──
 let GOLF_R=null,GOLF_PART='';
 function golfData(r){if(r==='genie')return window.EX_G;if(r==='check')return window.EX_C;return [window.EX_Y[Number(r.slice(1))-1]];}
+// 11/29 洋平さんの指示：筋トレ（脚・胸・背中・肩）の日に、YouTubeのジーニー（香妻陣一朗プロ）とゴルトレ（ニューヨーク屋敷さん）から、同じ部位・飛距離に効く種目を合わせて出す
+const GENIE_SETS={
+  legs:{n:'脚の日',ids:['g00c','g15','g17','g09','y1c','g21','g22']},
+  chest:{n:'胸の日',ids:['g00a','g10','g14','g11','g12']},
+  back:{n:'背中の日',ids:['g00b','y1d','y1e','g08','g07']},
+  shoulder:{n:'肩の日',ids:['g02','g04','g05','g06','g18']},
+};
+function genieSet(k){const all=[...window.EX_G,...window.EX_Y].flatMap(b=>b.ex);const S=GENIE_SETS[k];return [{b:'筋トレ（'+S.n+'）に合わせた種目',t:'ジーニー＋ゴルトレ',p:'筋トレと同じ日に。ジーニー（香妻陣一朗プロ）とゴルトレ（ニューヨーク屋敷さん）の動画から、同じ部位を使って飛距離につながる種目を選んだもの。',ex:S.ids.map(id=>all.find(e=>e.id===id)).filter(Boolean)}];}
 const GOLF_NAME={genie:'ジーニールーティン',y1:'ゴルトレ Day1',y2:'ゴルトレ Day2',y3:'ゴルトレ Day3',check:'体のチェック'};
 const chkKey=(d,r)=>`golfchk:${d}:${r}`;
 function getChk(d,r){try{return JSON.parse(localStorage.getItem(chkKey(d,r))||'[]');}catch{return[];}}
@@ -254,6 +262,7 @@ function renderGolf(req){
   golfTabs();
   const r=GOLF_R;const d=today();
   let blocks=golfData(r);
+  if(r==='genie'&&GENIE_SETS[GOLF_PART])blocks=genieSet(GOLF_PART);
   if(r==='genie'&&GOLF_PART==='short')blocks=blocks.slice(0,4);
   if(r==='genie'&&GOLF_PART==='upper')blocks=[blocks[0],blocks[2]];
   if(r==='genie'&&GOLF_PART==='power')blocks=blocks.slice(5,7);
@@ -261,9 +270,9 @@ function renderGolf(req){
   if(r.startsWith('y')&&GOLF_PART==='short')blocks=[{b:'骨盤の2種目',t:'毎日OK',ex:[...window.EX_Y[1].ex.filter(e=>e.id==='y2a'),...window.EX_Y[2].ex.filter(e=>e.id==='y3a')]}];
   const chk=getChk(d,r);const all=blocks.flatMap(b=>b.ex);let n=0;
   const img=window.EX_IMG;
-  const parts=r==='genie'?`<div class="flex flex-wrap gap-1.5">${[['','全部（60分）'],['short','⓪〜③（30分）'],['upper','⓪＋②（水曜）'],['power','⑤⑥ジャンプ（15分）']].map(([k,l])=>`<button class="btn-sm ${GOLF_PART===k?'!border-accent !text-accent':''}" onclick="GOLF_PART='${k}';renderGolf()">${l}</button>`).join('')}</div>`
+  const parts=r==='genie'?`<div class="flex flex-wrap gap-1.5">${[['legs','脚の日'],['chest','胸の日'],['back','背中の日'],['shoulder','肩の日'],['','全部（60分）'],['short','⓪〜③（30分）'],['power','⑤⑥ジャンプ（15分）']].map(([k,l])=>`<button class="btn-sm ${GOLF_PART===k?'!border-accent !text-accent':''}" onclick="GOLF_PART='${k}';renderGolf()">${l}</button>`).join('')}</div>`
     :(r.startsWith('y')&&GOLF_PART?`<div><button class="btn-sm" onclick="GOLF_PART='';renderGolf()">Dayの全種目を表示</button></div>`:'');
-  const src=r==='genie'?'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」':r==='check'?'ニューヨーク屋敷さん #72 ゴルフボディチェック':'ニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間';
+  const src=r==='genie'?(GENIE_SETS[GOLF_PART]?'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」とニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間':'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」'):r==='check'?'ニューヨーク屋敷さん #72 ゴルフボディチェック':'ニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間';
   $('golf-body').innerHTML=`
    <div class="grid gap-2"><div class="font-display text-2xl">${GOLF_NAME[r]}</div><div class="text-[12px] text-muted">出典：${src}。動画の順番どおり。写真はタップすると次の写真に切り替わります。</div>${parts}</div>
    ${blocks.map(b=>`<div class="grid gap-3"><div class="flex flex-wrap items-baseline gap-x-3 border-b-2 border-fg pb-1"><h3 class="h2">${esc(b.b)}</h3><span class="font-mono text-xs text-muted">${esc(b.t)}</span>${b.p?`<p class="basis-full text-[13px] text-muted">${esc(b.p)}</p>`:''}</div>
