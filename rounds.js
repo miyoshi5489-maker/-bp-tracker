@@ -52,6 +52,10 @@ const ROUND_DEFS=[
   target:95,limit:99,link:'',mapKey:'arima',note:'ハンデはGDO／楽天GORAでINの7ホールが違うので「GDO/GORA」で両方載せています。ヤード・パーはGDO・楽天GORAで一致（レギュラー＝Greenティー 6,442y）。',sources:[['YouTube ゴリゴルチャンネル（2021・全18H解説）','https://www.youtube.com/watch?v=ZKDZsCEVdtQ'],['YouTube サンテレビ 必死のパッチ 前篇（2024）','https://www.youtube.com/watch?v=kSmqorFrT94'],['YouTube サンテレビ 必死のパッチ 後篇（2024）','https://www.youtube.com/watch?v=n3ccfA8TxSM'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/640112/course-info/'],['じゃらんゴルフ','https://golf-jalan.net/gc01933/detail/'],['楽天GORA','https://booking.gora.golf.rakuten.co.jp/guide/course_info/disp/c_id/280016']],
   diff:{stars:3,cr:71.1,par:72,yards:6442,bunkers:60,water:6,green:'ベント（9〜11月の晴天時9.0フィート）',terrain:'丘陵・適度なアップダウン',why:['コースレート71.1（レギュラー）・Par72','バンカー60・池が絡むホール6（GDO）','ほぼ全ホールでOB（左右OBが11ホール）・上りのホールが多い（ゴリゴル動画）']},
   rules:[
+   ['大崩れしない（11/29の反省）','11/29は2番・7番・10番の3ホールだけで+16（ボギーなら98だった）。①林や木の間は、早川佳智プロの目安（すき間30cmならボールから1.5m以内・50cmなら3m・1mなら5m）より遠ければ<b>横に出す</b>。100y以内でも木の間は狙わない。②池が絡むグリーンまわりは、池のない側・グリーンの真ん中へ。③トラブルに入ったら「出す→乗せる→2パット」で<b>ダブルボギーで止める</b>。'],
+   ['寒い朝のスタート（11/29の反省）','8:42スタートの12月。寒い日はウォームアップを入念に：ストレッチ、素振りを多め、2本持って素振り（後藤悠斗プロ）。上は薄手を3枚、手はカイロとミトン。スタート前に練習グリーンで距離感のドリル（3歩から少しずつ先に止める）を1回。'],
+   ['後半は疲れているなりのゴルフ（11/29の反省）','11/29は後半に右かかとが浮き、顔が早く上がってアイアンがトップ（洋平さん）。上がりのホールでは一呼吸置き、クラブの重さを感じて連続素振り。振り幅を少し抑え、届かない分は番手を上げる（兼濱開人プロ）。打つ時は右かかとを浮かせず、ボールを最後まで見る。'],
+   ['4Hを軸にする','11/29は4Hを4〜5回打って全部良い当たり（洋平さん）。180y前後で迷ったら4H。打ち上げは苦手なので、届くか迷ったら1番手大きく。'],
    ['OBを0にする','左右OBのホールが多い（ゴリゴル動画）。ドライバーは<b>1・2・9・10・12・13・16・18番</b>、OBの反対側か広い側を向く。突き抜けOBが届く7・8番、バンカーを越えられない3・11番、短い5・15番は5W。11番はカートナビでバンカーまでの距離を見て決める。'],
    ['上りは長く・打ち下ろしは短く','8番の2打目＋10y・9番の2打目＋15y・17番＋5y、14番は−15y（ゴリゴル動画のプロの判断）。'],
    ['動画の注意','ゴリゴル動画（2021）はOUTのホール順が今のスコアカードと違う（動画の2番＝今の7番など）。アプリでは今の番号に並べ替え済み。白ティーなので距離は当日のティーで確認。'],
@@ -80,7 +84,7 @@ const ROUND_DEFS=[
    [17,3,170,'10/16',4,'4H','170yのショート。約5y長く見る（ゴリゴル動画）→約175y→4H。左手前に大きなバンカー、グリーン右側が安全なので右寄りへ。','easy'],
    [18,5,515,'14/10',6,'ドライバー','ドライバーを使うホール：左ドッグレッグ。左のバンカーは越えるのに240y、飛ばない人は右（ゴリゴル動画）。右寄りへ→4Hで約170y→残り約95y→52°で3オン。グリーンは右手前・左手前にバンカー。左の木越えのショートカットは300y級の人の打ち方（サンテレビ）なのでやらない。2打目で無理にグリーンを狙うと手前のバンカーに入りやすい。','mid'],
   ]},
- {date:'2026-11-29',course:'宝塚クラシックゴルフ倶楽部',time:'IN 7:32',tee:'レギュラー 6,141y・Par71',members:'3名',result:{score:114,putts:0,out:64,in:50,holes:[6,10,7,6,5,7,10,6,7,11,7,6,5,4,5,4,3,5]},
+ {date:'2026-11-29',course:'宝塚クラシックゴルフ倶楽部',time:'IN 7:32',tee:'レギュラー 6,141y・Par71',members:'3名',result:{score:114,putts:0,out:64,in:50,holes:[6,10,7,6,5,7,10,6,7,11,7,6,5,4,5,4,3,5],memo:'10番（スタート）11：寒くて体が起き上がりアイアンがトップ、パターも4〜5パット。2番10：100y以内で木の間を狙って木に当てOBを2回。7番10：グリーン近くから池に2回。ドライバーはOB1回（10番の1打目）だけで今までで一番良かった。4Hは4〜5回すべて良い当たり。後半は疲れて右かかとが浮き、顔が早く上がってアイアンがトップ。打ち上げが苦手と分かった。パターは良いのと悪いのの差が大きい'},
   plan:'セルフ・4人乗りカート付き（昼食は別料金）　1人 16,810円',
   target:95,limit:99,link:'',mapKey:'taka',sources:[['公式 コースガイド（スコアカード）','https://www.takarazuka-cgc.com/course.html'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/642302/course-info/'],['楽天GORA コース情報','https://booking.gora.golf.rakuten.co.jp/guide/course_info/disp/c_id/280079'],['じゃらんゴルフ（ホール解説）','https://golf-jalan.net/gc01901/detail/'],['ショットナビ（ホール図・解説）','https://shotnavi.jp/gcguide/cdata/cdata_1961_560.htm']],
   diff:{stars:3,cr:69.2,par:71,yards:6141,bunkers:47,water:4,green:'ベントグリーン（秋は9フィート前後・11月は硬め）',terrain:'丘陵（INの坂がきつい）',why:['コースレートは中くらい（GDO 69.2・GORA 69.5）','INの打ち上げ・打ち下ろし・谷越え','小さめのグリーンと深いバンカー']},
@@ -188,7 +192,7 @@ function roundCard(x,t){
     <div class="flex items-center gap-2"><div class="min-w-0 flex-1 text-lg font-bold leading-snug">${esc(x.course||'コース未定')}</div>${x.mapKey&&typeof openHoleMap==='function'&&!x.result?`<span class="flex shrink-0 gap-1.5"><span role="button" tabindex="0" class="rounded-full bg-accent px-3 py-1.5 text-[12.5px] font-bold text-white shadow-sm" onclick="event.stopPropagation();openHoleMap('${x.date}',${(x.order||['out','in'])[0]==='in'?10:1})">🗺 マップ</span>${typeof openYardageBook==='function'&&(ILLUS[x.mapKey]||[]).length?`<span role="button" tabindex="0" class="rounded-full bg-accent-soft px-3 py-1.5 text-[12.5px] font-bold text-accent ring-1 ring-accent" onclick="event.stopPropagation();openYardageBook('${x.date}')">📒 ブック</span>`:''}</span>`:''}</div>
     ${tags.length||x.diff?`<div class="flex flex-wrap items-center gap-1">${x.diff&&x.diff.stars?`<span class="chip k-event">難易度 ${stars(x.diff.stars)}</span>`:''}${tags.map(s=>`<span class="chip k-off">${esc(s)}</span>`).join('')}</div>`:''}
     ${x.plan?`<div class="text-[12px] text-muted">${esc(x.plan)}</div>`:''}
-    ${x.result?`<div class="text-[12px] text-muted">結果 ${x.result.score}${x.result.putts?`（${x.result.putts}パット）`:''}${x.target?`／目標 ${x.target}`:''}</div>`:''}
+    ${x.result?`<div class="text-[12px] text-muted">結果 ${x.result.score}${x.result.putts?`（${x.result.putts}パット）`:''}${x.target?`／目標 ${x.target}`:''}</div>${x.result.memo?`<div class="text-[12px] leading-relaxed">📝 ${esc(x.result.memo)}</div>`:''}`:''}
     ${open?'':`<span class="mt-1 flex min-h-[44px] items-center justify-center rounded-xl bg-accent text-[14px] font-bold text-surface">${x.holes?'作戦とホールマップを開く ▼':'開く ▼'}</span>`}
    </button>
    ${open?`<div class="grid gap-5 border-t border-line p-4">${roundStrategy(x).replace(/data-sec="([a-z-]+)"/g,(m,k)=>`id="${k}-${x.date}" style="scroll-margin-top:calc(var(--hh,57px) + 96px)"`)}
