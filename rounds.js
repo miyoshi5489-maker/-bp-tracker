@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────
 // ホール：[番, Par, ヤード, ハンデ, 目標, ティーのクラブ, 狙い, 難しさ(easy/mid/hard)]
 const ROUND_DEFS=[
- {date:'2026-09-22',course:'三田ゴルフクラブ',time:'',tee:'レギュラー 6,261y・Par72',members:'',plan:'',result:{score:118,putts:0},sources:[['公式 コース','https://sanda-golf.com/course/'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/642105/course-info/']],
+ {date:'2026-09-22',course:'三田ゴルフクラブ',time:'',tee:'レギュラー 6,261y・Par72',members:'',plan:'',result:{score:118,putts:0,out:62,in:56,holes:[9,7,7,6,8,5,8,7,5,6,4,8,5,4,6,11,3,9]},sources:[['公式 コース','https://sanda-golf.com/course/'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/642105/course-info/']],
   diff:{stars:4,cr:71.6,par:72,yards:6261,bunkers:76,water:5,green:'姫高麗グリーン（秋は8フィート前後）',terrain:'丘陵（坂あり）',why:['コースレートがParに近い（3つの中で一番難しい）','バンカー76個','姫高麗グリーンは芝目が強く、読みにくい']},
  },
  {date:'2026-10-20',course:'東条湖カントリー倶楽部',time:'OUT 7:08',tee:'レギュラー 6,198y・Par72',members:'3名',result:{score:112,putts:0,out:61,in:51,holes:[6,7,5,6,8,7,7,10,5,5,6,7,6,3,6,7,5,6]},plan:'セルフ・4人乗りカート付き（昼食は別料金）　1人 5,100円',
