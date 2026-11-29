@@ -274,7 +274,7 @@ function renderGolf(req){
     :(r.startsWith('y')&&GOLF_PART?`<div><button class="btn-sm" onclick="GOLF_PART='';renderGolf()">Dayの全種目を表示</button></div>`:'');
   const src=r==='genie'?(GENIE_SETS[GOLF_PART]?'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」とニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間':'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」'):r==='check'?'ニューヨーク屋敷さん #72 ゴルフボディチェック':'ニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間';
   $('golf-body').innerHTML=`
-   <div class="grid gap-2"><div class="font-display text-2xl">${GOLF_NAME[r]}</div><div class="text-[12px] text-muted">出典：${src}。動画の順番どおり。写真はタップすると次の写真に切り替わります。</div>${parts}</div>
+   <div class="grid gap-2"><div class="font-display text-2xl">${GOLF_NAME[r]}</div><div class="text-[12px] text-muted">出典：${src}。${GENIE_SETS[GOLF_PART]&&r==='genie'?'':'動画の順番どおり。'}写真はタップすると次の写真に切り替わります。</div>${parts}</div>
    ${blocks.map(b=>`<div class="grid gap-3"><div class="flex flex-wrap items-baseline gap-x-3 border-b-2 border-fg pb-1"><h3 class="h2">${esc(b.b)}</h3><span class="font-mono text-xs text-muted">${esc(b.t)}</span>${b.p?`<p class="basis-full text-[13px] text-muted">${esc(b.p)}</p>`:''}</div>
     <div class="grid gap-3 sm:grid-cols-2">${b.ex.map(e=>{const c=img[e.id]||0;const on=chk.includes(e.id);const no=r==='check'?'':String(++n).padStart(2,'0');return `
      <article class="card overflow-hidden ${on?'ring-2 ring-accent':''}">
