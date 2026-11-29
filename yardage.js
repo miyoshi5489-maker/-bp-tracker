@@ -68,6 +68,13 @@ function ybShots(I,hi,m,dt,pin){const r=hi.r,s=hi.s,G=ybPinPx(r,s,pin);const T=m
 
 // 結果（ホールごとの打数）があれば、ヤーデージブックに自動で書き込む
 function ybScore(x,n){const r=x.result;return r&&r.holes&&r.holes[n-1]?r.holes[n-1]:null;}
+// Garminの記録（パット・ティーショットの止まった場所）。パットが全部同じ数（入れていない）の時は使わない
+function ybGarmin(x){if(typeof garminRound!=='function')return null;const R=garminRound(x.date);if(!R||!R.detail)return null;
+  try{const H=R.detail.scorecardDetails[0].scorecard.holes||[];const P={},T={};H.forEach(h=>{if(h.putts!=null)P[h.number]=h.putts;});const pv=Object.values(P);const okP=pv.length>=9&&new Set(pv).size>1;
+    ((R.shots&&R.shots.holeShots)||[]).forEach(hs=>{const s=(hs.shots||[]).find(v=>v.shotOrder===1);if(s&&s.endLoc&&s.endLoc.lie&&s.endLoc.lie!=='TeeBox')T[hs.holeNumber]=s.endLoc.lie;});
+    return {putts:okP?P:null,tee:T};}catch(e){return null;}}
+function ybPutt(x,n){const g=ybGarmin(x);return g&&g.putts&&g.putts[n]!=null?g.putts[n]:null;}
+function ybPuttSum(x){if(x.result&&x.result.putts)return x.result.putts;const g=ybGarmin(x);return g&&g.putts&&x.holes.every(h=>g.putts[h[0]]!=null)?x.holes.reduce((t,h)=>t+g.putts[h[0]],0):null;}
 function ybDiffCol(d){return d<=0?'#1b5e20':d===1?'#a8740f':'#c62828';}
 const YB_CARD_W=105,YB_CARD_H=148.5,YB_IMG_H=98,YB_IMG_MAXW=46;
 // 2打目以降も、自分のトータル飛距離の位置に置き直す（グリーンの20y手前まで）。ヤーデージブックとホールマップで共通
@@ -102,14 +109,14 @@ function ybCard(x,h,x2){
   return ybDateOnce(`<div class="yb-card">
    <div class="yb-head"><div class="yb-num" style="background:${col}">${h[0]}</div>
     <div class="yb-ttl"><div><b>${PAR_NAME(h[1])}</b> Par${h[1]}・<b>${yd}y</b><span class="yb-mut">（${esc(teeName)}）</span></div><div class="yb-mut">HC${h[3]}${st?`・難易度${st.rank}位・OB率${Math.round(st.ob)}%`:''}</div></div>
-    ${(()=>{const sc=ybScore(x,h[0]);return sc?`<div class="yb-goal"><div class="yb-mut">結果</div><b style="color:${ybDiffCol(sc-h[4])}">${sc}</b><div class="yb-mut">目標${h[4]}（${sc-h[4]>0?'+':''}${sc-h[4]}）</div></div>`:'';})()}<div class="yb-goal"><div class="yb-mut">目標</div><b>${h[4]}</b>${other?`<div class="yb-mut">${esc(x2.planName)} ${other[4]}</div>`:''}</div></div>
+    ${(()=>{const sc=ybScore(x,h[0]);return sc?`<div class="yb-goal"><div class="yb-mut">結果</div><b style="color:${ybDiffCol(sc-h[4])}">${sc}</b><div class="yb-mut">目標${h[4]}（${sc-h[4]>0?'+':''}${sc-h[4]}）${ybPutt(x,h[0])!=null?'・パット'+ybPutt(x,h[0]):''}</div></div>`:'';})()}<div class="yb-goal"><div class="yb-mut">目標</div><b>${h[4]}</b>${other?`<div class="yb-mut">${esc(x2.planName)} ${other[4]}</div>`:''}</div></div>
    <div class="yb-body">${fig}
     <div class="yb-txt">${day}
      <div class="yb-tee">1打目 <b>${esc(h[5])}</b></div>${shotLines}${aim}
      <ul class="yb-cad">${cad.map(t=>ybCadLi(t)).join('')}</ul>
      <div class="yb-plan">${ybEmph(ybAim(h[6]),1)}</div>
     </div></div>
-   <div class="yb-score">${['打数','パット','FW','OB・池','メモ'].map((t,i)=>{const sc=i===0?ybScore(x,h[0]):null;return `<div><span>${t}</span>${sc?`<b style="display:block;text-align:center;font-size:15pt;line-height:1;color:${ybDiffCol(sc-h[4])}">${sc}</b>`:''}</div>`;}).join('')}</div>
+   <div class="yb-score">${['打数','パット','FW','OB・池','メモ'].map((t,i)=>{const sc=i===0?ybScore(x,h[0]):null;const LIE={Fairway:'◯',Rough:'ラフ',Bunker:'バンカー',Water:'池',Hazard:'池',Green:'グリーン'};const g=ybScore(x,h[0])?ybGarmin(x):null;const v=i===1?ybPutt(x,h[0]):i===2&&h[1]>3&&g&&g.tee[h[0]]?(LIE[g.tee[h[0]]]||''):null;return `<div><span>${t}</span>${sc?`<b style="display:block;text-align:center;font-size:15pt;line-height:1;color:${ybDiffCol(sc-h[4])}">${sc}</b>`:v!=null&&v!==''?`<b style="display:block;text-align:center;font-size:${i===1?15:10}pt;line-height:1.2">${v}</b>`:''}</div>`;}).join('')}</div>
    <!--YBTM--><div class="yb-foot">${IL?esc(IL.credit)+'（縮図・距離は目安）':''}<span>${h[0]}</span></div>
   </div>`);
 }
@@ -142,8 +149,10 @@ function ybMag(x){
   const g=typeof dwGroups==='function'?dwGroups(x):null;const H=x.holes||[];const sum=i=>H.reduce((s,h)=>s+h[i],0);
   const m7=typeof MYCLUBS!=='undefined'&&MYCLUBS['1W'];
   const credit=[ks.length?'写真：'+esc(x.course)+' 公式サイト':'',(!ks.length&&pv.pano)?'写真：'+esc(pv.pano[1]):''].filter(Boolean).join('・');
+  const R=x.result&&x.result.score?x.result:null;const pt=R?ybPuttSum(x):null;
   const lines=[
-    [`目標 <b>${x.target}</b>`,`${esc(x.planName)}への18ホール（OUT ${H.filter(h=>h[0]<=9).reduce((s,h)=>s+h[4],0)}・IN ${H.filter(h=>h[0]>=10).reduce((s,h)=>s+h[4],0)}）`],
+    R?[`結果 <b>${R.score}</b>`,`目標${x.target}・OUT ${R.out??''}・IN ${R.in??''}${pt?'・パット'+pt:''}`]:null,
+    R?null:[`目標 <b>${x.target}</b>`,`${esc(x.planName)}への18ホール（OUT ${H.filter(h=>h[0]<=9).reduce((s,h)=>s+h[4],0)}・IN ${H.filter(h=>h[0]>=10).reduce((s,h)=>s+h[4],0)}）`],
     g?[`ドライバーは <b>${g.use.length}</b>ホール`,`使わないホールは${g.no.length}つ。OBを0にする作戦`]:null,
     m7?[`ドライバー <b>${Math.round(m7.total||m7.carry)}</b>y`,`${m7.date?+m7.date.slice(5,7)+'/'+(+m7.date.slice(8))+'の':''}当たりの良い球で番手表を作り直し`]:null,
     [`全${H.length}ホールの<b>攻略</b>`,'バンカー・池までの距離、狙い所、グリーンの傾き'],
@@ -219,11 +228,11 @@ function ybCover(x){
 const ybPm=d=>d===0?'±0':(d>0?'+':'')+d;
 const ybParCol=d=>d<=0?'#2e7d32':d===1?'#8d6e00':'#c62828';
 function ybScoreCard(x){
-  const H=x.holes;const row=hs=>`<tr><th>H</th>${hs.map(h=>`<td>${h[0]}</td>`).join('')}<th>計</th></tr><tr><th>Par</th>${hs.map(h=>`<td>${h[1]}</td>`).join('')}<th>${hs.reduce((s,h)=>s+h[1],0)}</th></tr><tr><th>目標</th>${hs.map(h=>`<td>${h[4]}</td>`).join('')}<th>${hs.reduce((s,h)=>s+h[4],0)}</th></tr><tr class="yb-w"><th>打数</th>${hs.map(h=>{const sc=ybScore(x,h[0]);return `<td style="font-weight:bold;${sc?'color:'+ybDiffCol(sc-h[4]):''}">${sc||''}</td>`;}).join('')}<th>${hs.every(h=>ybScore(x,h[0]))?hs.reduce((t,h)=>t+ybScore(x,h[0]),0):''}</th></tr>${hs.every(h=>ybScore(x,h[0]))?`<tr><th>パー差</th>${hs.map(h=>{const d=ybScore(x,h[0])-h[1];return `<td style="color:${ybParCol(d)}">${ybPm(d)}</td>`;}).join('')}<th>${ybPm(hs.reduce((t,h)=>t+ybScore(x,h[0])-h[1],0))}</th></tr>`:''}<tr class="yb-w"><th>パット</th>${hs.map(()=>'<td></td>').join('')}<th></th></tr>`;
+  const H=x.holes;const row=hs=>`<tr><th>H</th>${hs.map(h=>`<td>${h[0]}</td>`).join('')}<th>計</th></tr><tr><th>Par</th>${hs.map(h=>`<td>${h[1]}</td>`).join('')}<th>${hs.reduce((s,h)=>s+h[1],0)}</th></tr><tr><th>目標</th>${hs.map(h=>`<td>${h[4]}</td>`).join('')}<th>${hs.reduce((s,h)=>s+h[4],0)}</th></tr><tr class="yb-w"><th>打数</th>${hs.map(h=>{const sc=ybScore(x,h[0]);return `<td style="font-weight:bold;${sc?'color:'+ybDiffCol(sc-h[4]):''}">${sc||''}</td>`;}).join('')}<th>${hs.every(h=>ybScore(x,h[0]))?hs.reduce((t,h)=>t+ybScore(x,h[0]),0):''}</th></tr>${hs.every(h=>ybScore(x,h[0]))?`<tr><th>パー差</th>${hs.map(h=>{const d=ybScore(x,h[0])-h[1];return `<td style="color:${ybParCol(d)}">${ybPm(d)}</td>`;}).join('')}<th>${ybPm(hs.reduce((t,h)=>t+ybScore(x,h[0])-h[1],0))}</th></tr>`:''}<tr class="yb-w"><th>パット</th>${hs.map(h=>{const p=ybPutt(x,h[0]);return `<td style="${p>=3?'color:#c62828;font-weight:bold':''}">${p??''}</td>`;}).join('')}<th>${hs.every(h=>ybPutt(x,h[0])!=null)?hs.reduce((t,h)=>t+ybPutt(x,h[0]),0):''}</th></tr>`;
   return `<div class="yb-card yb-cover"><div class="yb-ctitle">スコア</div>
    <div class="yb-sec">OUT</div><table class="yb-tbl yb-sc">${row(H.filter(h=>h[0]<=9))}</table>
    <div class="yb-sec">IN</div><table class="yb-tbl yb-sc">${row(H.filter(h=>h[0]>=10))}</table>
-   ${x.result&&x.result.score?`<div class="yb-big">合計 <b>${x.result.score}</b>（パー${ybPm(x.result.score-H.reduce((s,h)=>s+h[1],0))}）　目標 ${x.target}</div>`:'<div class="yb-big">合計 ＿＿＿＿　パット ＿＿＿＿</div>'}
+   ${x.result&&x.result.score?`<div class="yb-big">合計 <b>${x.result.score}</b>（パー${ybPm(x.result.score-H.reduce((s,h)=>s+h[1],0))}）${ybPuttSum(x)?`　パット <b>${ybPuttSum(x)}</b>`:''}　目標 ${x.target}</div>`:'<div class="yb-big">合計 ＿＿＿＿　パット ＿＿＿＿</div>'}
    <div class="yb-sec">今日よかったこと・次の課題</div>${(()=>{const L=typeof SWING_LOG!=='undefined'&&SWING_LOG.find(c=>c.date===x.date);return L?`<ul style="margin:0;padding-left:4mm;font-size:7pt;line-height:1.5">${L.good.map(g=>`<li>◎ ${esc(g)}</li>`).join('')}${L.fix.map(f=>`<li style="color:#c62828">課題：${esc(f.t)}</li>`).join('')}</ul>`:`<div class="yb-lines">${'<div></div>'.repeat(6)}</div>`;})()}
    <div class="yb-foot"><span>裏表紙</span></div></div>`;
 }
