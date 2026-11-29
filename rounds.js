@@ -80,7 +80,7 @@ const ROUND_DEFS=[
    [17,3,170,'10/16',4,'4H','170yのショート。約5y長く見る（ゴリゴル動画）→約175y→4H。左手前に大きなバンカー、グリーン右側が安全なので右寄りへ。','easy'],
    [18,5,515,'14/10',6,'ドライバー','ドライバーを使うホール：左ドッグレッグ。左のバンカーは越えるのに240y、飛ばない人は右（ゴリゴル動画）。右寄りへ→4Hで約170y→残り約95y→52°で3オン。グリーンは右手前・左手前にバンカー。左の木越えのショートカットは300y級の人の打ち方（サンテレビ）なのでやらない。2打目で無理にグリーンを狙うと手前のバンカーに入りやすい。','mid'],
   ]},
- {date:'2026-11-29',course:'宝塚クラシックゴルフ倶楽部',time:'IN 7:32',tee:'レギュラー 6,141y・Par71',members:'3名',
+ {date:'2026-11-29',course:'宝塚クラシックゴルフ倶楽部',time:'IN 7:32',tee:'レギュラー 6,141y・Par71',members:'3名',result:{score:114,putts:0,out:64,in:50,holes:[6,10,7,6,5,7,10,6,7,11,7,6,5,4,5,4,3,5]},
   plan:'セルフ・4人乗りカート付き（昼食は別料金）　1人 16,810円',
   target:95,limit:99,link:'',mapKey:'taka',sources:[['公式 コースガイド（スコアカード）','https://www.takarazuka-cgc.com/course.html'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/642302/course-info/'],['楽天GORA コース情報','https://booking.gora.golf.rakuten.co.jp/guide/course_info/disp/c_id/280079'],['じゃらんゴルフ（ホール解説）','https://golf-jalan.net/gc01901/detail/'],['ショットナビ（ホール図・解説）','https://shotnavi.jp/gcguide/cdata/cdata_1961_560.htm']],
   diff:{stars:3,cr:69.2,par:71,yards:6141,bunkers:47,water:4,green:'ベントグリーン（秋は9フィート前後・11月は硬め）',terrain:'丘陵（INの坂がきつい）',why:['コースレートは中くらい（GDO 69.2・GORA 69.5）','INの打ち上げ・打ち下ろし・谷越え','小さめのグリーンと深いバンカー']},
