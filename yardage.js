@@ -12,6 +12,9 @@ function openYardageBook(date,hole){
   go();Promise.all([hz,cl]).then(go,go).then(()=>{if(YB)YB.hole=null;});
 }
 function ybGo(i){const el=document.getElementById('yb');const sc=el&&el.querySelector('.yb-screen');if(!sc)return;if(el.classList.contains('yb-m')){el.scrollTo({top:0});sc.scrollTo({left:i*sc.clientWidth,behavior:'smooth'});}else{const c=sc.querySelectorAll(':scope>.yb-card')[i];c&&c.scrollIntoView({behavior:'smooth',block:'start'});}}
+// 画面は「当日」（ラウンド中に見る短い版）が標準。「詳しく」は今までの全文。印刷はいつも全文
+function ybMode(){try{return localStorage.getItem('yb_mode')||'day';}catch(e){return 'day';}}
+function ybSetMode(m){try{localStorage.setItem('yb_mode',m);}catch(e){}drawYardageBook();}
 function closeYardageBook(){const el=$('yb');if(el)el.remove();document.body.style.overflow=$('holemap')?'hidden':'';document.body.classList.remove('yb-open');YB=null;}
 
 // 図の上の印：ルート・落とし所（番号）・ブレの範囲・OBライン・ピン
@@ -93,6 +96,7 @@ function ybCard(x,h,x2){
   const shotLines=shots.map(s=>{const cc=liveClub(s.club)||(clubCode(s.club)&&MYCLUBS[clubCode(s.club)]);
     return `<div class="yb-shot"><span class="yb-no">${s.n}</span><b>${esc(s.club||'')}</b> ${s.d}y${cc&&s.n===1?`<span class="yb-mut">（キャリー${Math.round(cc.carry)}・トータル${Math.round(cc.total||cc.carry)}）</span>`:''} → ${PIN?'ピンまで':'残り'}<b>${s.rest}y</b></div>`;}).join('');
   const aim=''; // ずれの文は出さない（図の楕円で見る）
+  const day=ybDay(x,h,shots,sides,PIN,key);
   const other=x2?x2.holes.find(r=>r[0]===h[0]):null;
   const col=h[7]==='hard'?'#c62828':h[7]==='mid'?'#b7791f':'#2e7d32';
   return ybDateOnce(`<div class="yb-card">
@@ -100,7 +104,7 @@ function ybCard(x,h,x2){
     <div class="yb-ttl"><div><b>${PAR_NAME(h[1])}</b> Par${h[1]}・<b>${yd}y</b><span class="yb-mut">（${esc(teeName)}）</span></div><div class="yb-mut">HC${h[3]}${st?`・難易度${st.rank}位・OB率${Math.round(st.ob)}%`:''}</div></div>
     ${(()=>{const sc=ybScore(x,h[0]);return sc?`<div class="yb-goal"><div class="yb-mut">結果</div><b style="color:${ybDiffCol(sc-h[4])}">${sc}</b><div class="yb-mut">目標${h[4]}（${sc-h[4]>0?'+':''}${sc-h[4]}）</div></div>`:'';})()}<div class="yb-goal"><div class="yb-mut">目標</div><b>${h[4]}</b>${other?`<div class="yb-mut">${esc(x2.planName)} ${other[4]}</div>`:''}</div></div>
    <div class="yb-body">${fig}
-    <div class="yb-txt">
+    <div class="yb-txt">${day}
      <div class="yb-tee">1打目 <b>${esc(h[5])}</b></div>${shotLines}${aim}
      <ul class="yb-cad">${cad.map(t=>ybCadLi(t)).join('')}</ul>
      <div class="yb-plan">${ybEmph(ybAim(h[6]),1)}</div>
@@ -109,6 +113,27 @@ function ybCard(x,h,x2){
    <!--YBTM--><div class="yb-foot">${IL?esc(IL.credit)+'（縮図・距離は目安）':''}<span>${h[0]}</span></div>
   </div>`);
 }
+// ── 当日用（ラウンド中にパッと見る）：1打目の目印・危ない側・残り→番手・ひとこと。詳しい作戦は「詳しく」とホールマップ ──
+// 文はラウンドの day[ホール]=[目印, ひとこと]（作戦の文から短くしたもの）。なければ作戦の文から自動で取り出す
+function ybStrip(s){let p;s=String(s||'');do{p=s;s=s.replace(/（[^（）]*）/g,'');}while(s!==p);return s.replace(/\s+/g,' ').trim();}
+function ybDayAuto(t){t=ybStrip(String(t||'').replace(/^[^。：]{2,26}：/,''));const S=t.split('。').filter(Boolean);
+  const s=S.find(v=>/目印|向け|狙|へ→|方向/.test(v))||'';const g=s.split('→')[0].split('、');return [g[g.length-1].trim(),''];}
+function ybDayFinal(t){const CL='(1W|ドライバー|3W|5W|7W|4H|4UT|[4-9]I|PW|52°|58°)';const re=new RegExp('残り約(\\d+)y(?:・([^→。]*?))?→(?:約\\d+y→)?'+CL,'g');let m,last=null;while((m=re.exec(String(t||''))))last=m;
+  if(!last)return null;const adj=last[2]&&/長い|短い/.test(last[2])?ybStrip(last[2]).replace(/^きつい/,''):'';return {club:last[3],adj};}
+function ybDay(x,h,shots,sides,PIN,key){
+  const dd=(x.day||{})[h[0]]||ybDayAuto(h[6]);const aim=dd[0]||'',tip=dd[1]||'';
+  const sl=ybSideLine(sides).replace(/ <span class="text-muted">（[^]*?）<\/span>$/,'').replace(/<span class="text-muted">[^<]*は情報なし<\/span>/,'').replace(/<span class="yb-sd">[^<]*<\/span>/g,'').trim().split('　').filter(v=>v.startsWith('<span class="text-warn">')).join('　'); // 危ない側だけ（セーフ・狙い目は図で見る）
+  const n=shots.length;const last=shots[n-1];const fin=ybDayFinal(h[6]);
+  const chain=shots.slice(1).map(s=>`<span class="yb-dc"><i>${s.n}</i><b>${esc(s.club||'')}</b> ${s.d}y</span>`).join('<span class="yb-da">→</span>');
+  let rest='';if(last&&last.rest>=15){const c=fin&&fin.club?fin.club:(typeof clubFor==='function'&&clubFor(last.rest)?clubFor(last.rest).c:'');
+    rest=`<div class="yb-dr">${PIN?'ピンまで':'残り'} <b>${last.rest}y</b>${fin&&fin.adj?`<span class="yb-dadj">${esc(fin.adj)}</span>`:''}${c?` → <b class="yb-dclub">${esc(c)}</b>`:''}</div>`;}
+  let pin='';if(PIN){const g=greenOf(key,h[0]);const f=Math.round(g.d/2+PIN.y),lx=Math.round(PIN.x);pin=`<div class="yb-dpin">⛳ 今日のピン 手前から<b>${f}y</b>・${lx?(lx>0?'右':'左')+Math.abs(lx)+'y':'まん中'}</div>`;}
+  return `<div class="yb-day">
+   <div class="yb-d1"><span class="yb-dk">1打目</span><b>${esc(h[5])}</b>${shots[0]?` <span class="yb-dd">${shots[0].d}y</span>`:''}${aim?`<div class="yb-daim">${ybEmph(esc(aim))}</div>`:''}</div>
+   ${sl?`<div class="yb-dng"><span class="yb-dk">危ない</span>${sl}</div>`:''}
+   ${n>1?`<div class="yb-dchain">${chain}</div>`:''}${rest}${pin}
+   ${tip?`<div class="yb-dtip">${ybEmph(esc(tip))}</div>`:''}
+  </div>`;}
 // 雑誌風の表紙（コースの写真＋今日の見出し）。写真はPHOTOS（公式）とCOURSE_VIEWの全景（楽天GORA）
 function ybMag(x){
   const ph=(typeof PHOTOS!=='undefined'&&PHOTOS[x.mapKey])||{};const pv=(typeof COURSE_VIEW!=='undefined'&&COURSE_VIEW[x.mapKey])||{};
@@ -212,24 +237,27 @@ function drawYardageBook(){
   // 切って重ねるだけで順番になる並べ方：シートs・位置p に cards[p*S+s]
   const S=Math.ceil(cards.length/4);const sheets=[...Array(S)].map((_,s)=>[0,1,2,3].map(p=>cards[p*S+s]||'<div class="yb-card"></div>'));
   let el=$('yb');if(!el){el=document.createElement('div');el.id='yb';document.body.appendChild(el);document.body.style.overflow='hidden';document.body.classList.add('yb-open');}
-  const mob=window.innerWidth<700;el.classList.toggle('yb-m',mob);const keepX=mob&&el.querySelector('.yb-screen')?el.querySelector('.yb-screen').scrollLeft:0;
+  const mob=window.innerWidth<700;el.classList.toggle('yb-m',mob);const dayv=ybMode()==='day';el.classList.remove('yb-dayv');const keepX=mob&&el.querySelector('.yb-screen')?el.querySelector('.yb-screen').scrollLeft:0;
   el.innerHTML=`<div class="yb-bar">
     <button class="btn-sm" onclick="closeYardageBook()">✕ 閉じる</button>
     ${x0.plans?`<div class="seg !p-0.5 text-[12px]"><button class="${YB.plan?'':'on'} !min-h-[34px] !px-2" onclick="YB.plan='';drawYardageBook()">100切り</button>${Object.entries(x0.plans).map(([k,P])=>`<button class="${YB.plan===k?'on':''} !min-h-[34px] !px-2" onclick="YB.plan='${k}';drawYardageBook()">${P.name}</button>`).join('')}</div>`:''}
+    <div class="seg !p-0.5 text-[12px]"><button class="${ybMode()==='day'?'on':''} !min-h-[34px] !px-2" onclick="ybSetMode('day')">当日</button><button class="${ybMode()==='day'?'':'on'} !min-h-[34px] !px-2" onclick="ybSetMode('full')">詳しく</button></div>
     <button class="btn !min-h-[38px] !px-3" onclick="window.print()">🖨 印刷</button></div>
    <div class="yb-help">A4で<b>倍率100％（実際のサイズ）・余白なし</b>で印刷 → ${S}枚を重ねて点線で十字に切る → <b>左上→右上→左下→右下</b>の束の順に重ねると、表紙・作戦・1〜18番・スコア・傾斜とバンカーの打ち方の順になります → 左はじをホッチキスで留める。</div>
    ${mob?`<div class="yb-jump"><button class="yb-jc" data-i="0" onclick="ybGo(0)">表紙</button>${order.map((h,k)=>`<button class="yb-jp${h[1]}" data-i="${k+1}" onclick="ybGo(${k+1})">${h[0]}</button>`).join('')}<button class="yb-js" data-i="${SI}" onclick="ybGo(${SI})">スコア</button></div>`:''}
    <div class="yb-screen">${[`<div class="yb-card yb-combo">${cards[0].replace('class="yb-card yb-mag"','class="yb-mag"')}${cards[1].replace('class="yb-card yb-cover"','class="yb-cover yb-cover-in"')}</div>`,...cards.slice(2)].join('')}</div>
    <div class="yb-print">${sheets.map(c=>`<div class="yb-sheet">${c.join('')}<i class="yb-cut-v"></i><i class="yb-cut-h"></i></div>`).join('')}</div>`;
+  if(dayv)el.classList.add('yb-dayv');
   if(typeof jpWalk==='function')jpWalk(el);
   if(mob){const sc=el.querySelector('.yb-screen');sc.scrollLeft=keepX;const mark=()=>{const i=Math.round(sc.scrollLeft/sc.clientWidth);el.querySelectorAll('.yb-jump button').forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle('on',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'});});};sc.onscroll=()=>{clearTimeout(sc._t);sc._t=setTimeout(mark,80);};mark();}
   const fit=()=>{const sc=el.querySelector('.yb-screen');if(!sc||mob)return;const pw=YB_CARD_W*96/25.4;sc.style.zoom=Math.min(1.4,(el.clientWidth-16)/pw);};fit();
   // 文字があふれるカードは文字を小さくする（印刷用にも同じ大きさを写す）
-  requestAnimationFrame(()=>{const y0=el.scrollTop;el.classList.add('yb-measure');if(mob)el.classList.remove('yb-m');const sc=[...el.querySelectorAll('.yb-screen .yb-txt')];const fs=sc.map(t=>{let f=9;t.style.fontSize=f+'pt';while(t.scrollHeight>t.clientHeight+1&&f>4.6){f-=.2;t.style.fontSize=f+'pt';}return f;});
+  requestAnimationFrame(()=>{const y0=el.scrollTop;el.classList.remove('yb-dayv');el.classList.add('yb-measure');if(mob)el.classList.remove('yb-m');const sc=[...el.querySelectorAll('.yb-screen .yb-txt')];const fs=sc.map(t=>{let f=9;t.style.fontSize=f+'pt';while(t.scrollHeight>t.clientHeight+1&&f>4.6){f-=.2;t.style.fontSize=f+'pt';}return f;});
     const pr=[...el.querySelectorAll('.yb-print .yb-card')];const idx=sheets.flatMap((c,s)=>[0,1,2,3].map(p=>p*S+s));
     const scards=[...el.querySelectorAll('.yb-screen .yb-card')];
     pr.forEach((c,i)=>{const t=c.querySelector('.yb-txt');const ci=idx[i];const sci=ci<=1?0:ci-1; // 画面は表紙と作戦が1枚（combo）なので1つずれる
       const st=scards[sci]&&scards[sci].querySelector('.yb-txt');if(t&&st)t.style.fontSize=st.style.fontSize;});
+    if(dayv){el.classList.add('yb-dayv');sc.forEach(t=>{let f=9;t.style.fontSize=f+'pt';while(t.scrollHeight>t.clientHeight+1&&f>4.6){f-=.2;t.style.fontSize=f+'pt';}});}
     el.classList.remove('yb-measure');if(mob){el.classList.add('yb-m');const s2=el.querySelector('.yb-screen');s2.style.zoom='';s2.scrollLeft=keepX;}el.scrollTop=y0;});
   if(YB&&YB.hole){const i=order.findIndex(h=>h[0]===YB.hole);const sc=el.querySelector('.yb-screen');if(i>=0&&sc)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(mob){sc.scrollLeft=(i+1)*sc.clientWidth;el.scrollTop=0;}else{const c=sc.querySelectorAll(':scope>.yb-card')[i+1];c&&c.scrollIntoView({block:'start'});}}));}
 }

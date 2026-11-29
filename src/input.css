@@ -298,3 +298,22 @@
 .yb-g-cmp .yb-gbase li b,.yb-cmp b,.yb-cmp-memo b{font-weight:800}
 #yb.yb-m .yb-cmp{font-size:14px}#yb.yb-m .yb-cmp th,#yb.yb-m .yb-cmp td{padding:6px 6px;border-width:1px}
 #yb.yb-m .yb-cmp-sub{font-size:16px}#yb.yb-m .yb-cmp-memo{font-size:16px;padding:10px 12px;border-left-width:5px;border-radius:10px}
+/* 当日用（ラウンド中に見る短い版）。画面だけ。印刷・ホールマップの左の枠はいつも全文 */
+.yb-day{display:none}
+#yb.yb-dayv .yb-screen .yb-day{display:flex;flex-direction:column;gap:1.6mm;line-height:1.35}
+#yb.yb-dayv .yb-screen .yb-card .yb-tee,#yb.yb-dayv .yb-screen .yb-card .yb-shot,#yb.yb-dayv .yb-screen .yb-card .yb-cad,#yb.yb-dayv .yb-screen .yb-card .yb-plan,#yb.yb-dayv .yb-screen .yb-card .yb-score{display:none}
+.yb-dk{display:inline-block;font-size:.72em;font-weight:700;color:#fff;background:#37474f;border-radius:1mm;padding:0 1.2mm;margin-right:1.2mm;vertical-align:.12em}
+.yb-d1{font-size:1.3em}.yb-d1>b{font-size:1.1em}
+.yb-daim{font-weight:700;background:linear-gradient(transparent 55%,#fff176 55%);display:inline;margin-top:.5mm}
+.yb-d1 .yb-daim{display:block;width:fit-content}
+.yb-dng{font-size:1.1em}.yb-dng .yb-dk{background:#c62828}
+.yb-dchain{display:flex;flex-wrap:wrap;align-items:center;gap:.8mm 1mm;font-size:1.05em}
+.yb-dc i{font-style:normal;display:inline-block;min-width:1.3em;text-align:center;background:#ef6c00;color:#fff;border-radius:99px;font-size:.75em;margin-right:.6mm}
+.yb-da{color:#999}
+.yb-dr{font-size:1.35em}.yb-dr b{font-size:1.15em}.yb-dclub{color:#1b5e20}
+.yb-dadj{font-size:.62em;color:#1565c0;margin-left:1mm;font-weight:700}
+.yb-dpin{font-size:1.05em;color:#1b5e20}
+.yb-dtip{font-size:1em;border-left:.8mm solid #1565c0;padding-left:1.5mm}
+#yb.yb-m.yb-dayv .yb-screen .yb-day{gap:10px}
+#yb.yb-m .yb-card .yb-d1{font-size:21px}#yb.yb-m .yb-card .yb-dng{font-size:17px}#yb.yb-m .yb-card .yb-dchain{font-size:16px}#yb.yb-m .yb-card .yb-dr{font-size:22px}#yb.yb-m .yb-card .yb-dtip{font-size:16px}#yb.yb-m .yb-card .yb-dpin{font-size:16px}
+.yb-dd{font-size:.85em;font-weight:700}
