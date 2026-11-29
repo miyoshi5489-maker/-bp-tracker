@@ -93,6 +93,57 @@ def friends(api, my_name, my_full=''):
     return out
 
 
+GOLF_ID = 900000000000000002   # Garmin Golf のまとめを入れる行（date 2000-01-02・アプリの記録には出さない）
+
+
+def _keys(x):
+    if isinstance(x, dict):
+        return sorted(x.keys())[:30]
+    if isinstance(x, list):
+        return ['list', len(x)] + (_keys(x[0]) if x else [])
+    return type(x).__name__
+
+
+def golf(api):
+    """Garmin Golf（時計で記録したラウンド）のスコアカード・ショット・クラブ別の飛距離を集める。
+    公開リポジトリのログには、件数とキーの名前だけを出す（数字は出さない）。"""
+    from datetime import datetime, timezone
+    out = {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'rounds': [], 'clubs': None, 'stats': None}
+    try:
+        summ = api.get_golf_summary(0, 20)
+    except Exception as e:
+        print('ゴルフの一覧を読めませんでした:', str(e)[:120]); return None
+    print('ゴルフ一覧の形', _keys(summ))
+    lst = _list(summ) or (summ.get('scorecardSummaries') if isinstance(summ, dict) else None) or []
+    print('ゴルフのラウンド', len(lst))
+    for sc in lst[:6]:
+        sid = sc.get('id') or sc.get('scorecardId')
+        r = {'summary': sc, 'detail': None, 'shots': None}
+        if sid:
+            try:
+                r['detail'] = api.get_golf_scorecard(sid)
+            except Exception as e:
+                print('スコアカードを読めませんでした:', str(e)[:100])
+            try:
+                r['shots'] = api.get_golf_shot_data(sid, '1-18')
+            except Exception as e:
+                try:
+                    r['shots'] = api.get_golf_shot_data(sid)
+                except Exception as e2:
+                    print('ショットを読めませんでした:', str(e2)[:100])
+        out['rounds'].append(r)
+    if out['rounds']:
+        r0 = out['rounds'][0]
+        print('1件目のキー', _keys(r0['summary']), '詳細', _keys(r0['detail']), 'ショット', _keys(r0['shots']))
+    for k, f in (('clubs', api.get_golf_club_stats), ('stats', api.get_golf_user_stats)):
+        try:
+            out[k] = f()
+            print(k, _keys(out[k]))
+        except Exception as e:
+            print(k, 'を読めませんでした:', str(e)[:100])
+    return out
+
+
 def main():
     tok = http('POST', SB_URL + '/auth/v1/token?grant_type=password',
                {'email': os.environ['SB_EMAIL'], 'password': os.environ['SB_PASSWORD']})
@@ -166,6 +217,14 @@ def main():
                          'note': '[FRIENDS]' + json.dumps(fr, ensure_ascii=False)})
     except Exception as e:
         print('仲間の記録でエラー:', str(e)[:160])
+    try:
+        gf = golf(api)
+        if gf:
+            rows.append({'id': GOLF_ID, 'date': '2000-01-02', 'cat': 'run', 'exercises': [], 'run_dist': 0, 'run_time': 0,
+                         'run_pace_min': 0, 'run_pace_sec': 0, 'run_hr': 0, 'run_cal': 0, 'walk_dist': 0, 'walk_time': 0,
+                         'note': '[GOLF]' + json.dumps(gf, ensure_ascii=False, separators=(',', ':'))})
+    except Exception as e:
+        print('ゴルフの記録でエラー:', str(e)[:160])
     if rows:
         http('POST', SB_URL + '/rest/v1/training_logs', rows, {**auth, 'Prefer': 'resolution=merge-duplicates'})
     print(f'Garmin: {len(acts)}件を確認、{len(rows)}件を記録（{start}〜）')

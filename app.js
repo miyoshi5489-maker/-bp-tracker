@@ -62,7 +62,7 @@ async function getRecs(force){
       if(!r.ok)throw new Error(r.status);
       list=(await r.json()).map(mapRow);
       // 仲間（Garminチャレンジ）のまとめ行は記録に混ぜず、ランのページ用に取っておく
-      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]'));
+      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]'));
       try{localStorage.setItem('yohei_bp_cache',JSON.stringify(list));}catch(e){}
       if(pendCount())setTimeout(flushPend,0);
     }catch(e){
