@@ -163,6 +163,25 @@ function syncRounds(recs){
   roundList(recs).forEach(x=>{if(!R.includes(x.date))R.push(x.date);});R.sort();
 }
 
+
+// ── Garmin Golf（時計で記録したラウンド）。ホールごとの打数・パット、ティーショットの距離（GPS）と止まった場所（地図の判定）
+//    クラブは時計に記録されていない（clubId 0）ので、距離だけ。フェアウェイの「HIT」は入力のままなので使わず、地図の判定（Fairway/Rough/Bunker）を使う
+function garminRound(d){const G=window.GARMIN_GOLF;if(!G||!G.rounds)return null;
+  return G.rounds.find(r=>{const t=r.summary&&r.summary.startTime;if(!t)return false;const j=new Date(new Date(t).getTime()+9*3600e3).toISOString().slice(0,10);return j===d;})||null;}
+function garminCard(d){const R=garminRound(d);if(!R||!R.detail)return '';
+  try{const sc=R.detail.scorecardDetails[0].scorecard;const pars=String(R.summary.holePars||'');const H=sc.holes||[];const Y=m=>Math.round(m*1.0936);
+    const putts=H.reduce((a,h)=>a+(h.putts||0),0),p3=H.filter(h=>h.putts>=3).length,gir=H.filter((h,i)=>h.strokes&&h.putts!=null&&h.strokes-h.putts<=(+pars[i])-2).length;
+    const LIE={Fairway:'フェアウェイ',Rough:'ラフ',Bunker:'バンカー',Green:'グリーン',Water:'池',Hazard:'池',TeeBox:'ティー'};
+    const tee=[];((R.shots&&R.shots.holeShots)||[]).forEach(hs=>{const par=+pars[hs.holeNumber-1];const s=(hs.shots||[]).find(x=>x.shotOrder===1);if(s&&par>=4&&s.meters)tee.push({n:hs.holeNumber,y:Y(s.meters),lie:(s.endLoc&&s.endLoc.lie)||''});});
+    const ok=tee.filter(t=>t.lie!=='TeeBox'&&t.y>=150);const cnt={};ok.forEach(t=>cnt[t.lie]=(cnt[t.lie]||0)+1);
+    const avg=ok.length?Math.round(ok.reduce((a,t)=>a+t.y,0)/ok.length):0,mx=ok.length?Math.max(...ok.map(t=>t.y)):0;
+    return `<details class="mt-1 rounded-lg bg-[#f3f6fb] px-3 py-2 text-[12px]"><summary class="cursor-pointer font-bold text-[#0d47a1]">⌚ Garminの記録（パット${putts}・3パット以上${p3}回・パーオン${gir}）</summary>
+     <div class="mt-1 grid gap-1"><div>ティーショット（パー4・5、150y以上の${ok.length}球）：平均 <b>${avg}y</b>・最長 ${mx}y／止まった場所 ${Object.entries(cnt).map(([k,v])=>`${LIE[k]||k} ${v}`).join('・')||'情報なし'}</div>
+     <div class="overflow-x-auto"><table class="w-full text-center text-[11px]"><tr class="text-muted"><td class="text-left">ホール</td>${H.map(h=>`<td>${h.number}</td>`).join('')}</tr>
+      <tr><td class="text-left">打数</td>${H.map(h=>`<td>${h.strokes||''}</td>`).join('')}</tr><tr><td class="text-left">パット</td>${H.map(h=>`<td class="${h.putts>=3?'font-bold text-[#c62828]':''}">${h.putts??''}</td>`).join('')}</tr>
+      <tr><td class="text-left">1打目</td>${H.map(h=>{const t=tee.find(t=>t.n===h.number);return `<td>${t&&t.lie!=='TeeBox'?t.y:''}</td>`;}).join('')}</tr></table></div>
+     <div class="text-[11px] text-muted">距離は時計のGPS（打った場所から次に打った場所まで）。時計が打った場所を拾えなかった球は出していません。クラブは時計に記録されていないので、距離だけです。</div></div></details>`;
+  }catch(e){return '';}}
 async function renderRounds(){
   const el=$('golf-body');const recs=await getRecs();if(typeof buildClubs==='function')buildClubs(recs);syncRounds(recs);
   const list=roundList(recs);const t=today();
@@ -192,7 +211,7 @@ function roundCard(x,t){
     <div class="flex items-center gap-2"><div class="min-w-0 flex-1 text-lg font-bold leading-snug">${esc(x.course||'コース未定')}</div>${x.mapKey&&typeof openHoleMap==='function'&&!x.result?`<span class="flex shrink-0 gap-1.5"><span role="button" tabindex="0" class="rounded-full bg-accent px-3 py-1.5 text-[12.5px] font-bold text-white shadow-sm" onclick="event.stopPropagation();openHoleMap('${x.date}',${(x.order||['out','in'])[0]==='in'?10:1})">🗺 マップ</span>${typeof openYardageBook==='function'&&(ILLUS[x.mapKey]||[]).length?`<span role="button" tabindex="0" class="rounded-full bg-accent-soft px-3 py-1.5 text-[12.5px] font-bold text-accent ring-1 ring-accent" onclick="event.stopPropagation();openYardageBook('${x.date}')">📒 ブック</span>`:''}</span>`:''}</div>
     ${tags.length||x.diff?`<div class="flex flex-wrap items-center gap-1">${x.diff&&x.diff.stars?`<span class="chip k-event">難易度 ${stars(x.diff.stars)}</span>`:''}${tags.map(s=>`<span class="chip k-off">${esc(s)}</span>`).join('')}</div>`:''}
     ${x.plan?`<div class="text-[12px] text-muted">${esc(x.plan)}</div>`:''}
-    ${x.result?`<div class="text-[12px] text-muted">結果 ${x.result.score}${x.result.putts?`（${x.result.putts}パット）`:''}${x.target?`／目標 ${x.target}`:''}</div>${x.result.memo?`<div class="text-[12px] leading-relaxed">📝 ${esc(x.result.memo)}</div>`:''}`:''}
+    ${x.result?`<div class="text-[12px] text-muted">結果 ${x.result.score}${x.result.putts?`（${x.result.putts}パット）`:''}${x.target?`／目標 ${x.target}`:''}</div>${x.result.memo?`<div class="text-[12px] leading-relaxed">📝 ${esc(x.result.memo)}</div>`:''}${garminCard(x.date)}`:''}
     ${open?'':`<span class="mt-1 flex min-h-[44px] items-center justify-center rounded-xl bg-accent text-[14px] font-bold text-surface">${x.holes?'作戦とホールマップを開く ▼':'開く ▼'}</span>`}
    </button>
    ${open?`<div class="grid gap-5 border-t border-line p-4">${roundStrategy(x).replace(/data-sec="([a-z-]+)"/g,(m,k)=>`id="${k}-${x.date}" style="scroll-margin-top:calc(var(--hh,57px) + 96px)"`)}
