@@ -237,7 +237,7 @@ function ybScoreCard(x){
    <div class="yb-foot"><span>裏表紙</span></div></div>`;
 }
 function drawYardageBook(){
-  const x0=ybPlan(YB.date,YB.plan);const x={...x0,planName:YB.plan?(x0.plans[YB.plan].name):'100切り'};
+  const x0=ybPlan(YB.date,YB.plan);const x={...x0,planName:YB.plan?(x0.plans[YB.plan].name):(x0.goal||'100切り')};
   const alt=YB.plan?'':Object.keys(x0.plans||{})[0];const xa=x0.plans?ybPlan(YB.date,alt):null;const x2=xa?{...xa,planName:alt?(x0.plans[alt].name):'100切り'}:null;
   const order=(x.order||['out','in']).flatMap(k=>x.holes.filter(h=>k==='out'?h[0]<=9:h[0]>=10));
   const GC=typeof slopeGuideCards==='function'?slopeGuideCards():[];const cards=[ybMag(x),ybCover(x),...order.map(h=>ybCard(x,h,x2)),ybScoreCard(x),...GC]; // 最終ホールの次はすぐスコア、ガイドはその後ろ
