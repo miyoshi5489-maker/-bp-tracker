@@ -169,7 +169,7 @@ const RP="4'58\"/km";
 // LSD（Long Slow Distance）：距離でなく時間で決めて、話せるくらいゆっくり（アシックスのLSDガイド）。11/27 洋平さんの指示で週のロング（ペース指定なしの週）をLSDに
 const LSD="7'00〜7'30/km・話しながら走れる速さ";
 const RUN_WEEKS=[
-  {mon:'2026-11-30',km:30,title:'12月の入り',key:[['LSD','90分（約13km）。いつものシューズで',()=>LSD],['テンポ走','8km（うち5kmを速め）',P=>P.tempo]],easy:'イージー2〜3回（5〜6km）'},
+  {mon:'2026-11-30',km:30,title:'12月の入り',key:[['LSD','90分（約13km）',()=>LSD],['テンポ走','8km（うち5kmを速め）',P=>P.tempo]],easy:'イージー2〜3回（5〜6km）'},
   {mon:'2026-12-07',km:33,title:'距離を伸ばす・10kmで今の力を測る',key:[['LSD','100分（約14km）',()=>LSD],['10km本気走（12/9水の夜か10木の朝）','10km（アップ2km・ダウン1km）。ズームフライ6で走って、本番の靴の感じもつかむ。今の力が分かり、予想タイムが正確になる',()=>'全力']],easy:'イージー2回（5km）。本気走の前日は休みか軽く'}, // 1kmインターバルを10km本気走に入れ替え（洋平さんの指示 11/26）
   {mon:'2026-12-14',km:36,title:'レースペースに慣れる',key:[['LSD','120分（約17km）',()=>LSD],['マラソンペース走','12km（うち6kmを '+RP+'）',()=>RP]],easy:'イージー2回（6km）'},
   {mon:'2026-12-21',km:38,title:'★ハーフをレースペースで',key:[['ハーフ走（12/23水の夜か24木の朝）','21.1kmを '+RP+'（1時間44分50秒）',()=>RP]],easy:'週の前半はイージー3回（5〜8km）＋流し。2日前からは軽く',star:'half'},
@@ -188,7 +188,9 @@ const runWeek=s=>RUN_WEEKS.find(w=>w.mon===mondayOf(s))||null;
 const weekText=w=>{const P=paceAt(w.mon);return w.key.map(k=>`${k[0]} ${k[1]}（${k[2](P)}）`).join('／')+'／'+w.easy+`（${P.easy}）`;};
 function planFor(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.phase)return p;
   const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label)));
-  items.push(it('run','今週のラン（週プラン）',{week:true,detail:`今週の合計 ${w.km}km：${weekText(w)}`}));
+  // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
+  const shoe=w.star==='race'?'':w.mon<'2026-12-14'?'👟 速い練習（テンポ・本気走）はズームフライ6、LSD・イージーはいつもの靴。最初の2週は慣らし：ふくらはぎ・アキレス腱・足の甲に痛みが出ないか見る':'👟 速い練習（テンポ・インターバル・マラソンペース・30km走）はズームフライ6、LSD・イージーはいつもの靴';
+  items.push(it('run','今週のラン（週プラン）',{week:true,detail:`今週の合計 ${w.km}km：${weekText(w)}`,extra:shoe||undefined}));
   return {...p,items};}
 
 function nextRound(t){return ROUNDS.find(r=>r>=t&&!(typeof ROUND_DEFS!=='undefined'&&((ROUND_DEFS.find(x=>x.date===r)||{}).result||{}).score))||null;}
