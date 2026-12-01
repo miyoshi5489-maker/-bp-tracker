@@ -417,7 +417,8 @@ function holeVideo(key,n,big){const V=(HOLE_VIDEOS[key]||{});const t=V.t&&V.t[n]
   return `<div class="grid gap-1"><div class="text-[13px] font-bold ${big?'text-white':''}">${n}番ホールの動画（ティーの景色から）</div><div class="overflow-hidden rounded-lg bg-black" style="aspect-ratio:16/9"><iframe src="https://www.youtube-nocookie.com/embed/${id}?start=${t[0]}&end=${t[1]}&rel=0&playsinline=1&modestbranding=1" title="${n}番ホールの動画" class="h-full w-full" style="border:0" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="text-[11px] ${big?'text-white/80':'text-muted'}">動画：${esc(V.src)}・${mm(t[0])}から（時間は目安）。季節・ティーの位置は当日と違います。</div></div>`;}
 const COURSE_VIEW={
   taka:{q:'宝塚クラシックゴルフ倶楽部',pano:['https://image.gora.golf.rakuten.co.jp/img/golf/drone/panorama/280079.jpg','ゴルフ場全景写真（楽天GORA）'],drone:['https://booking.gora.golf.rakuten.co.jp/guide/course_info/drone/disp/c_id/280079','楽天GORAのドローン空撮動画を見る']},
-  tojo:{q:'東条湖カントリー倶楽部'}};
+  tojo:{q:'東条湖カントリー倶楽部'},
+  arima:{q:'有馬カンツリー倶楽部',pano:['https://image.gora.golf.rakuten.co.jp/img/golf/drone/panorama/280016.jpg','ゴルフ場全景写真（楽天GORA）'],drone:['https://booking.gora.golf.rakuten.co.jp/guide/course_info/drone/disp/c_id/280016','楽天GORAのドローン空撮動画を見る']}};
 // マップの説明はヤーデージブックと同じ文（同じ並び・同じまとめ方）を出す（洋平さんの指示：説明を統一）
 function hmYbText(x,h){if(typeof ybCard!=='function'||!(ILLUS[x.mapKey]||[]).length)return '';
   try{const doc=new DOMParser().parseFromString(ybCard(x,h,null),'text/html');const t=doc.querySelector('.yb-txt');if(!t)return '';const tm=doc.querySelector('.yb-tm');
