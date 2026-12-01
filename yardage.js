@@ -108,7 +108,7 @@ function ybCard(x,h,x2){
   const col=h[7]==='hard'?'#c62828':h[7]==='mid'?'#b7791f':'#2e7d32';
   return ybDateOnce(`<div class="yb-card">
    <div class="yb-head"><div class="yb-num" style="background:${col}">${h[0]}</div>
-    <div class="yb-ttl"><div><b>${PAR_NAME(h[1])}</b> Par${h[1]}・<b>${yd}y</b><span class="yb-mut">（${esc(teeName)}）</span></div><div class="yb-mut">HC${h[3]}${st?`・難易度${st.rank}位・OB率${Math.round(st.ob)}%`:''}</div></div>
+    <div class="yb-ttl"><div><b>${PAR_NAME(h[1])}</b> Par${h[1]}・<b>${yd}y</b><span class="yb-mut">（${esc(teeName)}）</span></div><div class="yb-mut">${st?`難易度${st.rank}位（GDO）・OB率${Math.round(st.ob)}%`:''}</div></div>
     ${(()=>{const sc=ybScore(x,h[0]);return sc?`<div class="yb-goal"><div class="yb-mut">結果</div><b style="color:${ybDiffCol(sc-h[4])}">${sc}</b><div class="yb-mut">目標${h[4]}（${sc-h[4]>0?'+':''}${sc-h[4]}）${ybPutt(x,h[0])!=null?'・パット'+ybPutt(x,h[0]):''}</div></div>`:'';})()}<div class="yb-goal"><div class="yb-mut">目標</div><b>${h[4]}</b>${other?`<div class="yb-mut">${esc(x2.planName)} ${other[4]}</div>`:''}</div></div>
    <div class="yb-body">${fig}
     <div class="yb-txt">${day}
