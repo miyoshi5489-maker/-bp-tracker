@@ -75,6 +75,7 @@ const L=clubList().filter(x=>x.carry>0&&!(skip||[]).includes(x.c)).sort((a,b)=>a
 
 // パーの呼び方（ショート・ミドル・ロング）
 const PAR_NAME=p=>({3:'ショート',4:'ミドル',5:'ロング'})[p]||'';
+const PAR_COL=p=>p===3?'#1565c0':p===5?'#ad1457':'#2e7d32'; // ショート青・ミドル緑・ロング赤紫（洋平さんの指示 12/1：難易度ではなく種類で色分け）
 const PAR_BADGE=p=>`<span class="rounded px-1.5 py-0.5 text-[11px] font-bold leading-none" style="${p===3?'background:#e3f2fd;color:#1565c0':p===5?'background:#fce4ec;color:#ad1457':'background:#e8f5e9;color:#2e7d32'}">${PAR_NAME(p)}</span>`;
 // ── 作戦の文章の数字を、最新の飛距離（MYCLUBS）で書き換える ──
 const LIVE_CL='(1W|ドライバー|3W|5W|7W|4H|4UT|[4-9]I|PW|52°|58°)';
