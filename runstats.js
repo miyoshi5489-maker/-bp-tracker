@@ -30,6 +30,15 @@ const runPred=(R0,t)=>{const R=R0.filter(r=>r.km>=0.2&&r.sec>0).sort((a,b)=>a.d<
   return {vo2:v,vPred:v?vdotMarathon(v):null,pro,tanda,K,Pm,cand,hrTop,last:R[0],w7n:w7.length,w7km:w7.reduce((x,r)=>x+r.km,0),longest:Math.max(0,...R.filter(r=>r.d>=addDays(t,-41)).map(r=>r.km)),recent:R.slice(0,3),
     month:R.filter(r=>r.d.startsWith(t.slice(0,7))).reduce((x,r)=>x+r.km,0)};};
 const proWhy=x=>[x.tanda?`週${km1(x.K)}km・平均${paceStr(x.Pm)}/km → ${fmtT(x.tanda)}`:'',x.cand?`${md(x.cand.r.d)}の${km1(x.cand.r.km)}km（${paceStr(x.cand.r.sec/x.cand.r.km)}/km${x.cand.r.hr?'・心拍'+x.cand.r.hr:''}${x.cand.f<1?`、心拍の余裕${Math.round((1-x.cand.f)*100)}%を足す`:''}）→ ${fmtT(x.cand.adj)}`:''].filter(Boolean).join('／');
+// 2026年の月ごとの距離（1月〜今月）と合計。洋平さんはアプリの記録、仲間はGarminのラン（取れていない月は「—」）
+function yearTable(FL,runs,t){const Y=t.slice(0,4);const ms=[];for(let i=1;i<=+t.slice(5,7);i++)ms.push(`${Y}-${String(i).padStart(2,'0')}`);
+  const fr=FL.people.filter(p=>!p.me);const cols=[{name:'洋平さん',km:m=>runs.filter(r=>r.date.startsWith(m)).reduce((s,r)=>s+(+r.runDist||0),0),ok:()=>true},
+    ...fr.map(p=>({name:(FRIEND_NAMES[p.name]||p.name),km:m=>(p.runs||[]).filter(r=>r.d.startsWith(m)).reduce((s,r)=>s+(+r.km||0),0),ok:m=>{const full=p.full!=null?p.full:(p.runs||[]).length<120;const from=p.from||(p.runs||[]).map(r=>r.d).sort()[0]||'9999';return !!full||from<=m+'-01';}}))];
+  const cell=(c,m)=>c.ok(m)?km1(c.km(m)):'—';const all=c=>ms.every(m=>c.ok(m));
+  return `<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">${Y}年</th>${cols.map(c=>`<th class="px-2 py-2 text-right">${esc(c.name.replace(/くん$/,''))}</th>`).join('')}</tr></thead><tbody>
+    ${ms.map(m=>`<tr class="border-t border-line"><td class="px-3 py-1.5">${+m.slice(5)}月${m===t.slice(0,7)?'<span class="text-[10px] text-muted">（今月）</span>':''}</td>${cols.map(c=>`<td class="num px-2 py-1.5 text-right">${cell(c,m)}</td>`).join('')}</tr>`).join('')}
+    <tr class="border-t-2 border-line font-bold"><td class="px-3 py-2">合計</td>${cols.map(c=>`<td class="num px-2 py-2 text-right">${all(c)?km1(ms.reduce((s,m)=>s+c.km(m),0))+'km':'—'}</td>`).join('')}</tr>
+  </tbody></table><p class="px-3 pb-2 text-[11px] text-muted">単位km。洋平さんはアプリの記録、2人はGarminのランから（「—」は読み込めていない月）。</p></div>`;}
 const friendView=(p,t)=>({name:FRIEND_NAMES[p.name]||p.name,score:p.score,...runPred(p.runs||[],t)});
 
 // 週の距離：計画（うすい枠）と実際（塗り）
@@ -116,6 +125,7 @@ window.renderRunStats=async function(){
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">${FL.challenge&&FL.challenge.end?`〜${md(FL.challenge.end)}`:''}</th><th class="py-2 text-right">チャレンジ</th><th class="px-3 py-2 text-right">フルの予想</th></tr></thead><tbody>
       ${FL.people.slice().sort((a,b)=>(+b.score||0)-(+a.score||0)).map((p,i)=>{const f=p.me?null:friendView(p,t);return `<tr class="border-t border-line ${p.me?'font-bold':''}"><td class="px-3 py-2">${i+1}. ${p.me?'洋平さん':esc(f.name)}</td><td class="num py-2 text-right">${p.score!=null?km1(+p.score/1000)+'km':'—'}</td>${(x=>`<td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'<span class="text-muted">情報なし</span>'}</td>`)(p.me?ME:f)}</tr>`;}).join('')}
     </tbody></table></div>
+    ${yearTable(FL,runs,t)}
     ${[{me:1},...FL.people.filter(p=>!p.me)].map(p=>{const f=p.me?{...ME,name:'洋平さん'}:friendView(p,t);return `<div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 flex items-baseline justify-between"><b class="text-[15px]">${esc(f.name)}</b><span class="text-[11px] text-muted">${f.last?'最後のラン '+md(f.last.d):'最近のランなし'}</span></div>
       <div>直近7日：<b class="num">${f.w7n}回・${km1(f.w7km)}km</b>　今月：<b class="num">${km1(f.month)}km</b>　6週の最長：<b class="num">${km1(f.longest)}km</b></div>
       <div>フルの予想：<b class="num">${f.pro?fmtT(f.pro):'情報なし'}</b><div class="text-[11.5px] text-muted">${esc(proWhy(f))||'直近の練習が少なく計算できません'}</div></div>

@@ -75,7 +75,15 @@ def friends(api, my_name, my_full=''):
         person = {'name': nm, 'me': me, 'score': score, 'today': p.get('todayNumber'), 'runs': []}
         if dn and not me:
             try:
-                acts = _list(api.connectapi(f'/activitylist-service/activities/{dn}', params={'start': 0, 'limit': 120}))
+                # 1月からの月ごとの距離を出すので、今年の1月1日より前まで100件ずつさかのぼる（最大600件）
+                acts = []
+                for st in range(0, 600, 100):
+                    page = _list(api.connectapi(f'/activitylist-service/activities/{dn}', params={'start': st, 'limit': 100}))
+                    acts += page
+                    if len(page) < 100 or min((a.get('startTimeLocal') or '9999')[:10] for a in page) < f'{datetime.now().year}-01-01':
+                        break
+                person['from'] = min((a.get('startTimeLocal') or '9999')[:10] for a in acts) if acts else ''
+                person['full'] = bool(acts) and (len(acts) % 100 != 0 or person['from'] < f'{datetime.now().year}-01-01')
                 if acts:
                     print('仲間のラン', len(acts), '件', sorted(acts[0].keys())[:12])
                 for a in acts:
