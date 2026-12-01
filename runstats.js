@@ -143,8 +143,9 @@ window.renderRunStats=async function(){
 
   <div class="grid gap-2"><div class="flex items-baseline justify-between"><h2 class="h2">今週のラン（週プラン）</h2><span class="num text-[13px] text-muted"><b class="text-fg">${km1(wDone(mon))}</b> / ${curW?curW.km:thisW.plan} km</span></div>
     ${curW?`<div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 font-bold text-[15px]">${esc(curW.title)}</div>
-      ${curW.key.map(k=>`<div class="border-t border-line py-2 first:border-0"><b>${esc(k[0])}</b>　${esc(k[1])}<div class="text-[12px] text-muted">ペース ${esc(k[2](window.PLAN.paceAt(curW.mon)))}</div></div>`).join('')}
-      <div class="border-t border-line py-2"><b>残り</b>　${esc(curW.easy)}<div class="text-[12px] text-muted">ペース ${esc(window.PLAN.paceAt(curW.mon).easy)}</div></div>
+      ${curW.key.map(k=>`<div class="border-t border-line py-2 first:border-0"><b>${esc(k[0])}</b>　${esc(k[1])}<div class="text-[12px] text-muted">ペース ${esc(k[2](window.PLAN.paceAt(curW.mon)))}　👟 ${window.PLAN.shoeOf(k[0])}</div></div>`).join('')}
+      <div class="border-t border-line py-2"><b>残り</b>　${esc(curW.easy)}<div class="text-[12px] text-muted">ペース ${esc(window.PLAN.paceAt(curW.mon).easy)}　👟 ${curW.star==='race'?'ジョグはいつもの靴':'いつもの靴'}</div></div>
+      <div class="border-t border-line py-2 text-[12px] font-bold text-sand">${esc(window.PLAN.shoeNote(curW))}</div>
       <p class="text-[11.5px] text-muted">走る日は週の中で自由に。ポイント練習（ロング・速い練習）は間を1日以上あける。</p></div>`:'<div class="card p-4 text-[13px] text-muted">週プランは11/30の週から始まります。</div>'}
   </div>
 
