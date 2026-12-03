@@ -24,12 +24,15 @@ const runPred=(R0,t)=>{const R=R0.filter(r=>r.km>=0.2&&r.sec>0).sort((a,b)=>a.d<
   const K=R8.reduce((x,r)=>x+r.km,0)/wks;const M=R8.filter(r=>r.km>=2&&okp(r));const Pm=M.length?M.reduce((x,r)=>x+r.sec,0)/M.reduce((x,r)=>x+r.km,0):0;
   const tanda=Pm&&K?(17.1+140*Math.exp(-0.0053*K)+0.55*Pm)*42.195:null;
   const R12=R.filter(r=>r.d>=addDays(t,-83)&&r.km>=3&&r.hr>0&&okp(r));const hrTop=R12.length?Math.max(...R12.map(r=>r.hr)):0;
-  const cand=R.filter(r=>r.km>=5&&r.d>=addDays(t,-41)&&okp(r)).map(r=>{const rg=r.sec*Math.pow(42.195/r.km,1.06);const f=r.hr&&hrTop?Math.max(.85,Math.min(1,r.hr/hrTop)):1;return {r,rg,adj:rg*f,f};}).sort((a,b)=>a.adj-b.adj)[0];
+  // (b) ヴィッカーズとヴァートシックの式（2016・約2,500人の市民ランナー）：短い距離のタイムを全力に直し、リーゲル(1.07)のフルの速さに、週の距離を足して直す
+  //   フルの速さ(m/秒)＝0.16018617＋0.83076202×リーゲルのフルの速さ＋0.06423826×(週のマイル÷10)。週の距離が少ないほど、短い距離のタイムよりフルが遅くなる
+  const mpw=K/1.609344;
+  const cand=R.filter(r=>r.km>=5&&r.d>=addDays(t,-41)&&okp(r)).map(r=>{const f=r.hr&&hrTop?Math.max(.85,Math.min(1,r.hr/hrTop)):1;const race=r.sec*f;const vR=42195/(race*Math.pow(42.195/r.km,1.07));const vM=0.16018617+0.83076202*vR+0.06423826*(mpw/10);return {r,race,rg:race*Math.pow(42.195/r.km,1.06),adj:42195/vM,f};}).sort((a,b)=>a.adj-b.adj)[0];
   const parts=[tanda,cand?cand.adj:null].filter(Boolean);const pro=parts.length?parts.reduce((x,y)=>x+y,0)/parts.length:null;
   const v=(R.find(r=>r.vo2)||{}).vo2||0;const w7=R.filter(r=>r.d>=addDays(t,-6));
   return {vo2:v,vPred:v?vdotMarathon(v):null,pro,tanda,K,Pm,cand,hrTop,last:R[0],w7n:w7.length,w7km:w7.reduce((x,r)=>x+r.km,0),longest:Math.max(0,...R.filter(r=>r.d>=addDays(t,-41)).map(r=>r.km)),recent:R.slice(0,3),
     month:R.filter(r=>r.d.startsWith(t.slice(0,7))).reduce((x,r)=>x+r.km,0)};};
-const proWhy=x=>[x.tanda?`週${km1(x.K)}km・平均${paceStr(x.Pm)}/km → ${fmtT(x.tanda)}`:'',x.cand?`${md(x.cand.r.d)}の${km1(x.cand.r.km)}km（${paceStr(x.cand.r.sec/x.cand.r.km)}/km${x.cand.r.hr?'・心拍'+x.cand.r.hr:''}${x.cand.f<1?`、心拍の余裕${Math.round((1-x.cand.f)*100)}%を足す`:''}）→ ${fmtT(x.cand.adj)}`:''].filter(Boolean).join('／');
+const proWhy=x=>[x.tanda?`①練習量とペース（タンダの式）：週${km1(x.K)}km・平均${paceStr(x.Pm)}/km → ${fmtT(x.tanda)}`:'',x.cand?`②一番良いラン＋週の距離（ヴィッカーズの式）：${md(x.cand.r.d)}の${km1(x.cand.r.km)}km（${paceStr(x.cand.r.sec/x.cand.r.km)}/km${x.cand.r.hr?'・心拍'+x.cand.r.hr:''}${x.cand.f<1?`、心拍の余裕${Math.round((1-x.cand.f)*100)}%を足すと全力で${fmtT(x.cand.race)}`:''}）＋週${km1(x.K/1.609344)}マイル → ${fmtT(x.cand.adj)}（週の距離を入れないリーゲルの式だと${fmtT(x.cand.rg)}）`:''].filter(Boolean).join('／');
 // 2026年の月ごとの距離（1月〜今月）と合計。洋平さんはアプリの記録、仲間はGarminのラン（取れていない月は「—」）
 function yearTable(FL,runs,t){const Y=t.slice(0,4);const ms=[];for(let i=1;i<=+t.slice(5,7);i++)ms.push(`${Y}-${String(i).padStart(2,'0')}`);
   const fr=FL.people.filter(p=>!p.me);const cols=[{name:'洋平さん',km:m=>runs.filter(r=>r.date.startsWith(m)).reduce((s,r)=>s+(+r.runDist||0),0),ok:()=>true},
@@ -116,7 +119,7 @@ window.renderRunStats=async function(){
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
-    <div class="card p-4 text-[13px] leading-relaxed">直近8週の練習量・平均ペースから出すタイムと、直近6週で一番良いランを心拍の余裕の分だけ全力に直したタイムの平均。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
+    <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/10の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
     ${hist.length?`<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">練習</th><th class="px-3 py-2 text-right">その時の予想</th></tr></thead><tbody>${hist.map(r=>{const x=runPred(runs.filter(z=>z.date<=r.date).map(z=>({d:z.date,km:z.runDist,sec:z.runTime,hr:z.runHr})),r.date);return `<tr class="border-t border-line"><td class="px-3 py-2">${md(r.date)} ${km1(r.runDist)}km</td><td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="text-[11px] text-muted">Garminで走るたびに自動で更新されます。</p>`:''}
   </div>
 
