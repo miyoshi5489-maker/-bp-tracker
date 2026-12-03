@@ -222,7 +222,7 @@ function weekAdjust(mon,R,t){
   if(!prevPlan)return {factor:1,notes,comp:null};
   const comp=done/prevPlan;
   let f=comp<0.6?0.85:comp<0.85?0.95:1;
-  notes.push(`${live?'今週の見込み（残りを予定どおり走った場合）':'先週の達成率'} ${Math.round(comp*100)}%（${Math.round(done*10)/10} / ${Math.round(prevPlan)}km）`+(f<1?`→ 今週は量を${Math.round((1-f)*100)}%減らす`:'→ 予定どおり'));
+  if(runWeek(pm))notes.push(`${live?'今週の見込み（残りを予定どおり走った場合）':'先週の達成率'} ${Math.round(comp*100)}%（${Math.round(done*10)/10} / ${Math.round(prevPlan)}km）`+(f<1?`→ 今週は量を${Math.round((1-f)*100)}%減らす`:'→ 予定どおり'));
   const eNow=pR.filter(r=>rPace(r)>=EASY_SLOW),eBase=runsIn(R,addDays(mon,-35),addDays(mon,-8)).filter(r=>rPace(r)>=EASY_SLOW);
   const h1=avgHr(eNow),h0=avgHr(eBase);
   if(h1&&h0){const d=h1-h0;if(d>=5){f=Math.min(f,0.9);notes.push(`先週のゆっくりランの心拍が ${Math.round(h1)}（いつもより+${Math.round(d)}）→ 疲れが残っているので量を減らし、速い練習は控えめに`);}
@@ -238,7 +238,7 @@ function weekSchedule(mon,R,t){
   const w=runWeek(mon);if(!w)return null;
   const adj=weekAdjust(mon,R,t);const f=adj.factor;
   const P=paceAt(mon);const days=[...Array(7)].map((_,i)=>addDays(mon,i));
-  const keys=w.key.map(keyInfo).map(k=>{if(f<1&&k.type!=='gate'){const km=r5(k.km*f),min=k.min?Math.round(k.min*f/5)*5:0;return {...k,km,min,desc:k.desc.replace(/\d+分/,min?min+'分':'$&').replace(/約\d+(?:\.\d+)?km/,'約'+Math.round(km)+'km'),cut:true};}return k;});
+  const keys=w.key.map(keyInfo).map(k=>{if(f<1&&k.type!=='gate'){const km=r5(k.km*f),min=k.min?Math.round(k.min*f/5)*5:0;return {...k,km,min,desc:(k.min?k.desc.replace(/\d+分/,min+'分').replace(/約\d+(?:\.\d+)?km/,'約'+Math.round(km)+'km'):k.desc.replace(/^\d+(?:\.\d+)?km/,km+'km')),cut:true};}return k;});
   const target=Math.round(w.km*f);
   const blocked=d=>{const p=planDay(d);return d===RACE||p.items.some(i=>i.kind==='event'||i.kind==='prep');};
   const di=d=>days.indexOf(d);
