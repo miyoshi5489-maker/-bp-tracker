@@ -296,7 +296,8 @@ function weekSchedule(mon,R,t){
   let n=Math.min(Math.max(0,E.n-easyDone),free.length);
   // イージーは1回30分以上（約4.5km・ダニエルズ）。それより少なくなるなら回数を減らす
   const tiredEasy=keys.filter(k=>k.type==='easy'&&!k.done);n+=tiredEasy.length;
-  if(left<4.5)n=0;else n=Math.min(n,Math.max(1,Math.floor(left/4.5)));
+  // 走る回数も大事（週3回以上）：残りが2km以上あれば30分のイージーを1回は入れる
+  if(left<2)n=0;else n=Math.min(n,Math.max(1,Math.floor(left/4.5)));
   const isHard=x=>plan[x]&&plan[x].some(p=>p.type==='gate'||p.type==='long'||p.type==='q')||hard.has(x);
   free.slice(0,n).sort().forEach(d=>{const before=isHard(addDays(d,1)),after=isHard(addDays(d,-1));
     let km=r5(Math.min(10,Math.max(4.5,left/n)));if(before||after)km=Math.min(km,5);
