@@ -118,6 +118,12 @@ document.addEventListener('visibilitychange',()=>{
   const f=document.activeElement;if(!(f&&/INPUT|TEXTAREA|SELECT/.test(f.tagName)))show(CUR);
 });
 setInterval(flushPend,60000);
+// 開いたままでも、Garminの取り込み（1時間に1回）が入ったら自動で表示を新しくする（12/4 洋平さん「走ったのが更新されない」）
+let SIG='';
+setInterval(async()=>{if(document.visibilityState!=='visible')return;const f=document.activeElement;if(f&&/INPUT|TEXTAREA|SELECT/.test(f.tagName))return;
+  const old=CACHE;CACHE=null;let R;try{R=await getRecs();}catch{CACHE=old;return;}
+  const sig=R.length+'|'+R.reduce((a,r)=>a+(+r.runDist||0),0).toFixed(2)+'|'+((window.GARMIN_SLEEP||{}).at||'');
+  if(SIG&&sig!==SIG)show(CUR);SIG=sig;},5*60000);
 const gymEx=r=>(r.exercises||[]).filter(e=>!e.kind&&(e.sets||[]).length);
 const isGolf=r=>r.cat==='golf'||(r.note||'').startsWith('[ゴルフ]');
 const byDate=recs=>{const m={};recs.forEach(r=>{(m[r.date]=m[r.date]||[]).push(r);});return m;};
