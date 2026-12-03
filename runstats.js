@@ -32,7 +32,7 @@ const runPred=(R0,t)=>{const R=R0.filter(r=>r.km>=0.2&&r.sec>0).sort((a,b)=>a.d<
   const v=(R.find(r=>r.vo2)||{}).vo2||0;const w7=R.filter(r=>r.d>=addDays(t,-6));
   return {vo2:v,vPred:v?vdotMarathon(v):null,pro,tanda,K,Pm,cand,hrTop,last:R[0],w7n:w7.length,w7km:w7.reduce((x,r)=>x+r.km,0),longest:Math.max(0,...R.filter(r=>r.d>=addDays(t,-41)).map(r=>r.km)),recent:R.slice(0,3),
     month:R.filter(r=>r.d.startsWith(t.slice(0,7))).reduce((x,r)=>x+r.km,0)};};
-const proWhy=x=>[x.tanda?`①練習量とペース（タンダの式）：週${km1(x.K)}km・平均${paceStr(x.Pm)}/km → ${fmtT(x.tanda)}`:'',x.cand?`②一番良いラン＋週の距離（ヴィッカーズの式）：${md(x.cand.r.d)}の${km1(x.cand.r.km)}km（${paceStr(x.cand.r.sec/x.cand.r.km)}/km${x.cand.r.hr?'・心拍'+x.cand.r.hr:''}${x.cand.f<1?`、心拍の余裕${Math.round((1-x.cand.f)*100)}%を足すと全力で${fmtT(x.cand.race)}`:''}）＋週${km1(x.K/1.609344)}マイル → ${fmtT(x.cand.adj)}（週の距離を入れないリーゲルの式だと${fmtT(x.cand.rg)}）`:''].filter(Boolean).join('／');
+const proWhy=x=>[x.tanda?`①練習量とペース（タンダの式）：直近8週の平均で週${km1(x.K)}km（今週はここに入らず、平均が少しずつ上がる）・平均${paceStr(x.Pm)}/km → ${fmtT(x.tanda)}`:'',x.cand?`②一番良いラン＋週の距離（ヴィッカーズの式）：${md(x.cand.r.d)}の${km1(x.cand.r.km)}km（${paceStr(x.cand.r.sec/x.cand.r.km)}/km${x.cand.r.hr?'・心拍'+x.cand.r.hr:''}${x.cand.f<1?`、心拍の余裕${Math.round((1-x.cand.f)*100)}%を足すと全力で${fmtT(x.cand.race)}`:''}）＋直近8週の平均の週${km1(x.K/1.609344)}マイル（${km1(x.K)}km） → ${fmtT(x.cand.adj)}（週の距離を入れないリーゲルの式だと${fmtT(x.cand.rg)}）`:''].filter(Boolean).join('／');
 // 2026年の月ごとの距離（1月〜今月）と合計。洋平さんはアプリの記録、仲間はGarminのラン（取れていない月は「—」）
 function yearTable(FL,runs,t){const Y=t.slice(0,4);const ms=[];for(let i=1;i<=+t.slice(5,7);i++)ms.push(`${Y}-${String(i).padStart(2,'0')}`);
   const fr=FL.people.filter(p=>!p.me);const cols=[{name:'洋平さん',km:m=>runs.filter(r=>r.date.startsWith(m)).reduce((s,r)=>s+(+r.runDist||0),0),ok:()=>true},
