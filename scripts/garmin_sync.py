@@ -152,6 +152,51 @@ def golf(api):
     return out
 
 
+SLEEP_ID = 900000000000000003   # 睡眠（スコア・時間）を入れる行（date 2000-01-03・アプリの記録には出さない）
+
+
+def _hm(ms):
+    """Garminの「その土地の時刻」のミリ秒 → HH:MM"""
+    from datetime import datetime, timezone
+    try:
+        return datetime.fromtimestamp(int(ms) / 1000, timezone.utc).strftime('%H:%M') if ms else ''
+    except Exception:
+        return ''
+
+
+def sleep(api, prev):
+    """睡眠スコア・眠った時間・深い睡眠などを日ごとに集める（12/4 洋平さんの指示）。
+    前回までの分は残し、まだない日（最大25日分）と直近3日だけ読み直す。ログには件数だけ出す（数字は出さない）。"""
+    from datetime import datetime, timezone
+    days = dict((prev or {}).get('days') or {})
+    today = date.today()
+    need = []
+    for i in range(0, 60):
+        d = (today - timedelta(days=i)).isoformat()
+        if i <= 2 or d not in days:
+            need.append(d)
+    got = 0
+    for d in need[:25]:
+        try:
+            res = api.get_sleep_data(d) or {}
+        except Exception as e:
+            print('睡眠を読めませんでした:', str(e)[:80]); continue
+        dto = res.get('dailySleepDTO') or {}
+        t = dto.get('sleepTimeSeconds')
+        if not t:
+            continue
+        sc = ((dto.get('sleepScores') or {}).get('overall') or {})
+        days[d] = {'s': sc.get('value'), 'q': sc.get('qualifierKey'), 't': t,
+                   'dp': dto.get('deepSleepSeconds'), 'li': dto.get('lightSleepSeconds'), 'rem': dto.get('remSleepSeconds'),
+                   'aw': dto.get('awakeSleepSeconds'), 'st': _hm(dto.get('sleepStartTimestampLocal')), 'en': _hm(dto.get('sleepEndTimestampLocal')),
+                   'hrv': res.get('avgOvernightHrv'), 'rhr': res.get('restingHeartRate')}
+        got += 1
+    keep = (today - timedelta(days=90)).isoformat()
+    days = {k: v for k, v in days.items() if k >= keep}
+    print('睡眠：読んだ日', got, '・ためている日', len(days))
+    return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days}
+
+
 def main():
     tok = http('POST', SB_URL + '/auth/v1/token?grant_type=password',
                {'email': os.environ['SB_EMAIL'], 'password': os.environ['SB_PASSWORD']})
@@ -233,6 +278,21 @@ def main():
                          'note': '[GOLF]' + json.dumps(gf, ensure_ascii=False, separators=(',', ':'))})
     except Exception as e:
         print('ゴルフの記録でエラー:', str(e)[:160])
+    try:
+        old = http('GET', f"{SB_URL}/rest/v1/training_logs?id=eq.{SLEEP_ID}&select=note", headers=auth) or []
+        prev = None
+        if old and (old[0].get('note') or '').startswith('[SLEEP]'):
+            try:
+                prev = json.loads(old[0]['note'][7:])
+            except Exception:
+                prev = None
+        sl = sleep(api, prev)
+        if sl and sl['days']:
+            rows.append({'id': SLEEP_ID, 'date': '2000-01-03', 'cat': 'run', 'exercises': [], 'run_dist': 0, 'run_time': 0,
+                         'run_pace_min': 0, 'run_pace_sec': 0, 'run_hr': 0, 'run_cal': 0, 'walk_dist': 0, 'walk_time': 0,
+                         'note': '[SLEEP]' + json.dumps(sl, ensure_ascii=False, separators=(',', ':'))})
+    except Exception as e:
+        print('睡眠でエラー:', str(e)[:160])
     if rows:
         http('POST', SB_URL + '/rest/v1/training_logs', rows, {**auth, 'Prefer': 'resolution=merge-duplicates'})
     print(f'Garmin: {len(acts)}件を確認、{len(rows)}件を記録（{start}〜）')

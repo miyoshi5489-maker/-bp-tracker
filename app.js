@@ -62,10 +62,11 @@ async function getRecs(force){
       if(!r.ok)throw new Error(r.status);
       list=(await r.json()).map(mapRow);
       // 仲間（Garminチャレンジ）のまとめ行は記録に混ぜず、ランのページ用に取っておく
-      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]'));
+      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}const sl=list.find(z=>z.note.startsWith('[SLEEP]'));if(sl){try{window.GARMIN_SLEEP=JSON.parse(sl.note.slice(7));localStorage.setItem('yohei_sleep',sl.note.slice(7));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]')&&!z.note.startsWith('[SLEEP]'));
       try{localStorage.setItem('yohei_bp_cache',JSON.stringify(list));}catch(e){}
       if(pendCount())setTimeout(flushPend,0);
     }catch(e){
+      try{window.GARMIN_SLEEP=window.GARMIN_SLEEP||JSON.parse(localStorage.getItem('yohei_sleep')||'null');}catch{}
       try{window.RUN_FRIENDS_LIVE=window.RUN_FRIENDS_LIVE||JSON.parse(localStorage.getItem('yohei_run_friends_live')||'null');}catch{}
       try{list=JSON.parse(localStorage.getItem('yohei_bp_cache')||localStorage.getItem('yohei_bp_v3')||'[]').map(r=>r&&r.date?{...r,exercises:cleanEx(r.exercises)}:null).filter(Boolean);}catch{list=[];}
     }
@@ -205,6 +206,22 @@ function bar(v,max,color){const w=max>0?Math.min(100,v/max*100):0;return `<div c
 // 連続日数（記録がある日が何日続いているか。今日まだなら昨日から数える）
 function streakDays(bd){let d=today(),n=0;const has=x=>dayActual(bd[x]).any;if(!has(d))d=addDays(d,-1);while(has(d)){n++;d=addDays(d,-1);}return n;}
 function weekDone(bd,mon){let plan=0,done=0;for(let i=0;i<7;i++){const d=addDays(mon,i);if(d>today())continue;const items=planFor(d).items.filter(x=>x.kind!=='off'&&!x.week);if(!items.length)continue;plan++;const a=dayActual(bd[d]);if(a.any)done++;}return{plan,done};}
+// ── 睡眠（Garminの睡眠スコア。12/4 洋平さんの指示）。体力の土台は7時間以上の睡眠
+function sleepCard(t){const S=window.GARMIN_SLEEP;if(!S||!S.days)return '';const ks=Object.keys(S.days).sort();if(!ks.length)return '';
+  const last=ks[ks.length-1],x=S.days[last];const hm=s=>s?`${Math.floor(s/3600)}:${pad(Math.round(s%3600/60))}`:'—';
+  const col=v=>v>=80?'var(--accent)':v>=60?'#e08a00':'#d32f2f';const QJ={EXCELLENT:'とても良い',GOOD:'良い',FAIR:'まあまあ',POOR:'悪い'};
+  const wk=ks.filter(k=>k>addDays(t,-7)&&k<=t).map(k=>S.days[k]);const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0;
+  const aS=avg(wk.filter(d=>d.s).map(d=>d.s)),aT=avg(wk.map(d=>d.t));const n7=wk.filter(d=>d.t>=7*3600).length;
+  const bars=[...Array(7)].map((_,i)=>{const d=addDays(t,i-6),v=S.days[d];const h=v&&v.s?Math.max(8,v.s):0;return `<div class="grid justify-items-center gap-0.5"><div class="flex h-12 items-end"><i class="block w-4 rounded" style="height:${h*0.48}px;background:${v&&v.s?col(v.s):'var(--line)'}"></i></div><div class="text-[10px] text-muted">${DOW[parse(d).getDay()]}</div></div>`;}).join('');
+  const stale=last<addDays(t,-1);
+  return `<div class="card p-4 text-[13px]"><div class="mb-2 flex items-baseline justify-between"><b class="text-[15px]">😴 睡眠</b><span class="text-[11px] text-muted">${md(last)}の朝・Garmin</span></div>
+    <div class="grid grid-cols-[auto_1fr] items-center gap-4"><div class="text-center"><div class="num text-[40px] font-bold leading-none" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s||'—'}</div><div class="text-[11px] font-bold" style="color:${x.s?col(x.s):'var(--muted)'}">${QJ[x.q]||'スコア'}</div></div>
+      <div class="grid gap-0.5"><div>眠った時間 <b class="num text-[16px]" style="color:${x.t>=7*3600?'var(--accent)':'#d32f2f'}">${hm(x.t)}</b>${x.st?`<span class="text-[11px] text-muted">（${x.st}〜${x.en}）</span>`:''}</div>
+      <div class="text-[12px] text-muted">深い ${hm(x.dp)}・レム ${hm(x.rem)}・浅い ${hm(x.li)}${x.aw?`・起きていた ${hm(x.aw)}`:''}</div>
+      ${x.hrv||x.rhr?`<div class="text-[12px] text-muted">${x.hrv?`HRV ${x.hrv}`:''}${x.hrv&&x.rhr?'・':''}${x.rhr?`安静時の心拍 ${x.rhr}`:''}</div>`:''}</div></div>
+    <div class="mt-3 flex items-end justify-between gap-3"><div class="flex gap-1.5">${bars}</div><div class="text-right text-[12px]"><div>7日の平均 <b class="num" style="color:${col(aS)}">${aS?Math.round(aS):'—'}</b>・<b class="num">${hm(aT)}</b></div><div class="text-muted">7時間以上 <b class="num" style="color:${n7>=5?'var(--accent)':'#d32f2f'}">${n7}</b> / ${wk.length}日</div></div></div>
+    ${stale?'<div class="mt-2 text-[11px] text-muted">今朝の分はまだ届いていません（1時間に1回、Garminから取り込み）</div>':''}</div>`;}
+
 async function renderToday(){
   const el=$('p-today');const t=today();
   if(!el.innerHTML)el.innerHTML='<div class="text-sm text-muted">読み込み中…</div>';
@@ -230,6 +247,7 @@ async function renderToday(){
     <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-base">💪</div><div class="num text-2xl font-semibold leading-tight">${wd.done}<span class="text-xs text-muted"> / ${wd.plan}</span></div><div class="lbl">今週やった日</div></div>
     <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-accent2-soft text-base">🏃</div><div class="num whitespace-nowrap text-xl font-semibold leading-tight">${km1(wAct)}<span class="text-xs text-muted"> / ${wPlan}</span></div><div class="lbl">今週のラン km</div></div>
   </div>
+  ${sleepCard(t)}
   ${m>=0?`<div class="card flex items-center gap-3 p-3.5"><div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-xl">🏅</div><div class="min-w-0 flex-1"><div class="lbl">篠山マラソン 3/7（日）</div><div class="text-[12px] text-muted">目標 3時間30分切り</div></div><div class="text-right"><span class="num text-3xl font-semibold text-sky">${m}</span><span class="text-sm text-muted"> 日</span></div></div>`:''}
   ${p.phase?`<div class="rounded-xl bg-accent-soft px-4 py-2.5 text-sm"><b class="text-accent">${esc(p.phase.name)}</b>　${esc(p.phase.sub)}</div>`:''}
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今週</h2><button class="btn-sm" onclick="show('runstats')">ランを見る</button></div>
