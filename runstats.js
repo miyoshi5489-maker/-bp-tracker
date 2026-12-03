@@ -147,7 +147,7 @@ window.renderRunStats=async function(){
       const pl=d.plan.map(p=>`<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span><div class="text-[11.5px] text-muted">${esc(p.detail)}　👟 ${esc(p.shoe)}</div></div>`).join('');
       const dn=run.map(r=>`<div class="text-[12.5px]"><span class="text-accent font-bold">走った</span> <span class="num">${km1(r.runDist)}km・${paceStr(r.runTime/r.runDist)}/km${r.runHr?'・心拍'+Math.round(r.runHr):''}</span></div>`).join('');
       const rest=!pl&&!dn?`<div class="text-[12px] text-muted">${d.blocked?'ゴルフの日（走らない）':d.status==='past'?'—':'ランはお休み'}</div>`:'';
-      return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-12 shrink-0"><div class="num text-[13px] font-bold">${md(d.d)}</div><div class="text-[11px] text-muted">${d.dow}</div></div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
+      return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-[4.6rem] shrink-0 whitespace-nowrap num text-[13px] font-bold">${md(d.d)}</div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
     return `<div class="grid gap-2"><div class="flex items-baseline justify-between"><h2 class="h2">今週のラン（毎日）</h2><span class="num text-[13px] text-muted"><b class="text-fg">${km1(sc.doneKm)}</b> / ${sc.target} km（${pct}%）</span></div>
     <div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 font-bold text-[15px]">${esc(curW.title)}</div>
       ${bar(sc.doneKm,sc.target)}
