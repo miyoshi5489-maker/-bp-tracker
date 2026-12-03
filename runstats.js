@@ -78,7 +78,7 @@ window.renderRunStats=async function(){
   // 関門
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
   const gates=[
-    {d:'2026-12-10',t:'10km本気走（12/9水の夜か10木の朝）',goal:'全力で走って今の力を測る（予想タイムが正確になる）',dist:10,span:[-3,3],fast:1},
+    {d:'2026-12-10',t:'10km本気走（12/9水の夜か10木の朝）',goal:'目標47分（洋平さん 12/3）：1〜3km 4\'48"・4〜7km 4\'42"・8〜10km 4\'36"。3kmで心拍170を超えたら5\'00"に落として最後まで全力。全力で走れば予想タイムが正確になる',dist:10,span:[-3,3],fast:1,lim:2820},
     {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-1,0]},
     {d:'2027-01-07',t:'30km走①（1/6水の夜か7木の朝）',goal:'ゆっくり入って、最後まで歩かずに走りきる',dist:30,span:[-1,0]},
     {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:"最後の10kmを5'05\"/km",dist:30,span:[-1,0]},
