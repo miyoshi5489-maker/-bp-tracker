@@ -72,7 +72,7 @@ window.renderRunStats=async function(){
   const ME=runPred(runs.map(r=>({d:r.date,km:r.runDist,sec:r.runTime,hr:r.runHr,vo2:vo2Of(r)})),t);
   const main=ME.pro;
   const gap=main?main-GOAL:null;
-  const hist=runs.filter(ok).slice(-8).reverse();
+  const hist=runs.filter(r=>r.runDist>=1&&r.runTime>0).slice(-8).reverse(); // 1km以上のランは全部出す（12/4 洋平さん：1.5kmのジョグが出ない）
   const fShow=(()=>{try{return localStorage.getItem('yohei_run_friends')!=='0';}catch{return true;}})();
   const FL=window.RUN_FRIENDS_LIVE;
   // 関門
