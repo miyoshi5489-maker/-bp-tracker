@@ -178,8 +178,10 @@ window.renderRunStats=async function(){
 
   ${peak?`<div class="grid gap-2"><h2 class="h2">一番良かった頃と比べる</h2>
     <div class="card p-4 text-[13px]"><div class="mb-2 leading-relaxed">${md(race20.date).replace(/（.）/,'')}（${race20.date.slice(0,4)}年）の神戸バレンタインラブラン：<b class="num">${km1(race20.runDist)}km ${fmtT(race20.runTime)}（${paceStr(pace(race20))}/km・心拍${race20.runHr}）</b>。マラソンに直すと約 <b class="num">${fmtT(riegel(race20))}</b> の力です。</div>
-    <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="py-1.5 text-left">直前10週の平均</th><th class="py-1.5 text-right">当時</th><th class="py-1.5 text-right">今</th></tr></thead><tbody>
+    <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="py-1.5 text-left">直前10週の平均</th><th class="py-1.5 text-right">当時</th><th class="py-1.5 text-right">今（〜${md(t).replace(/（.）/,'')}）</th></tr></thead><tbody>
     ${[['週の距離',x=>km1(x.kmw)+'km'],['走った日（週）',x=>x.nw.toFixed(1)+'日'],['5分/kmより速い練習（週）',x=>x.hard.toFixed(1)+'回'],['効率（心拍1回で進む距離）',x=>x.ef?x.ef.toFixed(2)+'m':'—'],['10km以上で一番速い',x=>x.b10?paceStr(pace(x.b10))+'/km':'—']].map(([n,f])=>`<tr class="border-t border-line"><td class="py-2">${n}</td><td class="num py-2 text-right font-bold">${f(peak)}</td><td class="num py-2 text-right">${f(now)}</td></tr>`).join('')}</tbody></table>
+    <p class="mt-2 text-[12px] font-bold">${(()=>{const L=[['週の距離',now.kmw/peak.kmw],['走った日',now.nw/peak.nw],['速い練習',peak.hard?now.hard/peak.hard:1],['効率',peak.ef?now.ef/peak.ef:1]].map(([n,r])=>`${n} ${Math.round(Math.min(r,9.99)*100)}%`);return '当時と比べて今は：'+L.join('・');})()}</p>
+    <p class="text-[11px] text-muted">更新：${md(t).replace(/（.）/,'')}　最新のラン ${runs.length?md(runs[runs.length-1].date).replace(/（.）/,''):'—'}${(window.RUN_FRIENDS_LIVE||{}).at?`・Garmin取り込み ${String(window.RUN_FRIENDS_LIVE.at).slice(5).replace('-','/')}`:''}（走るたびに自動で更新。「今」は今日までの10週の平均）</p>
     <p class="mt-2 text-[11.5px] leading-relaxed text-muted">当時は週4日ほど走り、週2回ほど5分/kmより速い練習（10kmを4'14"など）を入れていました。効率がこの頃の水準に近づくほど、3時間30分切りが現実になります。</p></div></div>`:''}
   <div class="grid gap-2"><h2 class="h2">1月からの変化</h2>
     ${e0&&e1?`<p class="text-[13px] leading-relaxed">心拍1回で進む距離（効率）は ${e0.n}月 <b>${e0.ef.toFixed(2)}m</b> → ${e1.n}月 <b>${e1.ef.toFixed(2)}m</b>（${((e1.ef/e0.ef-1)*100).toFixed(0)}%）。月の距離は${bestKm.n}月の ${km1(bestKm.km)}km が最高。</p>`:''}
