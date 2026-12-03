@@ -184,7 +184,32 @@ const RUN_WEEKS=[
   {mon:'2027-02-22',km:28,title:'調整（テーパー）',key:[['マラソンペース走','12km（うち6kmを '+RP+'）',()=>RP],['LSD','90分（約13km）',()=>LSD]],easy:'イージー1〜2回'},
   {mon:'2027-03-01',km:14,title:'レース週',key:[['刺激走','6km（うち3kmを '+RP+'）',()=>RP]],easy:'あとは3〜5kmのジョグだけ。前日は散歩',star:'race'},
 ];
-const runWeek=s=>RUN_WEEKS.find(w=>w.mon===mondayOf(s))||null;
+// ── 3時間30分切りプラン（12/3 洋平さんの指示「3時間半切りたい。うまくいってきたら3時間半のプランに差し替え」）
+//   切り替えの条件（どちらも走った記録から自動で判定）：①12/7〜13の10km本気走が47分以内 ②12/14〜31にハーフ（21km以上）を平均4'58"/km以内
+//   2つそろったら、次の月曜からの週（1/4〜）をこの表に差し替える。中身：週の距離を約15%増やし（ピーク62km）、レースペースで走る距離を増やす
+//   （ファッツィンガー：フルの目標が上がるほど週の距離とマラソンペースの距離を増やす。ハンソンズ：マラソンペース走を少しずつ16kmまで）。
+//   急に増やしすぎない決まり（直近4週の平均×1.3）・疲れの判定はそのまま効くので、体が追いつかない週は自動で減る。
+const SUB330_WEEKS={
+  '2027-01-04':{km:50,key:[['30km走（1/6水の夜か7木の朝）','30km。ゆっくり入り、最後の10kmを '+RP+'。本番のズームフライ6で、ジェルも本番と同じに',()=>RP],['テンポ走','10km（うち7km）',P=>P.tempo]],easy:'イージー2回（3日前から軽く）'},
+  '2027-01-11':{km:54,key:[['ロング','24km（最後の10kmをマラソンペース）',()=>RP],['1kmインターバル','12km（1km×8本）',P=>P.interval]],easy:'イージー2〜3回'},
+  '2027-01-18':{km:54,key:[['30km走（1/20水の夜か21木の朝）','30km。最後の12kmを '+RP+'。ズームフライ6で',()=>RP],['テンポ走','10km（うち7km）',P=>P.tempo]],easy:'イージー2回（3日前から軽く）'},
+  '2027-01-25':{km:60,key:[['ロング','26km（うち16kmを '+RP+'）',()=>RP],['マラソンペース走','16km（うち10kmを '+RP+'）',()=>RP]],easy:'イージー2〜3回'},
+  '2027-02-01':{km:50,key:[['LSD','120分（約17km）',()=>LSD],['テンポ走','12km（うち9km）',P=>P.tempo]],easy:'イージー2〜3回'},
+  '2027-02-08':{km:62},
+  '2027-02-15':{km:42,key:[['ロング','20km（最後の8kmを '+RP+'）',()=>RP],['1kmインターバル','9km（1km×5本）',P=>P.interval]]},
+  '2027-02-22':{km:32,key:[['マラソンペース走','14km（うち8kmを '+RP+'）',()=>RP],['LSD','90分（約13km）',()=>LSD]]},
+};
+const SUB330_TEN=2820,SUB330_RP=298;
+const S330C={};function sub330Status(R){R=R||window.RUN_RECS||[];const ck=R.length+'|'+(R[0]&&R[0].date)+'|'+(R.length&&R[R.length-1].date);if(S330C[ck])return S330C[ck];return S330C[ck]=sub330Calc(R);}
+function sub330Calc(R){R=R.filter(r=>r.runDist>0&&r.runTime>0);
+  const ten=R.filter(r=>r.date>='2026-12-07'&&r.date<='2026-12-13'&&r.runDist>=9.5).map(r=>({r,t:r.runTime*Math.pow(10/r.runDist,1.06)})).sort((a,b)=>a.t-b.t)[0]||null;
+  const half=R.filter(r=>r.date>='2026-12-14'&&r.date<='2026-12-31'&&r.runDist>=21).sort((a,b)=>a.runTime/a.runDist-b.runTime/b.runDist)[0]||null;
+  const okTen=!!ten&&ten.t<=SUB330_TEN,okHalf=!!half&&half.runTime/half.runDist<=SUB330_RP;
+  const on=okTen&&okHalf;const from=on?mondayOf(addDays([ten.r.date,half.date].sort().pop(),7)):null;
+  return {on,from,ten,half,okTen,okHalf};}
+const weekAt=(w,R)=>{const st=sub330Status(R);const o=st.on&&w.mon>=st.from&&SUB330_WEEKS[w.mon];return o?{...w,...o,title:w.title+'（3時間30分プラン）',sub330:true,base:w}:w;};
+const runWeeks=R=>RUN_WEEKS.map(w=>weekAt(w,R));
+const runWeek=s=>{const w=RUN_WEEKS.find(w=>w.mon===mondayOf(s));return w?weekAt(w):null;};
 const weekText=w=>{const P=paceAt(w.mon);return w.key.map(k=>`${k[0]} ${k[1]}（${k[2](P)}）`).join('／')+'／'+w.easy+`（${P.easy}）`;};
 function planFor(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.phase)return p;
   const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label)));
@@ -321,5 +346,5 @@ function longRuns(){
 // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。LSD・イージーはいつもの靴。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
 const shoeOf=name=>/LSD|イージー|ジョグ/.test(name)?'いつもの靴':'ズームフライ6';
 const shoeNote=w=>w.star==='race'?'👟 本番もズームフライ6。刺激走もズームフライ6、ジョグはいつもの靴':w.mon<'2026-12-14'?'👟 速い練習（テンポ・本気走）はズームフライ6、LSD・イージーはいつもの靴。最初の2週は慣らし：短いテンポ走から始め、ふくらはぎ・アキレス腱・足の甲に痛みが出たらその週はいつもの靴に戻す':'👟 速い練習（テンポ・インターバル・マラソンペース・30km走）はズームフライ6、LSD・イージーはいつもの靴';
-window.PLAN={weekSchedule,nextWeekPreview,weekAdjust,shoeOf,shoeNote,RUN_WEEKS,runWeek,weekText,PPL,PPL_NAME,ROUND,ROUNDS,nextRound,RACE,PHASES,PACE,PACE_STAGES,paceAt,planFor,plannedKm,longRuns,phaseOf,util:{pad,ymd,parse,addDays,diffDays,mondayOf,today}};
+window.PLAN={sub330Status,runWeeks,SUB330_WEEKS,weekSchedule,nextWeekPreview,weekAdjust,shoeOf,shoeNote,RUN_WEEKS,runWeek,weekText,PPL,PPL_NAME,ROUND,ROUNDS,nextRound,RACE,PHASES,PACE,PACE_STAGES,paceAt,planFor,plannedKm,longRuns,phaseOf,util:{pad,ymd,parse,addDays,diffDays,mondayOf,today}};
 })();

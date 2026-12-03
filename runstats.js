@@ -91,7 +91,7 @@ window.renderRunStats=async function(){
     else if((g.span?addDays(g.d,g.span[1]):g.d)<t)st='miss';return {...g,res,st,left:diffDays(t,g.d)};});
   // 今週
   const mon=mondayOf(t);const week=[...Array(7)].map((_,i)=>addDays(mon,i));
-  const RW=window.PLAN.RUN_WEEKS;const curW=window.PLAN.runWeek(t);const wDone=m=>runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((x,r)=>x+r.runDist,0);
+  const RW=window.PLAN.runWeeks(runs);const S3=window.PLAN.sub330Status(runs);const curW=window.PLAN.runWeek(t);const wDone=m=>runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((x,r)=>x+r.runDist,0);
   const MON_GOAL=[['2026-12',150],['2027-01',200]];const monKm=k=>runs.filter(r=>r.date.startsWith(k)).reduce((x,r)=>x+r.runDist,0);
   // 週の距離（10/26〜本番）
   const w0='2026-10-26';const wk=[];for(let m=w0;m<=mondayOf(RACE);m=addDays(m,7)){const e=addDays(m,6);wk.push({d:m,plan:plannedKm(m,e),v:runs.filter(r=>r.date>=m&&r.date<=e).reduce((s,r)=>s+r.runDist,0)});}
@@ -163,6 +163,10 @@ window.renderRunStats=async function(){
     </div>`;})()}
 
   <div class="grid gap-2"><h2 class="h2">週ごとのプラン（本番まで）</h2>
+    <div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">${S3.on?`✓ 3時間30分プランに切り替え済み（${+S3.from.slice(5,7)}/${+S3.from.slice(8)}の週から）`:'3時間30分プランへの切り替え'}</div>
+      <div class="mt-1">${S3.okTen?'✓':'□'} ①10km本気走（12/9〜10）を47分以内${S3.ten?`：${md(S3.ten.r.date)} ${fmtT(S3.ten.t)}（10km換算）`:''}</div>
+      <div>${S3.okHalf?'✓':'□'} ②ハーフ（12/23〜24）を平均4'58"/km以内${S3.half?`：${md(S3.half.date)} ${km1(S3.half.runDist)}km・${paceStr(S3.half.runTime/S3.half.runDist)}/km`:''}</div>
+      <div class="mt-1 text-[12px] text-muted">2つそろうと、次の週から自動で差し替え：週の距離を約15%増やし（いちばん多い週62km）、レースペースで走る距離を増やします（30km走は最後の10〜12kmをレースペース、1月末にロング26km・うち16kmをレースペース）。急に増やしすぎない決まりと疲れの判定はそのまま効くので、体が追いつかない週は自動で減ります。</div></div>
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${RW.map(w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].replace(/（.*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;}).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">月の目標：12月150km・1月200km。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
   </div>
