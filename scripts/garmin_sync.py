@@ -169,7 +169,7 @@ def sleep(api, prev):
     前回までの分は残し、まだない日（最大25日分）と直近3日だけ読み直す。ログには件数だけ出す（数字は出さない）。"""
     from datetime import datetime, timezone
     days = dict((prev or {}).get('days') or {})
-    today = date.today()
+    today = datetime.now(timezone(timedelta(hours=9))).date()   # 日本の日付（Actionsは世界標準時なので、朝はまだ前の日になる）
     need = []
     for i in range(0, 60):
         d = (today - timedelta(days=i)).isoformat()
