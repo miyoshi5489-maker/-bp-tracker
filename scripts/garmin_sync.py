@@ -156,7 +156,7 @@ SLEEP_ID = 900000000000000003   # 睡眠（スコア・時間）を入れる行�
 
 
 def _hm(ms):
-    """Garminの「その土地の時刻」のミリ秒 → HH:MM"""
+    """ミリ秒（日本時間に直したもの） → HH:MM"""
     from datetime import datetime, timezone
     try:
         return datetime.fromtimestamp(int(ms) / 1000, timezone.utc).strftime('%H:%M') if ms else ''
@@ -176,24 +176,30 @@ def sleep(api, prev):
         if i <= 2 or d not in days:
             need.append(d)
     got = 0
-    for d in need[:25]:
+    errs, empty = {}, 0
+    for i, d in enumerate(need[:25]):
         try:
             res = api.get_sleep_data(d) or {}
         except Exception as e:
-            print('睡眠を読めませんでした:', str(e)[:80]); continue
-        dto = res.get('dailySleepDTO') or {}
+            k = type(e).__name__ + ':' + str(e)[:60]
+            errs[k] = errs.get(k, 0) + 1
+            continue
+        if i == 0:
+            print('睡眠データの形', _keys(res), _keys(res.get('dailySleepDTO') if isinstance(res, dict) else None))
+        dto = (res.get('dailySleepDTO') if isinstance(res, dict) else None) or {}
         t = dto.get('sleepTimeSeconds')
         if not t:
+            empty += 1
             continue
         sc = ((dto.get('sleepScores') or {}).get('overall') or {})
         days[d] = {'s': sc.get('value'), 'q': sc.get('qualifierKey'), 't': t,
                    'dp': dto.get('deepSleepSeconds'), 'li': dto.get('lightSleepSeconds'), 'rem': dto.get('remSleepSeconds'),
-                   'aw': dto.get('awakeSleepSeconds'), 'st': _hm(dto.get('sleepStartTimestampLocal')), 'en': _hm(dto.get('sleepEndTimestampLocal')),
+                   'aw': dto.get('awakeSleepSeconds'), 'st': _hm((dto.get('sleepStartTimestampGMT') or 0) + 9 * 3600000 if dto.get('sleepStartTimestampGMT') else None), 'en': _hm((dto.get('sleepEndTimestampGMT') or 0) + 9 * 3600000 if dto.get('sleepEndTimestampGMT') else None),
                    'hrv': res.get('avgOvernightHrv'), 'rhr': res.get('restingHeartRate')}
         got += 1
     keep = (today - timedelta(days=90)).isoformat()
     days = {k: v for k, v in days.items() if k >= keep}
-    print('睡眠：読んだ日', got, '・ためている日', len(days))
+    print('睡眠：読んだ日', got, '・データなしの日', empty, '・エラー', errs, '・ためている日', len(days))
     return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days}
 
 
