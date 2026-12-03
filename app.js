@@ -69,7 +69,7 @@ async function getRecs(force){
       try{window.RUN_FRIENDS_LIVE=window.RUN_FRIENDS_LIVE||JSON.parse(localStorage.getItem('yohei_run_friends_live')||'null');}catch{}
       try{list=JSON.parse(localStorage.getItem('yohei_bp_cache')||localStorage.getItem('yohei_bp_v3')||'[]').map(r=>r&&r.date?{...r,exercises:cleanEx(r.exercises)}:null).filter(Boolean);}catch{list=[];}
     }
-    CACHE=mergePend(list);pendBadge();return CACHE;
+    CACHE=mergePend(list);window.RUN_RECS=CACHE.filter(r=>r.cat==='run'&&r.runDist>0);pendBadge();return CACHE;
   })();
   try{return await FETCHING;}finally{FETCHING=null;}
 }

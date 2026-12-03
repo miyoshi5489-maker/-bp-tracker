@@ -190,8 +190,96 @@ function planFor(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.ph
   const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label)));
   // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
   const shoe=shoeNote(w);
-  items.push(it('run','今週のラン（週プラン）',{week:true,detail:`今週の合計 ${w.km}km：${weekText(w)}`,extra:shoe||undefined}));
+  const sc=weekSchedule(w.mon,window.RUN_RECS||[],today());const dd=sc&&sc.days.find(x=>x.d===s);
+  if(dd&&dd.plan.length)dd.plan.forEach(r=>items.push(it('run',r.name,{km:r.km,detail:r.detail,extra:'👟 '+r.shoe+(r.cut?'（今週は量を調整）':'')})));
+  else if(dd&&!dd.done.length)items.push(it('off','ランはお休み',{detail:dd.blocked?'ゴルフの日・前日':'今週のメニューはほかの日'}));
   return {...p,items};}
+
+
+// ── 週プランを毎日のメニューにする（12/3 洋平さんの指示）。走った記録（距離・ペース・心拍）を見て、残りの日を毎回組み直し、
+//   前の週の達成率・心拍・急な増え方から、その週の量を自動で調整する。
+//   決まりごと：月＝脚の日でランなし／脚の翌日（火）はロング・関門を入れない／関門は木の朝（水の夜でもOK）／ポイント練習の翌日はポイントを入れない／ゴルフの日と前日は走らない
+const DOW_JA='月火水木金土日';
+const secPace=s=>{const m=String(s).match(/(\d+)'(\d+)/);return m?+m[1]*60+ +m[2]:0;};
+const EASY_SLOW=360; // 6'00"/kmより遅いランをイージーとして見る
+function keyInfo(k){const name=k[0],desc=k[1];let km=+((desc.match(/約?(\d+(?:\.\d+)?)km/)||[])[1]||0);const ud=desc.match(/アップ(\d+)km・ダウン(\d+)km/);if(ud)km+= +ud[1]+ +ud[2];
+  const min=+((desc.match(/(\d+)分/)||[])[1]||0);
+  const gate=/水の夜|木の朝|木・祝|本気走|30km走|ハーフ|レースペース走/.test(name);const lsd=!gate&&/LSD|ロング/.test(name);
+  return {name:name.replace(/（.*?）/g,''),desc,km,min,type:gate?'gate':lsd?'long':'q',pace:k[2]};}
+function easyInfo(w){const c=w.easy.match(/(\d)(?:〜(\d))?回/);const k=w.easy.match(/（(\d+)(?:〜(\d+))?km）/);return {n:c?+(c[2]||c[1]):2,km:k?(+k[1]+ +(k[2]||k[1]))/2:5};}
+const runsIn=(R,a,b)=>R.filter(r=>r.date>=a&&r.date<=b);
+const sumKm=R=>R.reduce((s,r)=>s+(+r.runDist||0),0);
+const avgHr=R=>{const H=R.filter(r=>r.runHr>0);return H.length?H.reduce((s,r)=>s+ +r.runHr,0)/H.length:0;};
+const rPace=r=>r.runDist>0?r.runTime/r.runDist:0;
+function weekTarget(mon){const w=runWeek(mon);return w?w.km:plannedKm(mon,addDays(mon,6));}
+// 前の週の結果から、この週の量を決める
+function weekAdjust(mon,R,t){
+  t=t||today();const pm=addDays(mon,-7),pe=addDays(mon,-1);const notes=[];
+  if(pm>t||!R.length)return {factor:1,notes:['先週の結果が出たら調整します'],comp:null};
+  const live=pe>t;const prevSc=live?weekSchedule(pm,R,t):null;
+  const prevPlan=prevSc?prevSc.target:weekTarget(pm);const pR=runsIn(R,pm,pe);let done=sumKm(pR);
+  if(live)done+=prevSc.days.filter(d=>d.d>=t&&!(d.d===t&&d.done.length)).reduce((a,d)=>a+d.plan.reduce((b,p)=>b+p.km,0),0);
+  if(!prevPlan)return {factor:1,notes,comp:null};
+  const comp=done/prevPlan;
+  let f=comp<0.6?0.85:comp<0.85?0.95:1;
+  notes.push(`${live?'今週の見込み（残りを予定どおり走った場合）':'先週の達成率'} ${Math.round(comp*100)}%（${Math.round(done*10)/10} / ${Math.round(prevPlan)}km）`+(f<1?`→ 今週は量を${Math.round((1-f)*100)}%減らす`:'→ 予定どおり'));
+  const eNow=pR.filter(r=>rPace(r)>=EASY_SLOW),eBase=runsIn(R,addDays(mon,-35),addDays(mon,-8)).filter(r=>rPace(r)>=EASY_SLOW);
+  const h1=avgHr(eNow),h0=avgHr(eBase);
+  if(h1&&h0){const d=h1-h0;if(d>=5){f=Math.min(f,0.9);notes.push(`先週のゆっくりランの心拍が ${Math.round(h1)}（いつもより+${Math.round(d)}）→ 疲れが残っているので量を減らし、速い練習は控えめに`);}
+    else notes.push(`ゆっくりランの心拍 ${Math.round(h1)}（いつもと比べて${d>=0?'+':''}${Math.round(d)}）→ 問題なし`);}
+  const ch=sumKm(runsIn(R,addDays(mon,-35),addDays(mon,-8)))/4;
+  if(ch>0&&done/ch>1.5){f=Math.min(f,0.9);notes.push(`先週は4週平均の${(done/ch).toFixed(1)}倍走った → ケガ予防で少し減らす`);}
+  return {factor:f,notes,comp};}
+const r5=x=>Math.round(x*2)/2;
+const SCHED_CACHE={};
+function weekSchedule(mon,R,t){
+  R=(R||[]).filter(r=>r.runDist>0);t=t||today();
+  const key=mon+'|'+t+'|'+R.length+'|'+(R[0]&&R[0].date)+'|'+sumKm(runsIn(R,mon,addDays(mon,6))).toFixed(2);if(SCHED_CACHE[key])return SCHED_CACHE[key];
+  const w=runWeek(mon);if(!w)return null;
+  const adj=weekAdjust(mon,R,t);const f=adj.factor;
+  const P=paceAt(mon);const days=[...Array(7)].map((_,i)=>addDays(mon,i));
+  const keys=w.key.map(keyInfo).map(k=>{if(f<1&&k.type!=='gate'){const km=r5(k.km*f),min=k.min?Math.round(k.min*f/5)*5:0;return {...k,km,min,desc:k.desc.replace(/\d+分/,min?min+'分':'$&').replace(/約\d+(?:\.\d+)?km/,'約'+Math.round(km)+'km'),cut:true};}return k;});
+  const target=Math.round(w.km*f);
+  const blocked=d=>{const p=planDay(d);return d===RACE||p.items.some(i=>i.kind==='event'||i.kind==='prep');};
+  const di=d=>days.indexOf(d);
+  // 理想の日：関門→木、ロング→関門がある週は日・ない週は木、そのほかのポイント→空いている日（日→土）
+  const hasGate=keys.some(k=>k.type==='gate');
+  keys.forEach(k=>{k.ideal=k.type==='gate'?3:k.type==='long'?(hasGate?6:3):-1;});
+  keys.filter(k=>k.ideal<0).forEach(k=>{k.ideal=[6,5,1].find(i=>!keys.some(o=>o.ideal===i))??6;});
+  // 走った記録をポイント練習に当てる（どの日に走ってもOK）
+  const wR=runsIn(R,mon,t).slice().sort((a,b)=>a.date<b.date?-1:1);const used=new Set();
+  keys.forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?r.runDist>=k.km*0.8:k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;}});
+  const doneDay=d=>runsIn(R,d,d);const todayDone=doneDay(t).length>0;
+  const future=days.filter(d=>d>t||(d===t&&!todayDone));
+  const plan={};days.forEach(d=>plan[d]=[]);
+  const hard=new Set(wR.filter(r=>used.has(r)).map(r=>r.date));
+  const okHard=(d,type)=>!blocked(d)&&di(d)!==0&&!(di(d)===1&&type!=='q')&&!hard.has(addDays(d,-1))&&!hard.has(addDays(d,1))&&!hard.has(d);
+  const moved=[];const dropped=[];
+  keys.filter(k=>!k.done).sort((a,b)=>(a.type==='gate'?0:a.type==='long'?1:2)-(b.type==='gate'?0:b.type==='long'?1:2)).forEach(k=>{
+    const id=days[k.ideal];let d=future.includes(id)&&okHard(id,k.type)?id:null;
+    if(!d&&k.type==='gate'&&future.includes(days[2])&&okHard(days[2],k.type))d=days[2];
+    if(!d)d=future.find(x=>okHard(x,k.type));
+    if(!d){dropped.push(k);return;}
+    if(d!==id)moved.push(`${k.name}を${DOW_JA[di(d)]}曜に`);
+    hard.add(d);plan[d].push({name:k.name,km:k.km,detail:`${k.desc}（${k.pace(P)}）`,shoe:shoeOf(k.name),type:k.type,cut:k.cut});});
+  // イージー：残りの距離を空いている日に分ける
+  const E=easyInfo(w);const easyDone=wR.filter(r=>!used.has(r)).length;
+  const keyLeft=keys.filter(k=>!k.done&&!dropped.includes(k)).reduce((s,k)=>s+k.km,0);
+  let left=target-sumKm(runsIn(R,mon,addDays(mon,6)))-keyLeft;
+  const pref=[1,5,2,4,6,3,0].map(i=>days[i]);
+  const free=pref.filter(d=>future.includes(d)&&!plan[d].length&&!blocked(d)&&di(d)!==0);
+  let n=Math.min(Math.max(0,E.n-easyDone),free.length);
+  if(left<3)n=0;else n=Math.min(n,Math.max(1,Math.floor(left/3)));
+  free.slice(0,n).sort().forEach(d=>{const before=Object.keys(plan).some(x=>x===addDays(d,1)&&plan[x].some(p=>p.type==='gate'||p.type==='long'));
+    let km=r5(Math.min(8,Math.max(3,left/n)));if(before)km=Math.min(km,4);
+    plan[d].push({name:before?'軽いジョグ（ポイント練習の前日）':(di(d)===1||di(d)===6)&&!hasGate?'イージーラン＋流し':'イージーラン',km,detail:P.easy+(before?'。疲れていれば休み':(di(d)===1||di(d)===6)&&!hasGate?'。最後に100m×4本の流し':''),shoe:'いつもの靴',type:'easy'});});
+  const doneKm=sumKm(runsIn(R,mon,addDays(mon,6)));
+  const out={mon,w,target,doneKm,adj,moved,dropped,days:days.map(d=>({d,dow:DOW_JA[di(d)],plan:plan[d],done:doneDay(d),blocked:blocked(d),
+    status:doneDay(d).length?'done':d<t?'past':d===t?'today':'plan'}))};
+  out.keys=keys;
+  SCHED_CACHE[key]=out;return out;}
+// 来週の見通し（今週の今の達成率から。日曜に確定）
+function nextWeekPreview(mon,R,t){const nm=addDays(mon,7);const w=runWeek(nm);if(!w)return null;const a=weekAdjust(nm,(R||[]).filter(r=>r.date<=t),t);return {w,target:Math.round(w.km*a.factor),adj:a};}
 
 function nextRound(t){return ROUNDS.find(r=>r>=t&&!(typeof ROUND_DEFS!=='undefined'&&((ROUND_DEFS.find(x=>x.date===r)||{}).result||{}).score))||null;}
 function plannedKm(from,to){let s=from,t=0;while(s<=to){const w=runWeek(s);if(w&&s!==RACE)t+=w.km/7;else planFor(s).items.forEach(i=>{if(i.km&&i.kind!=='event')t+=i.km;});s=addDays(s,1);}return Math.round(t*10)/10;}
@@ -203,5 +291,5 @@ function longRuns(){
 // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。LSD・イージーはいつもの靴。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
 const shoeOf=name=>/LSD|イージー|ジョグ/.test(name)?'いつもの靴':'ズームフライ6';
 const shoeNote=w=>w.star==='race'?'👟 本番もズームフライ6。刺激走もズームフライ6、ジョグはいつもの靴':w.mon<'2026-12-14'?'👟 速い練習（テンポ・本気走）はズームフライ6、LSD・イージーはいつもの靴。最初の2週は慣らし：短いテンポ走から始め、ふくらはぎ・アキレス腱・足の甲に痛みが出たらその週はいつもの靴に戻す':'👟 速い練習（テンポ・インターバル・マラソンペース・30km走）はズームフライ6、LSD・イージーはいつもの靴';
-window.PLAN={shoeOf,shoeNote,RUN_WEEKS,runWeek,weekText,PPL,PPL_NAME,ROUND,ROUNDS,nextRound,RACE,PHASES,PACE,PACE_STAGES,paceAt,planFor,plannedKm,longRuns,phaseOf,util:{pad,ymd,parse,addDays,diffDays,mondayOf,today}};
+window.PLAN={weekSchedule,nextWeekPreview,weekAdjust,shoeOf,shoeNote,RUN_WEEKS,runWeek,weekText,PPL,PPL_NAME,ROUND,ROUNDS,nextRound,RACE,PHASES,PACE,PACE_STAGES,paceAt,planFor,plannedKm,longRuns,phaseOf,util:{pad,ymd,parse,addDays,diffDays,mondayOf,today}};
 })();
