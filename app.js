@@ -128,10 +128,13 @@ const gymEx=r=>(r.exercises||[]).filter(e=>!e.kind&&(e.sets||[]).length);
 const isGolf=r=>r.cat==='golf'||(r.note||'').startsWith('[ゴルフ]');
 const byDate=recs=>{const m={};recs.forEach(r=>{(m[r.date]=m[r.date]||[]).push(r);});return m;};
 // その日にやったことのマーク：🏃ラン（km）・🏌️打ちっぱなし／トラックマン・⛳ラウンド・💪筋トレ
+// 打ちっぱなしは基本毎日行っている（12/4 洋平さん「行ってない日を言う」）：RANGE_FROM から今日まで、RANGE_SKIP 以外の日は🏌️を付ける
+const RANGE_FROM='2026-11-30',RANGE_SKIP=['2026-12-02'];
+const rangeDefault=d=>!!d&&d>=RANGE_FROM&&d<=today()&&!RANGE_SKIP.includes(d);
 function dayMarks(list,d){list=list||[];const ex=list.flatMap(r=>r.exercises||[]);const a=dayActual(list);
   const range=ex.some(e=>e.kind==='range'||e.kind==='tm')||list.some(r=>/トラックマン|打ちっぱなし|練習場/.test(r.note||''))||(typeof TM_BUILTIN!=='undefined'&&(TM_BUILTIN.date===d||TM_BUILTIN.clubs.some(c=>c.date===d)))||(typeof D300_LOG!=='undefined'&&D300_LOG.some(x=>x.d===d));
   const round=ex.some(e=>e.kind==='round');
-  return {run:a.run,range,round,gym:a.gym.length>0,any:a.run>0||range||round||a.gym.length>0};}
+  return {run:a.run,range:range||(rangeDefault(d)&&!round),round,gym:a.gym.length>0,any:a.run>0||range||(rangeDefault(d)&&!round)||round||a.gym.length>0};}
 function marksHtml(m,big){const s=big?'text-[15px]':'text-[12px]';return `${m.run>0?`<div class="${s} leading-tight">🏃<span class="num text-[11px] font-bold text-sky">${km1(m.run)}</span></div>`:''}${m.range||m.round||m.gym?`<div class="${s} leading-tight">${m.round?'⛳':''}${m.range?'🏌️':''}${m.gym?'💪':''}</div>`:''}`;}
 function dayActual(list){
   list=(list||[]).filter(r=>!(r.exercises||[]).some(e=>['study','roundplan','tm','clubs'].includes(e.kind)));
