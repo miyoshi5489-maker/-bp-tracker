@@ -1,0 +1,52 @@
+// ── ランの中身（12/6 洋平さん「1kmごとより、1kmの中の上がり下がりも細かく評価して」）
+// garmin_sync.py の details() が100mごとに [かかった秒, 平均心拍, ピッチ, 終わりの高さ] を入れる → window.RUN_DETAIL
+// 評価の決まり：ペースのばらつき（100mごとの変動係数）、心拍のずれ（前半と後半のペース÷心拍の差：フリールの「5%以内なら有酸素の土台OK」）、
+// 坂（その100mで2m以上上る・下る）と合わせて「上りで遅い＝正常／平らで遅い＝疲れか集中切れ」を分ける。
+(function(){
+const P=s=>{if(!s||!isFinite(s))return '—';s=Math.round(s);return `${Math.floor(s/60)}'${String(s%60).padStart(2,'0')}"`;};
+const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0;
+const sd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)));};
+function analyze(R){const S=R.s.filter(x=>x[0]>0);const n=S.length;if(n<5)return null;
+  const pace=S.map(x=>x[0]*10);// 1kmあたりの秒
+  const hr=S.map(x=>x[1]).filter(Boolean),cadRaw=S.map(x=>x[2]).filter(Boolean),cad=cadRaw.map(c=>c<120?c*2:c);
+  const el=S.map(x=>x[3]);const dEl=S.map((x,i)=>i&&x[3]!=null&&S[i-1][3]!=null?x[3]-S[i-1][3]:0);
+  const body=pace.slice(2);const cv=body.length?sd(body)/avg(body)*100:0;
+  const half=Math.floor(n/2);const ef=(a,b)=>{const p=avg(pace.slice(a,b)),h=avg(S.slice(a,b).map(x=>x[1]).filter(Boolean));return p&&h?(1000/p)/h:null;};
+  const e1=ef(2,half),e2=ef(half,n);const dec=e1&&e2?(e1-e2)/e1*100:null;
+  const t1=S.slice(0,half).reduce((p,x)=>p+x[0],0),t2=S.slice(half,half*2).reduce((p,x)=>p+x[0],0);
+  const kms=[];for(let k=0;k*10<n;k++){const seg=S.slice(k*10,k*10+10);if(seg.length<5)break;const ps=seg.map(x=>x[0]*10);const pk=avg(ps);
+    const up=seg.reduce((p,x,i)=>p+Math.max(0,dEl[k*10+i]),0),dn=seg.reduce((p,x,i)=>p+Math.min(0,dEl[k*10+i]),0);
+    const fast=Math.min(...ps),slow=Math.max(...ps);const fi=ps.indexOf(fast),si=ps.indexOf(slow);
+    const slowUp=dEl[k*10+si]>=2,fastDown=dEl[k*10+fi]<=-2;
+    const notes=[];if(slow-fast>=40)notes.push(`中の差が大きい（${P(fast)}〜${P(slow)}）`);
+    if(slow-pk>=25)notes.push(slowUp?`${si*100+100}m地点で上りで落ちた（正常）`:`${si*100+100}m地点で平らなのに落ちた`);
+    if(pk-fast>=25)notes.push(fastDown?`${fi*100+100}m地点は下りで速い`:`${fi*100+100}m地点で上げた`);
+    kms.push({k:k+1,len:seg.length/10,pace:pk,hr:Math.round(avg(seg.map(x=>x[1]).filter(Boolean)))||null,cad:Math.round(avg(seg.map(x=>x[2]).filter(Boolean).map(c=>c<120?c*2:c)))||null,up:Math.round(up),dn:Math.round(dn),fast,slow,notes});}
+  return {S,n,pace,hr,cad,el,dEl,cv,dec,t1,t2,kms,avgP:avg(pace),avgH:Math.round(avg(hr))||null,avgC:Math.round(avg(cad))||null};}
+function chart(A){const W=358,H=150,pad=4,n=A.n;const ps=A.pace;const lo=Math.min(...ps),hi=Math.max(...ps.slice(1))||lo+1;const bw=(W-pad*2)/n;
+  const ey=A.el.filter(v=>v!=null);const emin=Math.min(...ey),emax=Math.max(...ey);
+  const elev=ey.length>1?`<path d="M${pad},${H} ${A.el.map((v,i)=>v==null?'':`L${pad+i*bw+bw/2},${H-8-((v-emin)/Math.max(1,emax-emin))*40}`).join(' ')} L${W-pad},${H} Z" fill="var(--line)" opacity=".6"/>`:'';
+  const bars=ps.map((p,i)=>{const r=(hi-p)/Math.max(1,hi-lo);const h=20+r*80;const c=p<A.avgP*0.96?'var(--accent)':p>A.avgP*1.04?'#e65100':'#90a4ae';return `<rect x="${pad+i*bw+0.5}" y="${H-12-h}" width="${Math.max(1,bw-1)}" height="${h}" rx="1" fill="${c}" opacity=".85"/>`;}).join('');
+  const hrs=A.S.map(x=>x[1]);const hl=hrs.filter(Boolean);const hmin=Math.min(...hl),hmax=Math.max(...hl);
+  const hrLine=hl.length?`<polyline fill="none" stroke="#d32f2f" stroke-width="1.6" points="${hrs.map((v,i)=>v?`${pad+i*bw+bw/2},${8+(1-(v-hmin)/Math.max(1,hmax-hmin))*40}`:'').filter(Boolean).join(' ')}"/>`:'';
+  const grid=A.kms.map((k,i)=>`${k.len>=1&&(i+1)*10<n?`<line x1="${pad+(i+1)*10*bw}" y1="0" x2="${pad+(i+1)*10*bw}" y2="${H}" stroke="var(--muted)" stroke-opacity=".5" stroke-dasharray="2 3"/>`:''}<text x="${pad+(i*10+Math.min(10,k.len*10)/2)*bw}" y="${H-1}" font-size="9" text-anchor="middle" fill="var(--muted)">${k.len<1?'〜'+(i+k.len).toFixed(1):(i+1)}km</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="height:auto">${elev}${grid}${bars}${hrLine}</svg>
+   <div class="flex flex-wrap gap-3 text-[10.5px] text-muted"><span><i class="inline-block h-2 w-2 rounded-sm" style="background:var(--accent)"></i> 平均より速い100m</span><span><i class="inline-block h-2 w-2 rounded-sm" style="background:#e65100"></i> 遅い100m</span><span style="color:#d32f2f">― 心拍</span><span>灰色の山＝高さ</span></div>`;}
+function verdict(A){const out=[];
+  out.push(A.cv<5?`<b style="color:var(--accent)">ペースはとても安定</b>（100mごとのばらつき ${A.cv.toFixed(1)}%）`:A.cv<10?`<b>ペースはふつう</b>（ばらつき ${A.cv.toFixed(1)}%。5%以内が目標）`:`<b style="color:#e65100">ペースの上がり下がりが大きい</b>（ばらつき ${A.cv.toFixed(1)}%。坂か、途中で上げ下げした分）`);
+  if(A.dec!=null)out.push(A.dec<=5?`<b style="color:var(--accent)">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半もペースと心拍の関係が崩れていない（5%以内＝有酸素の土台OK）`:`<b style="color:#e65100">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半、同じ心拍で遅くなった（5%超）。疲れ・暑さ・水分不足のサイン`);
+  const sp=A.t2-A.t1;if(A.n>=20)out.push(sp<0?`後半が ${Math.round(-sp)}秒 速い（ネガティブスプリット）`:`後半が ${Math.round(sp)}秒 遅い`);
+  if(A.avgC)out.push(`ピッチ 平均${A.avgC}歩/分${A.avgC<165?'（少なめ。歩幅で稼ぐ走りで、脚の負担が大きめ）':A.avgC>=175?'（よく回っている）':''}`);
+  return out;}
+window.runDetailCard=function(){const D=window.RUN_DETAIL;const L=D&&D.runs?Object.entries(D.runs).sort((a,b)=>a[1].d<b[1].d?1:-1):[];
+  if(!L.length)return `<div class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="card p-4 text-[12.5px] text-muted">次のGarminの取り込みから、走ったランを100mごとに分けて、1kmの中の上がり下がりまで評価します。</div></div>`;
+  const sel=window.RD_SEL&&D.runs[window.RD_SEL]?window.RD_SEL:L[0][0];const R=D.runs[sel];const A=analyze(R);
+  const tabs=L.slice(0,6).map(([k,r])=>`<button class="rounded-full px-2.5 py-1 text-[11.5px] ${k===sel?'font-bold text-white':''}" style="background:${k===sel?'var(--accent)':'var(--line)'}" onclick="RD_SEL='${k}';document.getElementById('rd-card').outerHTML=runDetailCard()">${md(r.d)} ${km1(r.km)}km</button>`).join('');
+  if(!A)return `<div id="rd-card" class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="flex flex-wrap gap-1.5">${tabs}</div><div class="card p-4 text-[12.5px] text-muted">短すぎて評価できません。</div></div>`;
+  const rows=A.kms.map(k=>`<tr class="border-t border-line align-top"><td class="px-2 py-1.5 font-bold">${k.len<1?k.k-1+'.'+Math.round(k.len*10)+'km':k.k+'km'}</td><td class="num py-1.5 text-right">${P(k.pace)}</td><td class="num py-1.5 text-right text-[11px]">${P(k.fast)}<br>${P(k.slow)}</td><td class="num py-1.5 text-right">${k.hr??'—'}</td><td class="num py-1.5 text-right text-[11px]">${k.up?'+'+k.up:''}${k.dn?'<br>'+k.dn:''}</td><td class="px-2 py-1.5 text-[11px]">${k.notes.join('・')||'<span class="text-muted">安定</span>'}</td></tr>`).join('');
+  return `<div id="rd-card" class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="flex flex-wrap gap-1.5">${tabs}</div>
+   <div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex items-baseline justify-between"><b class="text-[14px]">${md(R.d)} ${km1(R.km)}km</b><span class="num text-[12px]">平均 ${P(A.avgP)}/km・心拍${A.avgH??'—'}</span></div>
+    ${chart(A)}<div class="mt-2 grid gap-1">${verdict(A).map(v=>`<div>・${v}</div>`).join('')}</div></div>
+   <div class="card overflow-x-auto"><table class="w-full text-[12px]"><thead><tr class="text-[10.5px] text-muted"><th class="px-2 py-1 text-left">区間</th><th class="text-right">ペース</th><th class="text-right">中の最速<br>最遅</th><th class="text-right">心拍</th><th class="text-right">上り<br>下りm</th><th class="px-2 text-left">1kmの中で</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="text-[11px] text-muted">100mごとの数字はGarminの記録から。上りで遅くなるのは正常、平らな所で遅くなるのは疲れか集中切れのサインとして分けています。</div></div>`;};
+})();

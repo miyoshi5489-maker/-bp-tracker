@@ -272,6 +272,59 @@ def ensure_key(auth):
     return _row(KEY_ID, '2000-01-05', '[KEY]' + json.dumps({'pkcs8': pk, 'pub': pub}, separators=(',', ':')))
 
 
+DETAIL_ID = 900000000000000006  # ランの中身（100mごとのタイム・心拍・ピッチ・高さ）を入れる行（date 2000-01-06）
+
+
+def run_detail(api, aid):
+    """1本のランを100mごとに分ける（12/6 洋平さん「1kmの中の上がり下がりも細かく評価」）。
+    返す形：[[その100mにかかった秒, 平均心拍, 平均ピッチ, 終わりの高さm], ...]"""
+    d = api.get_activity_details(aid, maxchart=4000, maxpoly=0) or {}
+    desc = {m.get('key'): m.get('metricsIndex') for m in (d.get('metricDescriptors') or [])}
+    pts = [x.get('metrics') or [] for x in (d.get('activityDetailMetrics') or [])]
+    iD, iT = desc.get('sumDistance'), desc.get('sumDuration') or desc.get('sumElapsedDuration')
+    if iD is None or iT is None or not pts:
+        return None
+    iH, iC, iE = desc.get('directHeartRate'), desc.get('directRunCadence') or desc.get('directDoubleCadence'), desc.get('directElevation')
+    g = lambda r, i: (r[i] if i is not None and i < len(r) else None)
+    segs, cur, t0, hs, cs, el = [], 100.0, None, [], [], None
+    for r in pts:
+        dist, t = g(r, iD), g(r, iT)
+        if dist is None or t is None:
+            continue
+        if t0 is None:
+            t0 = t
+        h, c, e = g(r, iH), g(r, iC), g(r, iE)
+        if h: hs.append(h)
+        if c: cs.append(c)
+        if e is not None: el = e
+        while dist >= cur:
+            segs.append([round(t - t0, 1), round(sum(hs) / len(hs)) if hs else None, round(sum(cs) / len(cs)) if cs else None,
+                         round(el, 1) if el is not None else None])
+            t0, hs, cs, cur = t, [], [], cur + 100
+    return segs or None
+
+
+def details(api, runs, prev):
+    """新しいランだけ読む（1回に最大5本・直近60日・40本まで残す）。ログには本数だけ。"""
+    from datetime import datetime, timezone
+    have = dict((prev or {}).get('runs') or {})
+    got = 0
+    for r in sorted(runs, key=lambda r: r['date'], reverse=True):
+        k = str(r['id'])
+        if k in have or got >= 5 or r['run_dist'] < 1:
+            continue
+        try:
+            sg = run_detail(api, r['id'])
+        except Exception as e:
+            print('ランの中身を読めませんでした:', type(e).__name__); continue
+        if sg:
+            have[k] = {'d': r['date'], 'km': r['run_dist'], 's': sg}
+            got += 1
+    keep = sorted(have.items(), key=lambda kv: kv[1]['d'], reverse=True)[:40]
+    print('ランの中身：読んだ本数', got, '・ためている本数', len(keep))
+    return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'runs': dict(keep)}
+
+
 def main():
     tok = http('POST', SB_URL + '/auth/v1/token?grant_type=password',
                {'email': os.environ['SB_EMAIL'], 'password': os.environ['SB_PASSWORD']})
@@ -368,6 +421,12 @@ def main():
                          'note': '[SLEEP]' + json.dumps(sl, ensure_ascii=False, separators=(',', ':'))})
     except Exception as e:
         print('睡眠でエラー:', str(e)[:160])
+    try:
+        dt = details(api, runs, _get_note(auth, DETAIL_ID, '[DETAIL]'))
+        if dt['runs']:
+            rows.append(_row(DETAIL_ID, '2000-01-06', '[DETAIL]' + json.dumps(dt, separators=(',', ':'))))
+    except Exception as e:
+        print('ランの中身でエラー:', str(e)[:160])
     try:
         b = body(api, _get_note(auth, BODY_ID, '[BODY]'))
         if b['days']:

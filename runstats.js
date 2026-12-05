@@ -118,6 +118,7 @@ window.renderRunStats=async function(){
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
+  ${window.runDetailCard?runDetailCard():''}
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
     <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/10の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
     ${hist.length?`<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">練習</th><th class="px-3 py-2 text-right">その時の予想</th></tr></thead><tbody>${hist.map(r=>{const x=runPred(runs.filter(z=>z.date<=r.date).map(z=>({d:z.date,km:z.runDist,sec:z.runTime,hr:z.runHr})),r.date);return `<tr class="border-t border-line"><td class="px-3 py-2">${md(r.date)} ${km1(r.runDist)}km</td><td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="text-[11px] text-muted">Garminで走るたびに自動で更新されます。</p>`:''}
