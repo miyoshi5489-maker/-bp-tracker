@@ -116,16 +116,17 @@ const FA_NAME={vigorousDaysAvg:['激しい運動をした日（週平均）','�
 function goalPart(){const G=window.GARMIN_BODY;const ks=G&&G.days?Object.keys(G.days).sort():[];const x=ks.length?G.days[ks[ks.length-1]]:{};
   const af=x.achievableFitnessAge!=null?Math.round(x.achievableFitnessAge*10)/10:null,fa=x.fitnessAge!=null?Math.round(x.fitnessAge*10)/10:null;
   const comp=x.components&&typeof x.components==='object'?Object.entries(x.components):[];
-  const crow=comp.map(([k,c])=>{const nm=FA_NAME[k]||[k,''];const v=c&&typeof c==='object'?c.value:c,tg=c&&typeof c==='object'?(c.targetValue??c.target):null;if(v==null)return '';const r=n=>typeof n==='number'?Math.round(n*10)/10:n;return `<tr class="border-t border-line"><td class="px-3 py-1.5">${nm[0]}</td><td class="num py-1.5 text-right">${r(v)}${nm[1]}</td><td class="num px-3 py-1.5 text-right font-bold" style="color:var(--accent)">${tg!=null?r(tg)+nm[1]:'—'}</td></tr>`;}).join('');
+  const crow=comp.map(([k,c])=>{const nm=FA_NAME[k]||[k,''];const v=c&&typeof c==='object'?c.value:c,tg=c&&typeof c==='object'?(c.targetValue??c.target):null;if(v==null)return '';const r=n=>typeof n==='number'?Math.round(n*10)/10:n;const pa=c&&c.potentialAge!=null?Math.round(c.potentialAge*10)/10:null;return `<tr class="border-t border-line"><td class="px-3 py-1.5">${nm[0]}</td><td class="num py-1.5 text-right">${r(v)}${nm[1]}</td><td class="num px-2 py-1.5 text-right font-bold" style="color:var(--accent)">${tg!=null?r(tg)+nm[1]:'—'}</td><td class="num px-3 py-1.5 text-right">${pa!=null?pa+'歳':''}</td></tr>`;}).join('');
   const tgt=af??24;
   return `<div class="card p-4 text-[12.5px] leading-relaxed"><div class="text-[15px] font-bold">🎯 体力年齢を${tgt}歳に近づける</div>
    <div class="mt-1">今 <b class="num text-[16px]">${fa??'—'}歳</b> → 目指せる年齢 <b class="num text-[16px]" style="color:var(--accent)">${tgt}歳</b>（Garminの計算）</div>
-   ${crow?`<table class="mt-2 w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 text-left">中身</th><th class="text-right">今</th><th class="px-3 text-right">目標</th></tr></thead><tbody>${crow}</tbody></table>`:''}
+   ${crow?`<table class="mt-2 w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 text-left">中身</th><th class="text-right">今</th><th class="px-2 text-right">目標</th><th class="px-3 text-right">これだけで</th></tr></thead><tbody>${crow}</tbody></table>`:''}
+   ${(()=>{const c=x.components&&x.components.rhr;const S=window.GARMIN_SLEEP;const sk=S&&S.days?Object.keys(S.days).sort():[];const sr=sk.length?S.days[sk[sk.length-1]].rhr:null;return c&&c.value>70&&sr&&sr<60?`<div class="mt-2 rounded-xl p-2 text-[12px]" style="background:color-mix(in srgb,#e65100 10%,transparent)"><b>⚠ 安静時心拍が ${c.value} になっています</b>が、睡眠中の安静時心拍は ${sr} です。時計を着けて寝始めたのが最近なので、Garminは昼間の心拍で計算していると考えられます。毎晩着けて寝ると本当の値（40台）に入れ替わり、これだけで体力年齢が大きく下がります（目標65でも ${c.potentialAge!=null?Math.round(c.potentialAge*10)/10+'歳':'下がる'}）。</div>`:'';})()}
    <div class="mt-3 font-bold">どうやって下げるか（Garminの計算のしくみから）</div>
    <div class="mt-1"><b>① 心肺の力（VO2max）を上げる</b>：フィットネス年齢の土台です。VO2maxを一番上げるのは、きつい時間を何回か入れる練習（4分きつく走って3分ゆっくり、を4回 など）。今のプランの1kmインターバル・テンポ走・10km本気走がこれに当たるので、抜かずに続けるのが一番の近道です。</div>
    <div class="mt-1"><b>② 「話せないくらい」の時間を毎週ためる</b>：Garminは激しい運動の日数・時間を見ています（Garminの説明：30分の運動の中に、話すのが難しい強さを5分以上）。LSDやジョグだけの週は、この数字が下がります。</div>
    <div class="mt-1"><b>③ BMIの代わりに体脂肪率を使ってもらう</b>：洋平さんはBMI24.5でも体脂肪率16%（筋肉が多いだけ）。BMIで計算されると不利です。Garminの体組成計（Index S2）や、Garmin Connectに体脂肪率を入れると、BMIではなく体脂肪率で見てもらえる機種があります。</div>
-   <div class="mt-1"><b>④ 安静時心拍を低く保つ</b>：今でも低いので、睡眠7時間以上・疲れをためない（アプリの疲れの判定）で保ちます。</div>
+   <div class="mt-1"><b>④ 安静時心拍：毎晩時計を着けて寝る</b>：Garminの安静時心拍は寝ている間に一番正しく測れます。睡眠7時間以上・疲れをためない（アプリの疲れの判定）で低く保ちます。</div>
    <div class="mt-1"><b>⑤ 体重は無理に減らさない</b>：マラソン練習で自然に1〜2kg落ちる分で十分です。筋肉を落とすと飛距離にも響きます。</div>
    <div class="mt-2 text-[11px] text-muted">フィットネス年齢は1時間に1回Garminから取り込み、下がっていくのがここで見えます。</div></div>`;}
 
