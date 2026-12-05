@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q garminconnect
+      - run: pip install -q garminconnect cryptography
       # Garminのログイン情報は暗号化して保存（公開リポジトリでも中身は読めない）
       - uses: actions/cache/restore@v4
         with:

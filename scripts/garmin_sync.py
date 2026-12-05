@@ -203,6 +203,75 @@ def sleep(api, prev):
     return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days}
 
 
+BODY_ID = 900000000000000004    # からだ（Garminのフィットネス年齢・VO2max）を入れる行（date 2000-01-04）
+KEY_ID = 900000000000000005     # 人間ドック・InBodyの暗号を解く鍵（date 2000-01-05・洋平さんのログインでしか読めない）
+
+
+def _row(id_, d, note):
+    return {'id': id_, 'date': d, 'cat': 'run', 'exercises': [], 'run_dist': 0, 'run_time': 0,
+            'run_pace_min': 0, 'run_pace_sec': 0, 'run_hr': 0, 'run_cal': 0, 'walk_dist': 0, 'walk_time': 0, 'note': note}
+
+
+def _get_note(auth, id_, tag):
+    old = http('GET', f"{SB_URL}/rest/v1/training_logs?id=eq.{id_}&select=note", headers=auth) or []
+    if old and (old[0].get('note') or '').startswith(tag):
+        try:
+            return json.loads(old[0]['note'][len(tag):])
+        except Exception:
+            return None
+    return None
+
+
+def body(api, prev):
+    """Garminのフィットネス年齢（実年齢・フィットネス年齢・目指せる年齢・中身）とVO2maxを日ごとに残す（12/5 洋平さんの指示）。
+    ログには形（キーの名前）だけ出し、数字は出さない。"""
+    from datetime import datetime, timezone
+    days = dict((prev or {}).get('days') or {})
+    today = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+    x = {}
+    try:
+        fa = api.get_fitnessage_data(today) or {}
+        print('フィットネス年齢の形', _keys(fa))
+        for k, v in fa.items():
+            if isinstance(v, (int, float, str)) or (isinstance(v, dict) and len(json.dumps(v)) < 3000):
+                x[k] = v
+    except Exception as e:
+        print('フィットネス年齢を読めませんでした:', type(e).__name__)
+    try:
+        mm = api.get_max_metrics(today)
+        g = ((mm[0] if isinstance(mm, list) and mm else mm or {}).get('generic') or {})
+        if g.get('vo2MaxPreciseValue') or g.get('vo2MaxValue'):
+            x['vo2'] = g.get('vo2MaxPreciseValue') or g.get('vo2MaxValue')
+    except Exception as e:
+        print('VO2maxを読めませんでした:', type(e).__name__)
+    if x:
+        days[today] = x
+    keep = (date.fromisoformat(today) - timedelta(days=800)).isoformat()
+    days = {k: v for k, v in days.items() if k >= keep}
+    print('からだ：今日の分', 'あり' if x else 'なし', '・ためている日', len(days))
+    return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days}
+
+
+def ensure_key(auth):
+    """人間ドック・InBodyの数字は公開リポジトリに暗号で置く。解く鍵（RSA）は最初の1回だけここで作り、
+    洋平さんのログインでしか読めない行に入れる。公開してよい「かける側の鍵」だけをログに出す。"""
+    k = _get_note(auth, KEY_ID, '[KEY]')
+    if k and k.get('pub'):
+        print('からだの公開鍵:', k['pub'])
+        return None
+    try:
+        import base64
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.hazmat.primitives import serialization
+    except Exception:
+        print('暗号のライブラリがありません'); return None
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pk = base64.b64encode(key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())).decode()
+    pub = base64.b64encode(key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
+    print('からだの公開鍵:', pub)
+    return _row(KEY_ID, '2000-01-05', '[KEY]' + json.dumps({'pkcs8': pk, 'pub': pub}, separators=(',', ':')))
+
+
 def main():
     tok = http('POST', SB_URL + '/auth/v1/token?grant_type=password',
                {'email': os.environ['SB_EMAIL'], 'password': os.environ['SB_PASSWORD']})
@@ -299,6 +368,15 @@ def main():
                          'note': '[SLEEP]' + json.dumps(sl, ensure_ascii=False, separators=(',', ':'))})
     except Exception as e:
         print('睡眠でエラー:', str(e)[:160])
+    try:
+        b = body(api, _get_note(auth, BODY_ID, '[BODY]'))
+        if b['days']:
+            rows.append(_row(BODY_ID, '2000-01-04', '[BODY]' + json.dumps(b, ensure_ascii=False, separators=(',', ':'))))
+        kr = ensure_key(auth)
+        if kr:
+            rows.append(kr)
+    except Exception as e:
+        print('からだでエラー:', str(e)[:160])
     if rows:
         http('POST', SB_URL + '/rest/v1/training_logs', rows, {**auth, 'Prefer': 'resolution=merge-duplicates'})
     print(f'Garmin: {len(acts)}件を確認、{len(rows)}件を記録（{start}〜）')

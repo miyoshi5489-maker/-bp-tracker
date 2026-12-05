@@ -62,7 +62,7 @@ async function getRecs(force){
       if(!r.ok)throw new Error(r.status);
       list=(await r.json()).map(mapRow);
       // 仲間（Garminチャレンジ）のまとめ行は記録に混ぜず、ランのページ用に取っておく
-      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}const sl=list.find(z=>z.note.startsWith('[SLEEP]'));if(sl){try{window.GARMIN_SLEEP=JSON.parse(sl.note.slice(7));localStorage.setItem('yohei_sleep',sl.note.slice(7));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]')&&!z.note.startsWith('[SLEEP]'));
+      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}const bo=list.find(z=>z.note.startsWith('[BODY]'));if(bo){try{window.GARMIN_BODY=JSON.parse(bo.note.slice(6));}catch{}}const ky=list.find(z=>z.note.startsWith('[KEY]'));if(ky){try{window.BODY_KEY=JSON.parse(ky.note.slice(5));}catch{}}const sl=list.find(z=>z.note.startsWith('[SLEEP]'));if(sl){try{window.GARMIN_SLEEP=JSON.parse(sl.note.slice(7));localStorage.setItem('yohei_sleep',sl.note.slice(7));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]')&&!z.note.startsWith('[SLEEP]')&&!z.note.startsWith('[BODY]')&&!z.note.startsWith('[KEY]'));
       try{localStorage.setItem('yohei_bp_cache',JSON.stringify(list));}catch(e){}
       if(pendCount())setTimeout(flushPend,0);
     }catch(e){
@@ -164,8 +164,8 @@ const KIND_LABEL={genie:'ジーニー',goltore:'ゴルトレ',run:'ラン',gym:'
 const KIND_DOT={genie:'var(--accent)',goltore:'var(--sand)',run:'var(--sky)',gym:'var(--fg)',pilates:'var(--plum)',off:'var(--line)',event:'var(--warn)',prep:'var(--warn)'};
 
 // ── ルーター（下のメニュー5つ＋ページ内の切り替え） ──
-const PAGES=['today','month','sleep','golf','runstats','marathon'];
-const GROUPS={today:[['today','今日'],['month','カレンダー'],['sleep','睡眠']],golf:[['golf','ゴルフ']],run:[['runstats','3時間半']]};
+const PAGES=['today','month','sleep','body','golf','runstats','marathon'];
+const GROUPS={today:[['today','今日'],['month','カレンダー'],['sleep','睡眠'],['body','からだ']],golf:[['golf','ゴルフ']],run:[['runstats','3時間半']]};
 const groupOf=p=>Object.keys(GROUPS).find(g=>GROUPS[g].some(([k])=>k===p))||'today';
 const LAST_IN={};
 let CUR='today';
@@ -178,7 +178,7 @@ function show(p,opt){
   document.querySelectorAll('.page').forEach(s=>s.classList.toggle('hidden',s.id!=='p-'+p));
   if(history.replaceState)history.replaceState(null,'','#'+p);
   window.scrollTo({top:0});
-  ({study:()=>window.renderStudy&&renderStudy(),today:renderToday,golf:()=>renderGolf(opt&&opt.routine),marathon:renderMarathon,runstats:()=>window.renderRunStats&&renderRunStats(),week:renderWeek,month:renderMonth,sleep:renderSleep,history:renderHistory,stats:renderStats,log:()=>{}}[p]||(()=>{}))();
+  ({study:()=>window.renderStudy&&renderStudy(),today:renderToday,golf:()=>renderGolf(opt&&opt.routine),marathon:renderMarathon,runstats:()=>window.renderRunStats&&renderRunStats(),week:renderWeek,month:renderMonth,sleep:renderSleep,body:()=>window.renderBody&&renderBody(),history:renderHistory,stats:renderStats,log:()=>{}}[p]||(()=>{}))();
 }
 document.querySelectorAll('#bottomnav .bn').forEach(b=>b.addEventListener('click',()=>show(LAST_IN[b.dataset.g]||GROUPS[b.dataset.g][0][0])));
 
