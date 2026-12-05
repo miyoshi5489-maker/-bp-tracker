@@ -10,8 +10,9 @@ function analyze(R){const S=R.s.filter(x=>x[0]>0);const n=S.length;if(n<5)return
   const pace=S.map(x=>x[0]*10);// 1kmあたりの秒
   const hr=S.map(x=>x[1]).filter(Boolean),cadRaw=S.map(x=>x[2]).filter(Boolean),cad=cadRaw.map(c=>c<120?c*2:c);
   const el=S.map(x=>x[3]);const dEl=S.map((x,i)=>i&&x[3]!=null&&S[i-1][3]!=null?x[3]-S[i-1][3]:0);
-  const body=pace.slice(2);const cv=body.length?sd(body)/avg(body)*100:0;
-  const half=Math.floor(n/2);const ef=(a,b)=>{const p=avg(pace.slice(a,b)),h=avg(S.slice(a,b).map(x=>x[1]).filter(Boolean));return p&&h?(1000/p)/h:null;};
+  const med=[...pace].sort((a,b)=>a-b)[Math.floor(n/2)];const stop=pace.map(p=>p>med*1.8);// 信号待ち・止まった100m（中央値の1.8倍より遅い）は評価から外す
+  const body=pace.slice(2).filter((p,i)=>!stop[i+2]);const cv=body.length?sd(body)/avg(body)*100:0;const nStop=stop.filter(Boolean).length;
+  const half=Math.floor(n/2);const ef=(a,b)=>{const ix=[...Array(Math.max(0,b-a)).keys()].map(i=>i+a).filter(i=>!stop[i]);const p=avg(ix.map(i=>pace[i])),h=avg(ix.map(i=>S[i][1]).filter(Boolean));return p&&h?(1000/p)/h:null;};
   const e1=ef(2,half),e2=ef(half,n);const dec=e1&&e2?(e1-e2)/e1*100:null;
   const t1=S.slice(0,half).reduce((p,x)=>p+x[0],0),t2=S.slice(half,half*2).reduce((p,x)=>p+x[0],0);
   const kms=[];for(let k=0;k*10<n;k++){const seg=S.slice(k*10,k*10+10);if(seg.length<5)break;const ps=seg.map(x=>x[0]*10);const pk=avg(ps);
@@ -22,7 +23,7 @@ function analyze(R){const S=R.s.filter(x=>x[0]>0);const n=S.length;if(n<5)return
     if(slow-pk>=25)notes.push(slowUp?`${si*100+100}m地点で上りで落ちた（正常）`:`${si*100+100}m地点で平らなのに落ちた`);
     if(pk-fast>=25)notes.push(fastDown?`${fi*100+100}m地点は下りで速い`:`${fi*100+100}m地点で上げた`);
     kms.push({k:k+1,len:seg.length/10,pace:pk,hr:Math.round(avg(seg.map(x=>x[1]).filter(Boolean)))||null,cad:Math.round(avg(seg.map(x=>x[2]).filter(Boolean).map(c=>c<120?c*2:c)))||null,up:Math.round(up),dn:Math.round(dn),fast,slow,notes});}
-  return {S,n,pace,hr,cad,el,dEl,cv,dec,t1,t2,kms,avgP:avg(pace),avgH:Math.round(avg(hr))||null,avgC:Math.round(avg(cad))||null};}
+  return {S,n,pace,hr,cad,el,dEl,cv,dec,t1,t2,kms,nStop,avgP:avg(pace),avgH:Math.round(avg(hr))||null,avgC:Math.round(avg(cad))||null};}
 function chart(A){const W=358,H=150,pad=4,n=A.n;const ps=A.pace;const lo=Math.min(...ps),hi=Math.max(...ps.slice(1))||lo+1;const bw=(W-pad*2)/n;
   const ey=A.el.filter(v=>v!=null);const emin=Math.min(...ey),emax=Math.max(...ey);
   const elev=ey.length>1?`<path d="M${pad},${H} ${A.el.map((v,i)=>v==null?'':`L${pad+i*bw+bw/2},${H-8-((v-emin)/Math.max(1,emax-emin))*40}`).join(' ')} L${W-pad},${H} Z" fill="var(--line)" opacity=".6"/>`:'';
@@ -34,7 +35,9 @@ function chart(A){const W=358,H=150,pad=4,n=A.n;const ps=A.pace;const lo=Math.mi
    <div class="flex flex-wrap gap-3 text-[10.5px] text-muted"><span><i class="inline-block h-2 w-2 rounded-sm" style="background:var(--accent)"></i> 平均より速い100m</span><span><i class="inline-block h-2 w-2 rounded-sm" style="background:#e65100"></i> 遅い100m</span><span style="color:#d32f2f">― 心拍</span><span>灰色の山＝高さ</span></div>`;}
 function verdict(A){const out=[];
   out.push(A.cv<5?`<b style="color:var(--accent)">ペースはとても安定</b>（100mごとのばらつき ${A.cv.toFixed(1)}%）`:A.cv<10?`<b>ペースはふつう</b>（ばらつき ${A.cv.toFixed(1)}%。5%以内が目標）`:`<b style="color:#e65100">ペースの上がり下がりが大きい</b>（ばらつき ${A.cv.toFixed(1)}%。坂か、途中で上げ下げした分）`);
-  if(A.dec!=null)out.push(A.dec<=5?`<b style="color:var(--accent)">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半もペースと心拍の関係が崩れていない（5%以内＝有酸素の土台OK）`:`<b style="color:#e65100">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半、同じ心拍で遅くなった（5%超）。疲れ・暑さ・水分不足のサイン`);
+  if(A.nStop)out.push(`止まった・とても遅い100mが${A.nStop}か所（信号待ちなど）。評価からは外しています`);
+  if(A.dec!=null&&A.cv>=12)out.push(`心拍のずれ ${A.dec.toFixed(1)}%：途中でペースを上げ下げしたランなので参考まで（一定ペースのランで見る数字）`);
+  else if(A.dec!=null)out.push(A.dec<=5?`<b style="color:var(--accent)">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半もペースと心拍の関係が崩れていない（5%以内＝有酸素の土台OK）`:`<b style="color:#e65100">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半、同じ心拍で遅くなった（5%超）。疲れ・暑さ・水分不足のサイン`);
   const sp=A.t2-A.t1;if(A.n>=20)out.push(sp<0?`後半が ${Math.round(-sp)}秒 速い（ネガティブスプリット）`:`後半が ${Math.round(sp)}秒 遅い`);
   if(A.avgC)out.push(`ピッチ 平均${A.avgC}歩/分${A.avgC<165?'（少なめ。歩幅で稼ぐ走りで、脚の負担が大きめ）':A.avgC>=175?'（よく回っている）':''}`);
   return out;}
