@@ -18,8 +18,8 @@ async function loadBody(){
 // 判定区分（2026年4月改定）。[A,B,C] の範囲に入らなければD
 const R=(lo,hi)=>v=>v>=lo&&v<=hi;
 const J={
-  bmi:{n:'BMI',u:'',A:[R(18.5,24.9)]},
-  waist:{n:'腹囲',u:'cm',A:[R(0,84.9)]},
+  bmi:{n:'BMI',u:'',A:[R(18.5,24.9)],C:[R(0,99)]},
+  waist:{n:'腹囲',u:'cm',A:[R(0,84.9)],C:[R(0,999)]},
   sbp:{n:'血圧（上）',u:'mmHg',A:[R(0,129)],B:[R(130,139)],C:[R(140,159)]},
   dbp:{n:'血圧（下）',u:'mmHg',A:[R(0,84)],B:[R(85,89)],C:[R(90,99)]},
   hr:{n:'心拍数',u:'回/分',A:[R(45,85)],B:[R(40,44),R(86,99)]},
@@ -48,10 +48,10 @@ function judge(k,v,all){
     return a>=6.5?'D':a>=6.0?'C':a>=5.6?'B':'A';}
   const j=J[k];if(!j)return null;for(const g of ['A','B','C'])if((j[g]||[]).some(f=>f(+v)))return g;return 'D';
 }
-const NAME=k=>k==='fpg'?'空腹時血糖':k==='a1c'?'HbA1c':(J[k]||{}).n||k;
+const NAME=k=>k==='sbp'?'血圧（上・2回の平均）':k==='dbp'?'血圧（下・2回の平均）':k==='fpg'?'空腹時血糖':k==='a1c'?'HbA1c':(J[k]||{}).n||k;
 const UNIT=k=>k==='fpg'?'mg/dL':k==='a1c'?'%':(J[k]||{}).u||'';
 const GC={A:'var(--accent)',B:'#e08a00',C:'#e65100',D:'#d32f2f'};
-const chip=g=>g?`<span class="inline-block rounded-md px-1.5 text-[11px] font-bold text-white" style="background:${GC[g]}">${g}</span>`:'';
+const chip=g=>g?`<span class="inline-block rounded-md px-1.5 text-[11px] font-bold text-white" style="background:${GC[g[0]]}">${g}</span>`:'';
 const md2=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
 
 // Garminのフィットネス年齢（VO2max・安静時心拍・運動の量・BMIか体脂肪から出す年齢）
@@ -67,37 +67,43 @@ function garminPart(){const G=window.GARMIN_BODY;const ks=G&&G.days?Object.keys(
 
 function inbodyPart(D){const L=(D&&D.inbody||[]).slice().sort((a,b)=>a.date<b.date?-1:1);if(!L.length)return {html:'',last:null};
   const x=L[L.length-1],p=L.length>1?L[L.length-2]:null;const dl=(k,inv)=>p&&x[k]!=null&&p[k]!=null?(()=>{const d=Math.round((x[k]-p[k])*10)/10;const good=inv?d<0:d>0;return d?`<span class="text-[11px]" style="color:${good?'var(--accent)':'#d32f2f'}">${d>0?'+':''}${d}</span>`:'';})():'';
-  const cell=(l,k,u,inv)=>x[k]!=null?`<div class="rounded-xl px-2 py-2 text-center" style="background:var(--surface-2,rgba(0,0,0,.04))"><div class="text-[11px] text-muted">${l}</div><div class="num text-[17px] font-bold">${x[k]}<span class="text-[11px]">${u}</span></div>${dl(k,inv)}</div>`:'';
-  const html=`<div class="card p-4 text-[13px]"><div class="mb-2 flex items-baseline justify-between"><b class="text-[15px]">🧍 体組成（InBody）</b><span class="text-[11px] text-muted">${x.date}${p?`（前回 ${p.date} と比べて）`:''}</span></div>
-   <div class="grid grid-cols-3 gap-2">${cell('体重','weight','kg',1)}${cell('骨格筋量','smm','kg')}${cell('体脂肪率','pbf','%',1)}${cell('体脂肪量','bfm','kg',1)}${cell('内臓脂肪レベル','vfl','',1)}${cell('InBody点数','score','点')}${cell('BMI','bmi','',1)}${cell('基礎代謝','bmr','kcal')}${cell('体内年齢','bodyAge','歳',1)}</div>
+  const cell=(l,k,u,inv,note)=>x[k]!=null?`<div class="rounded-xl px-1.5 py-2 text-center" style="background:color-mix(in srgb,var(--accent) 7%,transparent)"><div class="text-[11px] text-muted">${l}</div><div class="num text-[17px] font-bold">${x[k]}<span class="text-[11px]">${u}</span></div>${note?`<div class="text-[10px] text-muted">${note}</div>`:''}${dl(k,inv)}</div>`:'';
+  const html=`<div class="card p-4 text-[13px]"><div class="mb-2 flex items-baseline justify-between"><b class="text-[15px]">🧍 体組成${x.device?`（${esc(x.device)}）`:''}</b><span class="text-[11px] text-muted">${x.date}</span></div>
+   ${x.type?`<div class="mb-2 text-[12.5px]">体型判定：<b style="color:var(--accent)">${esc(x.type)}</b></div>`:''}
+   <div class="grid grid-cols-3 gap-2">${cell('体重','weight','kg',1)}${cell('筋肉量','mm','kg')}${cell('体脂肪率','pbf','%',1,x.pbfStd?`標準 ${x.pbfStd}%`:'')}${cell('内臓脂肪','vfl','',1,'9以下が標準')}${cell('アスリート指数','athlete','')}${cell('SMI','smi','',0,'7.0未満で筋肉が少ない')}${cell('四肢骨格筋量','asm','kg')}${cell('脚の筋肉点数','leg','点')}${cell('基礎代謝','bmr','kcal')}${cell('骨格筋量','smm','kg')}${cell('InBody点数','score','点')}${cell('体内年齢','bodyAge','歳',1)}</div>
    ${x.memo?`<div class="mt-2 text-[12px]">${esc(x.memo)}</div>`:''}</div>`;
   return {html,last:x};}
 
 function dockPart(D){const L=(D&&D.dock||[]).slice().sort((a,b)=>a.date<b.date?1:-1);if(!L.length)return {html:'',last:null,g:null};
-  const x=L[0],p=L[1];const v=x.v||{};const keys=ORDER.filter(k=>v[k]!=null);const g={A:0,B:0,C:0,D:0};const bad=[];
-  keys.forEach(k=>{const r=judge(k,v[k],v);if(r){g[r]++;if(r!=='A')bad.push([k,r]);}});
-  const rows=keys.map(k=>{const r=judge(k,v[k],v);const pv=p&&p.v&&p.v[k]!=null?p.v[k]:null;return `<tr class="border-t border-line"><td class="px-3 py-1.5">${NAME(k)}</td><td class="num py-1.5 text-right font-bold">${v[k]}<span class="text-[10px] font-normal text-muted"> ${UNIT(k)}</span></td><td class="py-1.5 text-center">${chip(r)}</td><td class="num px-3 py-1.5 text-right text-muted">${pv??''}</td></tr>`;}).join('');
+  const x=L[0],p=L[1];const v={...(x.v||{})};if(v.sbp1!=null&&v.sbp2!=null){v.sbp=(v.sbp1+v.sbp2)/2;v.dbp=(v.dbp1+v.dbp2)/2;}const keys=ORDER.filter(k=>v[k]!=null);const g={A:0,B:0,C:0,D:0};const gk=r=>r[0];const bad=[];
+  const jd=x.jd||{};keys.forEach(k=>{const r=jd[k]||judge(k,v[k],v);if(r){g[gk(r)]++;if(r!=='A')bad.push([k,r]);}});
+  const rows=keys.map(k=>{const r=jd[k]||judge(k,v[k],v);const pv=p&&p.v&&p.v[k]!=null?p.v[k]:null;return `<tr class="border-t border-line"><td class="px-3 py-1.5">${NAME(k)}</td><td class="num py-1.5 text-right font-bold">${v[k]}<span class="text-[10px] font-normal text-muted"> ${UNIT(k)}</span></td><td class="py-1.5 text-center">${chip(r)}</td><td class="num px-3 py-1.5 text-right text-muted">${pv??''}</td></tr>`;}).join('');
   const html=`<div class="card overflow-hidden text-[13px]"><div class="flex items-baseline justify-between px-4 pt-4"><b class="text-[15px]">🏥 人間ドック</b><span class="text-[11px] text-muted">${x.date}${x.place?`・${esc(x.place)}`:''}</span></div>
    <div class="flex gap-2 px-4 py-2">${['A','B','C','D'].map(k=>`<div class="flex-1 rounded-xl py-1.5 text-center" style="background:color-mix(in srgb,${GC[k]} 12%,transparent)"><div class="text-[11px] font-bold" style="color:${GC[k]}">${k}</div><div class="num text-[18px] font-bold">${g[k]}</div></div>`).join('')}</div>
    <table class="w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-1 text-left">項目</th><th class="py-1 text-right">値</th><th class="py-1">判定</th><th class="px-3 py-1 text-right">${p?p.date.slice(0,4)+'年':''}</th></tr></thead><tbody>${rows}</tbody></table>
+   ${x.cat?`<div class="border-t border-line px-4 py-2 text-[12px]"><div class="mb-1 font-bold">病院の判定（検査ごと）${x.overall?`　総合 ${chip(x.overall)}`:''}${x.meta?`　メタボ：${esc(x.meta)}`:''}</div><div class="flex flex-wrap gap-x-3 gap-y-1">${Object.entries(x.cat).map(([n,r])=>`<span>${esc(n)} ${chip(r)}</span>`).join('')}</div></div>`:''}
+   ${x.findings&&x.findings.length?`<div class="border-t border-line px-4 py-2 text-[12px]"><div class="mb-1 font-bold">所見</div>${x.findings.map(f=>`<div>・${esc(f)}</div>`).join('')}</div>`:''}
    ${x.other?`<div class="border-t border-line px-4 py-2 text-[12px]">${esc(x.other)}</div>`:''}
+   ${x.pro&&x.pro.length?`<div class="border-t border-line px-4 py-2 text-[12.5px] leading-relaxed"><div class="mb-1 font-bold">🩺 プロの見方</div>${x.pro.map(f=>`<div class="mt-1">${esc(f)}</div>`).join('')}</div>`:''}
    <div class="px-4 pb-3 pt-1 text-[11px] text-muted">A 異常なし／B 軽度異常／C 要再検査・生活改善／D 要精密検査・治療（日本人間ドック・予防医療学会 判定区分 2026年4月改定）</div></div>`;
   return {html,last:x,g,bad};}
 
-function summary(gp,ib,dk){const out=[];
+function summary(gp,ib,dk,D){const out=[];if(D&&D.verdict)out.push(`<b style="color:var(--accent)">${esc(D.verdict)}</b>`);
   if(gp.fa!=null&&gp.ca!=null)out.push(`<b>体力（心肺）</b>：フィットネス年齢 ${gp.fa}歳は実年齢より${gp.diff<=0?`<b style="color:var(--accent)">${Math.abs(gp.diff)}歳若い</b>`:`<b style="color:#d32f2f">${gp.diff}歳上</b>`}。`);
   else if(gp.fa!=null)out.push(`<b>体力（心肺）</b>：フィットネス年齢 ${gp.fa}歳。`);
-  const x=ib.last;if(x){const s=[];if(x.score!=null)s.push(`InBody点数 ${x.score}点${x.score>=80?'（80点以上＝筋肉がしっかりある体）':''}`);if(x.pbf!=null)s.push(`体脂肪率 ${x.pbf}%`);if(x.vfl!=null)s.push(`内臓脂肪レベル ${x.vfl}${x.vfl<10?'（10未満で標準）':'（10以上は多め）'}`);out.push(`<b>体組成</b>：${s.join('・')}。`);}
+  const x=ib.last;if(x){const s=[];if(x.type)s.push(`体型判定「${x.type}」`);if(x.smi!=null)s.push(`SMI ${x.smi}`);if(x.athlete!=null)s.push(`アスリート指数 ${x.athlete}`);if(x.score!=null)s.push(`InBody点数 ${x.score}点${x.score>=80?'（80点以上＝筋肉がしっかりある体）':''}`);if(x.pbf!=null)s.push(`体脂肪率 ${x.pbf}%`);if(x.vfl!=null)s.push(`内臓脂肪レベル ${x.vfl}${x.vfl<10?'（標準）':'（多め）'}`);out.push(`<b>体組成</b>：${s.join('・')}。`);}
   if(dk.last){const n=dk.bad.length;out.push(`<b>内側（${dk.last.date.slice(0,4)}年の人間ドック）</b>：${n?`A以外が${n}項目（${dk.bad.map(([k,r])=>NAME(k)+' '+r).join('・')}）`:'全部A（異常なし）'}。`);}
   return out;}
 
 window.renderBody=async function(){const el=$('p-body');if(!el)return;await getRecs();const D=await loadBody();
-  const gp=garminPart(),ib=inbodyPart(D),dk=dockPart(D);const sm=summary(gp,ib,dk);
+  const gp=garminPart(),ib=inbodyPart(D),dk=dockPart(D);const sm=summary(gp,ib,dk,D);
   el.innerHTML=`<h2 class="h2">からだ（総合評価）</h2>
   <div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 text-[15px] font-bold">🩺 プロの目で見た今のからだ</div>${sm.length?sm.map(s=>`<div class="mt-1">${s}</div>`).join(''):'<div class="text-muted">まだ数字がありません。</div>'}
    <div class="mt-2 text-[11.5px] text-muted">「からだの年齢」は1つの数字では決まらないので、体力（心肺）・体組成（筋肉と脂肪）・内側（血液・血圧など）の3つに分けて見ます。</div></div>
   ${gp.html}${ib.html}${dk.html}
-  ${!ib.last||!dk.last?`<div class="card p-4 text-[12.5px] leading-relaxed"><b>写真を送ると、ここに入ります</b><div class="mt-1">${dk.last?'':'・人間ドックの結果（毎年）：全部のページの写真<br>'}${ib.last?'':'・InBodyの結果用紙：1枚まるごとの写真<br>'}送ってもらった数字は暗号にして入れるので、洋平さんがログインしたこのアプリでしか見えません。</div>${BODY_ERR?`<div class="mt-1 text-[11px] text-muted">${BODY_ERR}</div>`:''}</div>`:''}`;
+  ${D&&D.nutri&&D.nutri.length?`<div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 text-[15px] font-bold">🥗 栄養のサポート（検査の数字から）</div>${D.nutri.map(n=>`<div class="mt-2"><b>${esc(n.t)}</b><div>${esc(n.d)}</div>${n.src?`<div class="text-[11px] text-muted">根拠：${esc(n.src)}</div>`:''}</div>`).join('')}</div>`:''}
+  ${D&&D.next&&D.next.length?`<div class="card p-4 text-[12.5px]"><div class="mb-1 font-bold">🧪 次の人間ドックで足したい検査</div>${D.next.map(n=>`<div>・${esc(n)}</div>`).join('')}</div>`:''}
+  ${!ib.last||!dk.last?`<div class="card p-4 text-[12.5px] leading-relaxed"><b>写真を送ると、ここに入ります</b><div class="mt-1">${dk.last?'':'・人間ドックの結果（毎年）：全部のページの写真<br>'}${ib.last?'':'・体組成計（InBody・タニタなど）の結果用紙：1枚まるごとの写真<br>'}送ってもらった数字は暗号にして入れるので、洋平さんがログインしたこのアプリでしか見えません。</div>${BODY_ERR?`<div class="mt-1 text-[11px] text-muted">${BODY_ERR}</div>`:''}</div>`:''}`;
 };
 window.BODY_JUDGE=judge;
 })();
