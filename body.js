@@ -95,12 +95,46 @@ function summary(gp,ib,dk,D){const out=[];if(D&&D.verdict)out.push(`<b style="co
   if(dk.last){const n=dk.bad.length;out.push(`<b>内側（${dk.last.date.slice(0,4)}年の人間ドック）</b>：${n?`A以外が${n}項目（${dk.bad.map(([k,r])=>NAME(k)+' '+r).join('・')}）`:'全部A（異常なし）'}。`);}
   return out;}
 
+// 毎年の変化（人間ドック・体組成を年ごとに並べる）と数字のまとめ（12/5 洋平さん「数字でまとめて、毎年の変化も」）
+const TREND=[['体重','c','weight','kg',-1],['体脂肪率','c','pbf','%',-1],['筋肉量','c','mm','kg',1],['SMI','c','smi','',1],['内臓脂肪','c','vfl','',-1],['アスリート指数','c','athlete','',1],['基礎代謝','c','bmr','kcal',1],
+  ['腹囲','d','waist','cm',-1],['血圧（上）','d','sbp','mmHg',-1],['血圧（下）','d','dbp','mmHg',-1],['安静時心拍','d','hr','',-1],['空腹時血糖','d','fpg','mg/dL',-1],['HbA1c','d','a1c','%',-1],['LDL','d','ldl','mg/dL',-1],['HDL','d','hdl','mg/dL',1],['中性脂肪','d','tg','mg/dL',-1],['AST','d','ast','U/L',-1],['ALT','d','alt','U/L',-1],['γ-GT','d','ggt','U/L',-1],['尿酸','d','ua','mg/dL',-1],['eGFR','d','egfr','',1],['血色素','d','hb','g/dL',0]];
+function dv(x){const v={...(x.v||{})};if(v.sbp1!=null&&v.sbp2!=null){v.sbp=(v.sbp1+v.sbp2)/2;v.dbp=(v.dbp1+v.dbp2)/2;}return v;}
+function trendPart(D){const dock=(D&&D.dock||[]).slice().sort((a,b)=>a.date<b.date?1:-1),comp=(D&&D.inbody||[]).slice().sort((a,b)=>a.date<b.date?1:-1);
+  const yrs=[...new Set([...dock,...comp].map(x=>x.date.slice(0,4)))].sort().reverse().slice(0,5);if(!yrs.length)return '';
+  const at=(t,y)=>{const L=t==='d'?dock:comp;const x=L.find(z=>z.date.startsWith(y));return x?(t==='d'?dv(x):x):null;};
+  const fmt=v=>v==null?'—':Math.round(v*10)/10;
+  const rows=TREND.map(([n,t,k,u,good])=>{const vals=yrs.map(y=>{const x=at(t,y);return x?x[k]:null;});if(vals.every(v=>v==null))return '';
+    const j=t==='d'?(()=>{const x=at('d',yrs[0]);return x&&x[k]!=null?(dock[0].jd&&dock[0].jd[k])||judge(k,x[k],x):null;})():null;
+    const cells=vals.map((v,i)=>{const pv=vals[i+1];let ar='';if(v!=null&&pv!=null&&v!==pv&&good){const up=v>pv;const ok=good>0?up:!up;ar=`<span class="text-[10px]" style="color:${ok?'var(--accent)':'#d32f2f'}">${up?'▲':'▼'}${fmt(Math.abs(v-pv))}</span>`;}return `<td class="num px-2 py-1.5 text-right">${fmt(v)}${ar}</td>`;}).join('');
+    return `<tr class="border-t border-line"><td class="px-3 py-1.5">${n}<span class="text-[10px] text-muted"> ${u}</span></td>${cells}<td class="py-1.5 pr-3 text-center">${chip(j)}</td></tr>`;}).join('');
+  return `<div class="card overflow-x-auto text-[12.5px]"><div class="px-4 pt-4 text-[15px] font-bold">📊 数字のまとめと毎年の変化</div><div class="px-4 pb-1 text-[11px] text-muted">▲▼は前の年との差（緑＝良くなった・赤＝悪くなった）。判定は一番新しい年。</div>
+   <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-1 text-left">項目</th>${yrs.map(y=>`<th class="px-2 py-1 text-right">${y}年</th>`).join('')}<th class="pr-3">判定</th></tr></thead><tbody>${rows}</tbody></table>
+   ${yrs.length<2?'<div class="px-4 py-2 text-[11px] text-muted">来年の人間ドック・体組成を送ると、ここに年ごとの変化が並びます。</div>':''}</div>`;}
+
+// 体力年齢を目指せる年齢へ（Garminのフィットネス年齢の中身：VO2max・激しい運動・安静時心拍・BMIか体脂肪率）
+const FA_NAME={vigorousDaysAvg:['激しい運動をした日（週平均）','日'],vigorousMinutesAvg:['激しい運動の時間（週平均）','分'],rhr:['安静時心拍','拍'],bmi:['BMI',''],bodyFat:['体脂肪率','%'],vo2Max:['VO2max','']};
+function goalPart(){const G=window.GARMIN_BODY;const ks=G&&G.days?Object.keys(G.days).sort():[];const x=ks.length?G.days[ks[ks.length-1]]:{};
+  const af=x.achievableFitnessAge!=null?Math.round(x.achievableFitnessAge*10)/10:null,fa=x.fitnessAge!=null?Math.round(x.fitnessAge*10)/10:null;
+  const comp=x.components&&typeof x.components==='object'?Object.entries(x.components):[];
+  const crow=comp.map(([k,c])=>{const nm=FA_NAME[k]||[k,''];const v=c&&typeof c==='object'?c.value:c,tg=c&&typeof c==='object'?(c.targetValue??c.target):null;if(v==null)return '';const r=n=>typeof n==='number'?Math.round(n*10)/10:n;return `<tr class="border-t border-line"><td class="px-3 py-1.5">${nm[0]}</td><td class="num py-1.5 text-right">${r(v)}${nm[1]}</td><td class="num px-3 py-1.5 text-right font-bold" style="color:var(--accent)">${tg!=null?r(tg)+nm[1]:'—'}</td></tr>`;}).join('');
+  const tgt=af??24;
+  return `<div class="card p-4 text-[12.5px] leading-relaxed"><div class="text-[15px] font-bold">🎯 体力年齢を${tgt}歳に近づける</div>
+   <div class="mt-1">今 <b class="num text-[16px]">${fa??'—'}歳</b> → 目指せる年齢 <b class="num text-[16px]" style="color:var(--accent)">${tgt}歳</b>（Garminの計算）</div>
+   ${crow?`<table class="mt-2 w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 text-left">中身</th><th class="text-right">今</th><th class="px-3 text-right">目標</th></tr></thead><tbody>${crow}</tbody></table>`:''}
+   <div class="mt-3 font-bold">どうやって下げるか（Garminの計算のしくみから）</div>
+   <div class="mt-1"><b>① 心肺の力（VO2max）を上げる</b>：フィットネス年齢の土台です。VO2maxを一番上げるのは、きつい時間を何回か入れる練習（4分きつく走って3分ゆっくり、を4回 など）。今のプランの1kmインターバル・テンポ走・10km本気走がこれに当たるので、抜かずに続けるのが一番の近道です。</div>
+   <div class="mt-1"><b>② 「話せないくらい」の時間を毎週ためる</b>：Garminは激しい運動の日数・時間を見ています（Garminの説明：30分の運動の中に、話すのが難しい強さを5分以上）。LSDやジョグだけの週は、この数字が下がります。</div>
+   <div class="mt-1"><b>③ BMIの代わりに体脂肪率を使ってもらう</b>：洋平さんはBMI24.5でも体脂肪率16%（筋肉が多いだけ）。BMIで計算されると不利です。Garminの体組成計（Index S2）や、Garmin Connectに体脂肪率を入れると、BMIではなく体脂肪率で見てもらえる機種があります。</div>
+   <div class="mt-1"><b>④ 安静時心拍を低く保つ</b>：今でも低いので、睡眠7時間以上・疲れをためない（アプリの疲れの判定）で保ちます。</div>
+   <div class="mt-1"><b>⑤ 体重は無理に減らさない</b>：マラソン練習で自然に1〜2kg落ちる分で十分です。筋肉を落とすと飛距離にも響きます。</div>
+   <div class="mt-2 text-[11px] text-muted">フィットネス年齢は1時間に1回Garminから取り込み、下がっていくのがここで見えます。</div></div>`;}
+
 window.renderBody=async function(){const el=$('p-body');if(!el)return;await getRecs();const D=await loadBody();
   const gp=garminPart(),ib=inbodyPart(D),dk=dockPart(D);const sm=summary(gp,ib,dk,D);
   el.innerHTML=`<h2 class="h2">からだ（総合評価）</h2>
   <div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 text-[15px] font-bold">🩺 プロの目で見た今のからだ</div>${sm.length?sm.map(s=>`<div class="mt-1">${s}</div>`).join(''):'<div class="text-muted">まだ数字がありません。</div>'}
    <div class="mt-2 text-[11.5px] text-muted">「からだの年齢」は1つの数字では決まらないので、体力（心肺）・体組成（筋肉と脂肪）・内側（血液・血圧など）の3つに分けて見ます。</div></div>
-  ${gp.html}${ib.html}${dk.html}
+  ${trendPart(D)}${gp.html}${goalPart()}${ib.html}${dk.html}
   ${D&&D.nutri&&D.nutri.length?`<div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 text-[15px] font-bold">🥗 栄養のサポート（検査の数字から）</div>${D.nutri.map(n=>`<div class="mt-2"><b>${esc(n.t)}</b><div>${esc(n.d)}</div>${n.src?`<div class="text-[11px] text-muted">根拠：${esc(n.src)}</div>`:''}</div>`).join('')}</div>`:''}
   ${D&&D.next&&D.next.length?`<div class="card p-4 text-[12.5px]"><div class="mb-1 font-bold">🧪 次の人間ドックで足したい検査</div>${D.next.map(n=>`<div>・${esc(n)}</div>`).join('')}</div>`:''}
   ${!ib.last||!dk.last?`<div class="card p-4 text-[12.5px] leading-relaxed"><b>写真を送ると、ここに入ります</b><div class="mt-1">${dk.last?'':'・人間ドックの結果（毎年）：全部のページの写真<br>'}${ib.last?'':'・体組成計（InBody・タニタなど）の結果用紙：1枚まるごとの写真<br>'}送ってもらった数字は暗号にして入れるので、洋平さんがログインしたこのアプリでしか見えません。</div>${BODY_ERR?`<div class="mt-1 text-[11px] text-muted">${BODY_ERR}</div>`:''}</div>`:''}`;
