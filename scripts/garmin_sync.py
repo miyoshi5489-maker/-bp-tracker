@@ -419,6 +419,7 @@ def wellness(api, prev):
         'tol': lambda: api.get_running_tolerance(start, jst.isoformat()),
         'econ': lambda: api.get_running_economy(jst.isoformat()),
         'maxm': lambda: api.get_max_metrics(jst.isoformat()),
+        'dev': lambda: [{k: d.get(k) for k in ('productDisplayName', 'displayName', 'partNumber', 'deviceTypeName') if d.get(k)} for d in (api.get_devices() or [])],
     }
     for k, f in later.items():
         try:
