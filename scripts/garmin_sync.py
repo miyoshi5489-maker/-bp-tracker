@@ -198,14 +198,25 @@ def sleep(api, prev):
                    'dp': dto.get('deepSleepSeconds'), 'li': dto.get('lightSleepSeconds'), 'rem': dto.get('remSleepSeconds'),
                    'aw': dto.get('awakeSleepSeconds'), 'st': _hm((dto.get('sleepStartTimestampGMT') or 0) + 9 * 3600000 if dto.get('sleepStartTimestampGMT') else None), 'en': _hm((dto.get('sleepEndTimestampGMT') or 0) + 9 * 3600000 if dto.get('sleepEndTimestampGMT') else None),
                    'hrv': res.get('avgOvernightHrv'), 'rhr': res.get('restingHeartRate')}
-        naps = []   # 昼寝（12/6 洋平さんの指示）
+        naps = []   # 昼寝（12/6 洋平さんの指示）：睡眠の答えには入っていないので、昼寝専用の get_naps で読む（直近3日だけ）
+        nl = []
+        if i <= 2:
+            try:
+                nr = api.get_naps(d) or []
+                nl = nr if isinstance(nr, list) else (nr.get('naps') or nr.get('dailyNapDTOS') or [nr]) if isinstance(nr, dict) else []
+                if nl and isinstance(nl[0], dict):
+                    print('昼寝の形', _keys(nl[0]))
+            except Exception as e:
+                print('昼寝を読めませんでした:', type(e).__name__)
         for nk in [k for k in res.keys() if 'nap' in k.lower()]:
             v = res.get(nk)
-            for z in (v if isinstance(v, list) else [v] if isinstance(v, dict) else []):
-                nt = z.get('napTimeSec') or z.get('napTimeSeconds') or z.get('sleepTimeSeconds')
+            nl += v if isinstance(v, list) else [v] if isinstance(v, dict) else []
+        if True:
+            for z in [z for z in nl if isinstance(z, dict)]:
+                nt = z.get('napTimeSec') or z.get('napTimeSeconds') or z.get('sleepTimeSeconds') or z.get('durationInSeconds') or z.get('duration')
                 if nt:
-                    st_ = z.get('napStartTimestampGMT') or z.get('startTimestampGMT')
-                    en_ = z.get('napEndTimestampGMT') or z.get('endTimestampGMT')
+                    st_ = z.get('napStartTimestampGMT') or z.get('startTimestampGMT') or z.get('napStartGMT') or z.get('startGMT')
+                    en_ = z.get('napEndTimestampGMT') or z.get('endTimestampGMT') or z.get('napEndGMT') or z.get('endGMT')
                     def cv(x):
                         if isinstance(x, (int, float)):
                             return _hm(x + 9 * 3600000)
