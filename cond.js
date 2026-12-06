@@ -6,8 +6,8 @@
 const avg=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((p,c)=>p+c,0)/a.length:null;};
 const r1=v=>v==null?'—':Math.round(v*10)/10;
 function rows(){const W=window.GARMIN_WELL||{},H=W.hist||{},S=(window.GARMIN_SLEEP||{}).days||{},R=window.RUN_RECS||[];
-  const ks=[...new Set([...Object.keys(H),...Object.keys(S)])].sort();
   const km={};R.forEach(r=>{km[r.date]=(km[r.date]||0)+(+r.runDist||0);});
+  const ks=[...new Set([...Object.keys(H),...Object.keys(S),...Object.keys(km)])].sort();
   return ks.map(d=>{const h=H[d]||{},s=S[d]||{};return {d,rhr:h.rhr??s.rhr??null,rhr7:h.rhr7??null,hrv:h.hrv??s.hrv??null,bbHi:h.bbHi??null,bbLo:h.bbLo??null,bbWake:h.bbWake??null,st:h.st??null,steps:h.steps??null,
     im:h.vig!=null?h.vig*2+(h.mod||0):null,kcal:h.kcal??null,sScore:s.s??null,sH:s.t?s.t/3600:null,deep:s.dp?s.dp/3600:null,rem:s.rem?s.rem/3600:null,nap:(s.nap||[]).reduce((p,n)=>p+n.t,0)/60||null,km:km[d]||0};});}
 function verdict(L,t){const i=L.findIndex(x=>x.d===t);const cur=i>=0?L[i]:L[L.length-1];if(!cur)return null;const prev=L.filter(x=>x.d<cur.d).slice(-7);
