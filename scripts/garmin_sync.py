@@ -346,6 +346,81 @@ def details(api, runs, prev):
     return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'runs': dict(keep)}
 
 
+WELL_ID = 900000000000000007    # Garminのコンディション（トレーニングレディネス・HRV・ボディバッテリー・ストレス・トレーニング状態など）date 2000-01-07
+
+
+def _flat(o, pre='', depth=0, out=None, cap=80):
+    """入れ子の答えを「キー:値」の1段にする（数字と短い文字だけ）。中身の形が分からないGarminの答えをそのまま残すため。"""
+    out = {} if out is None else out
+    if len(out) >= cap or depth > 3:
+        return out
+    if isinstance(o, dict):
+        for k, v in o.items():
+            _flat(v, f'{pre}.{k}' if pre else str(k), depth + 1, out, cap)
+    elif isinstance(o, list):
+        for i, v in enumerate(o[:3]):
+            _flat(v, f'{pre}[{i}]', depth + 1, out, cap)
+    elif isinstance(o, bool) or o is None:
+        pass
+    elif isinstance(o, (int, float)):
+        out[pre] = round(o, 2) if isinstance(o, float) else o
+    elif isinstance(o, str) and len(o) <= 60:
+        out[pre] = o
+    return out
+
+
+def wellness(api, prev):
+    """Garmin Connectにある「その日の体の状態」をまとめて取る（12/6 洋平さん「Garmin Connectを隅々まで」）。
+    今日と昨日を毎回読み直す。ログには取れた項目の数だけ出す（数字は出さない）。"""
+    from datetime import datetime, timezone
+    days = dict((prev or {}).get('days') or {})
+    jst = datetime.now(timezone(timedelta(hours=9))).date()
+    calls = {
+        'ready': lambda d: api.get_training_readiness(d),
+        'status': lambda d: api.get_training_status(d),
+        'hrv': lambda d: (api.get_hrv_data(d) or {}).get('hrvSummary'),
+        'stats': lambda d: api.get_stats(d),
+        'bb': lambda d: api.get_body_battery(d, d),
+        'im': lambda d: api.get_intensity_minutes_data(d),
+        'naps': lambda d: api.get_naps(d),
+    }
+    for back in (0, 1):
+        d = (jst - timedelta(days=back)).isoformat()
+        x = {}
+        for k, f in calls.items():
+            try:
+                fl = _flat(f(d))
+                if fl:
+                    x[k] = fl
+            except Exception as e:
+                print('コンディション', k, 'を読めませんでした:', type(e).__name__)
+        if x:
+            days[d] = x
+            print('コンディション', 'today' if back == 0 else 'yesterday', {k: len(v) for k, v in x.items()})
+    latest = {}
+    start = (jst - timedelta(days=28)).isoformat()
+    later = {
+        'endurance': lambda: api.get_endurance_score(start, jst.isoformat()),
+        'hill': lambda: api.get_hill_score(start, jst.isoformat()),
+        'lt': lambda: api.get_lactate_threshold(),
+        'race': lambda: api.get_race_predictions(),
+        'tol': lambda: api.get_running_tolerance(start, jst.isoformat()),
+        'econ': lambda: api.get_running_economy(jst.isoformat()),
+        'maxm': lambda: api.get_max_metrics(jst.isoformat()),
+    }
+    for k, f in later.items():
+        try:
+            fl = _flat(f())
+            if fl:
+                latest[k] = fl
+        except Exception as e:
+            print('コンディション', k, 'を読めませんでした:', type(e).__name__)
+    print('コンディション（最新）', {k: len(v) for k, v in latest.items()})
+    keep = (jst - timedelta(days=60)).isoformat()
+    days = {k: v for k, v in days.items() if k >= keep}
+    return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days, 'latest': latest}
+
+
 def main():
     tok = http('POST', SB_URL + '/auth/v1/token?grant_type=password',
                {'email': os.environ['SB_EMAIL'], 'password': os.environ['SB_PASSWORD']})
@@ -442,6 +517,12 @@ def main():
                          'note': '[SLEEP]' + json.dumps(sl, ensure_ascii=False, separators=(',', ':'))})
     except Exception as e:
         print('睡眠でエラー:', str(e)[:160])
+    try:
+        wl = wellness(api, _get_note(auth, WELL_ID, '[WELL]'))
+        if wl['days'] or wl['latest']:
+            rows.append(_row(WELL_ID, '2000-01-07', '[WELL]' + json.dumps(wl, ensure_ascii=False, separators=(',', ':'))))
+    except Exception as e:
+        print('コンディションでエラー:', str(e)[:160])
     try:
         dt = details(api, runs, _get_note(auth, DETAIL_ID, '[DETAIL]'))
         if dt['runs']:
