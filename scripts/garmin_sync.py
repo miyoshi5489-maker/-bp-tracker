@@ -400,7 +400,8 @@ def wellness(api, prev):
         x = {}
         for k, f in calls.items():
             try:
-                fl = _flat(f(d))
+                fl = _flat(f(d), cap=200 if k == 'stats' else 80)
+                fl = {kk: vv for kk, vv in fl.items() if not any(w in kk for w in ('uuid', 'rule.', 'userProfile', 'userDailySummaryId', 'privacy', 'Pk', 'PK', 'deviceId'))}
                 if fl:
                     x[k] = fl
             except Exception as e:

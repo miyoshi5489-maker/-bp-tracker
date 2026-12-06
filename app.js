@@ -245,6 +245,28 @@ async function renderSleep(){const el=$('p-sleep');const t=today();await getRecs
   <div class="card overflow-hidden"><table class="w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">朝</th><th class="py-2 text-right">スコア</th><th class="py-2 text-right">時間</th><th class="py-2 text-right">寝た〜起きた</th><th class="px-3 py-2 text-right">深い</th></tr></thead><tbody>${ks.slice(0,30).map(k=>{const x=D[k];return `<tr class="border-t border-line"><td class="px-3 py-2">${md(k)}</td><td class="num py-2 text-right font-bold" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s||'—'}</td><td class="num py-2 text-right" style="color:${x.t>=7*3600?'inherit':'#d32f2f'}">${hm(x.t)}${(x.nap||[]).length?`<div class="text-[10px] text-muted">＋昼寝${hm(x.nap.reduce((p,n)=>p+n.t,0))}</div>`:''}</td><td class="num py-2 text-right">${x.st?x.st+'〜'+x.en:'—'}</td><td class="num px-3 py-2 text-right">${hm(x.dp)}</td></tr>`;}).join('')}</tbody></table></div>`:''}
   <p class="text-[11px] text-muted">Garminから1時間に1回自動で取り込み${S&&S.at?`（最後 ${esc(S.at)}）`:''}。目安：スコア80以上・7時間以上。7時間を切る日が続く週は、ランの量を増やしすぎないように。</p>`;}
 
+// ── 今日のコンディション（Garmin。12/6 洋平さん「Garmin Connectを隅々まで」）：ボディバッテリー・ストレス・安静時心拍・HRV・歩数・強い運動の時間・昼寝
+function wellCard(t){const W=window.GARMIN_WELL;if(!W||!W.days)return '';const d=W.days[t]||W.days[addDays(t,-1)];if(!d)return '';
+  const s=d.stats||{},h=d.hrv||{},im=d.im||{};const g=(o,...ks)=>{for(const k of ks)if(o[k]!=null)return o[k];return null;};
+  const bbNow=g(s,'bodyBatteryMostRecentValue'),bbHi=g(s,'bodyBatteryHighestValue'),bbLo=g(s,'bodyBatteryLowestValue'),bbC=g(s,'bodyBatteryChargedValue'),bbD=g(s,'bodyBatteryDrainedValue');
+  const st=g(s,'averageStressLevel'),rhr=g(s,'restingHeartRate'),rhr7=g(s,'lastSevenDaysAvgRestingHeartRate'),steps=g(s,'totalSteps'),goal=g(s,'dailyStepGoal');
+  const vig=g(s,'vigorousIntensityMinutes'),mod=g(s,'moderateIntensityMinutes');const wk=Object.entries(im).filter(([k])=>/week/i.test(k)&&typeof im[k]==='number');
+  const wkV=g(im,'weeklyVigorous'),wkM=g(im,'weeklyModerate'),wkG=g(im,'weekGoal');const wkTot=wkV!=null&&wkM!=null?wkM+wkV*2:g(im,'weeklyTotal');
+  const nap=Object.keys(d.naps||{}).filter(k=>/napTimeSec$/.test(k)).reduce((p,k)=>p+(+d.naps[k]||0),0);
+  const col=(v,a,b,inv)=>v==null?'var(--muted)':(inv?v<=a:v>=a)?'var(--accent)':(inv?v<=b:v>=b)?'#e08a00':'#d32f2f';
+  const tile=(l,v,u,c,sub)=>`<div class="rounded-xl px-1.5 py-2 text-center" style="background:color-mix(in srgb,${c} 9%,transparent)"><div class="text-[11px] text-muted">${l}</div><div class="num text-[19px] font-bold leading-tight" style="color:${c}">${v??'—'}<span class="text-[11px]">${v!=null?u:''}</span></div>${sub?`<div class="text-[10.5px] text-muted">${sub}</div>`:''}</div>`;
+  return `<div class="card p-4 text-[13px]"><div class="mb-2 flex items-baseline justify-between"><b class="text-[15px]">⌚ 今日のコンディション</b><span class="text-[11px] text-muted">Garmin ${esc((W.at||'').slice(11))}</span></div>
+   <div class="grid grid-cols-3 gap-2">
+    ${tile('ボディバッテリー',bbNow??bbHi,'',col(bbNow??bbHi,60,30),bbHi!=null?`最高${bbHi}・最低${bbLo??'—'}`:'')}
+    ${tile('ストレス平均',st!=null&&st>=0?st:null,'',col(st,25,50,1),'25以下が休めている')}
+    ${tile('安静時心拍',rhr,'拍',rhr!=null&&rhr7!=null&&rhr>=rhr7+5?'#d32f2f':'var(--accent)',rhr7!=null?`7日平均 ${rhr7}`:'')}
+    ${tile('HRV（昨夜）',h.lastNightAvg??null,'ms','var(--accent)',h.status&&h.status!=='NONE'?esc(h.status):'基準づくり中')}
+    ${tile('歩数',steps!=null?steps.toLocaleString():null,'',col(steps,goal||8000,(goal||8000)*0.6),goal?`目標 ${goal.toLocaleString()}`:'')}
+    ${tile('強い運動',vig!=null?vig*2+(mod||0):null,'分',col((vig||0)*2+(mod||0),22,10),wkTot!=null?`今週 ${wkTot}/${wkG||150}分`:'今日（激しい×2）')}
+   </div>
+   ${nap?`<div class="mt-2 text-[12px]">😪 昼寝 <b class="num">${Math.round(nap/60)}分</b></div>`:''}
+   <div class="mt-2 text-[11px] text-muted">ボディバッテリーは体の充電残り（朝に高いほど回復できている）。安静時心拍が7日平均より5以上高い日は疲れのサインなので、ポイント練習を軽くします。</div></div>`;}
+
 async function renderToday(){
   const el=$('p-today');const t=today();
   if(!el.innerHTML)el.innerHTML='<div class="text-sm text-muted">読み込み中…</div>';
@@ -271,6 +293,7 @@ async function renderToday(){
     <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-accent2-soft text-base">🏃</div><div class="num whitespace-nowrap text-xl font-semibold leading-tight">${km1(wAct)}<span class="text-xs text-muted"> / ${wPlan}</span></div><div class="lbl">今週のラン km</div></div>
   </div>
   ${sleepCard(t)}
+  ${wellCard(t)}
   ${m>=0?`<div class="card flex items-center gap-3 p-3.5"><div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-xl">🏅</div><div class="min-w-0 flex-1"><div class="lbl">篠山マラソン 3/7（日）</div><div class="text-[12px] text-muted">目標 3時間30分切り</div></div><div class="text-right"><span class="num text-3xl font-semibold text-sky">${m}</span><span class="text-sm text-muted"> 日</span></div></div>`:''}
   ${p.phase?`<div class="rounded-xl bg-accent-soft px-4 py-2.5 text-sm"><b class="text-accent">${esc(p.phase.name)}</b>　${esc(p.phase.sub)}</div>`:''}
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今週</h2><button class="btn-sm" onclick="show('runstats')">ランを見る</button></div>
