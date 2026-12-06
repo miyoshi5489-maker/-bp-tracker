@@ -186,9 +186,11 @@ def sleep(api, prev):
             continue
         if i == 0:
             print('睡眠データの形', _keys(res), _keys(res.get('dailySleepDTO') if isinstance(res, dict) else None))
+            for nk in [k for k in res.keys() if 'nap' in k.lower()]:
+                v = res.get(nk); print('昼寝の形', nk, _keys(v[0] if isinstance(v, list) and v else v))
         dto = (res.get('dailySleepDTO') if isinstance(res, dict) else None) or {}
         t = dto.get('sleepTimeSeconds')
-        if not t:
+        if not t and not any('nap' in k.lower() and res.get(k) for k in res.keys()):
             empty += 1
             continue
         sc = ((dto.get('sleepScores') or {}).get('overall') or {})
@@ -196,6 +198,25 @@ def sleep(api, prev):
                    'dp': dto.get('deepSleepSeconds'), 'li': dto.get('lightSleepSeconds'), 'rem': dto.get('remSleepSeconds'),
                    'aw': dto.get('awakeSleepSeconds'), 'st': _hm((dto.get('sleepStartTimestampGMT') or 0) + 9 * 3600000 if dto.get('sleepStartTimestampGMT') else None), 'en': _hm((dto.get('sleepEndTimestampGMT') or 0) + 9 * 3600000 if dto.get('sleepEndTimestampGMT') else None),
                    'hrv': res.get('avgOvernightHrv'), 'rhr': res.get('restingHeartRate')}
+        naps = []   # 昼寝（12/6 洋平さんの指示）
+        for nk in [k for k in res.keys() if 'nap' in k.lower()]:
+            v = res.get(nk)
+            for z in (v if isinstance(v, list) else [v] if isinstance(v, dict) else []):
+                nt = z.get('napTimeSec') or z.get('napTimeSeconds') or z.get('sleepTimeSeconds')
+                if nt:
+                    st_ = z.get('napStartTimestampGMT') or z.get('startTimestampGMT')
+                    en_ = z.get('napEndTimestampGMT') or z.get('endTimestampGMT')
+                    def cv(x):
+                        if isinstance(x, (int, float)):
+                            return _hm(x + 9 * 3600000)
+                        try:
+                            from datetime import datetime as _dt
+                            return (_dt.fromisoformat(str(x)[:19]) + timedelta(hours=9)).strftime('%H:%M')
+                        except Exception:
+                            return ''
+                    naps.append({'t': nt, 'st': cv(st_), 'en': cv(en_)})
+        if naps:
+            days[d]['nap'] = naps
         got += 1
     keep = (today - timedelta(days=90)).isoformat()
     days = {k: v for k, v in days.items() if k >= keep}
