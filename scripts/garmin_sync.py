@@ -428,9 +428,45 @@ def wellness(api, prev):
         except Exception as e:
             print('コンディション', k, 'を読めませんでした:', type(e).__name__)
     print('コンディション（最新）', {k: len(v) for k, v in latest.items()})
-    keep = (jst - timedelta(days=60)).isoformat()
+    # 毎日の分析用に、日ごとの大事な数字だけを長く残す（hist：400日）。全部の中身（days）は14日だけ。
+    hist = dict((prev or {}).get('hist') or {})
+    def compact(x):
+        s_, h_ = x.get('stats') or {}, x.get('hrv') or {}
+        m = {'rhr': 'restingHeartRate', 'rhr7': 'lastSevenDaysAvgRestingHeartRate', 'st': 'averageStressLevel', 'stMax': 'maxStressLevel',
+             'bbHi': 'bodyBatteryHighestValue', 'bbLo': 'bodyBatteryLowestValue', 'bbC': 'bodyBatteryChargedValue', 'bbD': 'bodyBatteryDrainedValue',
+             'bbWake': 'bodyBatteryAtWakeTime', 'steps': 'totalSteps', 'stepGoal': 'dailyStepGoal', 'vig': 'vigorousIntensityMinutes', 'mod': 'moderateIntensityMinutes',
+             'kcal': 'totalKilocalories', 'akcal': 'activeKilocalories', 'floors': 'floorsAscended', 'hrMax': 'maxHeartRate', 'hrMin': 'minHeartRate',
+             'spo2': 'averageSpo2', 'resp': 'avgWakingRespirationValue', 'sleepSec': 'sleepingSeconds'}
+        c = {k: s_[v] for k, v in m.items() if isinstance(s_.get(v), (int, float)) and s_.get(v) >= 0}
+        for k, v in (('hrv', 'lastNightAvg'), ('hrvW', 'weeklyAvg'), ('hrvHi', 'lastNight5MinHigh')):
+            if isinstance(h_.get(v), (int, float)):
+                c[k] = h_[v]
+        if isinstance(h_.get('status'), str):
+            c['hrvSt'] = h_['status']
+        return c
+    for d, x in days.items():
+        c = compact(x)
+        if c:
+            hist[d] = c
+    # 過去の分をさかのぼって入れる（1回に10日・90日前まで）
+    n = 0
+    for back in range(2, 91):
+        d = (jst - timedelta(days=back)).isoformat()
+        if d in hist or n >= 10:
+            continue
+        try:
+            x = {'stats': _flat(api.get_stats(d), cap=200), 'hrv': _flat((api.get_hrv_data(d) or {}).get('hrvSummary'))}
+            c = compact(x)
+            hist[d] = c or {'none': 1}
+            n += 1
+        except Exception as e:
+            print('さかのぼりを読めませんでした:', type(e).__name__); break
+    print('コンディションの記録：さかのぼった日', n, '・ためている日', len(hist))
+    keepH = (jst - timedelta(days=400)).isoformat()
+    hist = {k: v for k, v in hist.items() if k >= keepH}
+    keep = (jst - timedelta(days=14)).isoformat()
     days = {k: v for k, v in days.items() if k >= keep}
-    return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days, 'latest': latest}
+    return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days, 'latest': latest, 'hist': hist}
 
 
 def main():

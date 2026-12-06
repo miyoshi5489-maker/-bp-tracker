@@ -164,8 +164,8 @@ const KIND_LABEL={genie:'ジーニー',goltore:'ゴルトレ',run:'ラン',gym:'
 const KIND_DOT={genie:'var(--accent)',goltore:'var(--sand)',run:'var(--sky)',gym:'var(--fg)',pilates:'var(--plum)',off:'var(--line)',event:'var(--warn)',prep:'var(--warn)'};
 
 // ── ルーター（下のメニュー5つ＋ページ内の切り替え） ──
-const PAGES=['today','month','sleep','body','golf','runstats','marathon'];
-const GROUPS={today:[['today','今日'],['month','カレンダー'],['sleep','睡眠'],['body','からだ']],golf:[['golf','ゴルフ']],run:[['runstats','3時間半']]};
+const PAGES=['today','month','sleep','body','cond','golf','runstats','marathon'];
+const GROUPS={today:[['today','今日'],['month','カレンダー'],['sleep','睡眠'],['cond','体調'],['body','からだ']],golf:[['golf','ゴルフ']],run:[['runstats','3時間半']]};
 const groupOf=p=>Object.keys(GROUPS).find(g=>GROUPS[g].some(([k])=>k===p))||'today';
 const LAST_IN={};
 let CUR='today';
@@ -178,7 +178,7 @@ function show(p,opt){
   document.querySelectorAll('.page').forEach(s=>s.classList.toggle('hidden',s.id!=='p-'+p));
   if(history.replaceState)history.replaceState(null,'','#'+p);
   window.scrollTo({top:0});
-  ({study:()=>window.renderStudy&&renderStudy(),today:renderToday,golf:()=>renderGolf(opt&&opt.routine),marathon:renderMarathon,runstats:()=>window.renderRunStats&&renderRunStats(),week:renderWeek,month:renderMonth,sleep:renderSleep,body:()=>window.renderBody&&renderBody(),history:renderHistory,stats:renderStats,log:()=>{}}[p]||(()=>{}))();
+  ({study:()=>window.renderStudy&&renderStudy(),today:renderToday,golf:()=>renderGolf(opt&&opt.routine),marathon:renderMarathon,runstats:()=>window.renderRunStats&&renderRunStats(),week:renderWeek,month:renderMonth,sleep:renderSleep,body:()=>window.renderBody&&renderBody(),cond:()=>window.renderCond&&renderCond(),history:renderHistory,stats:renderStats,log:()=>{}}[p]||(()=>{}))();
 }
 document.querySelectorAll('#bottomnav .bn').forEach(b=>b.addEventListener('click',()=>show(LAST_IN[b.dataset.g]||GROUPS[b.dataset.g][0][0])));
 

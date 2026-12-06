@@ -41,7 +41,7 @@
 - garmin_sync.py の sleep() が睡眠スコア・眠った時間・深い/レム/浅い/起きていた・就寝〜起床・HRV・安静時心拍・昼寝（nap：[{t,st,en}]、12/6）を日ごとに集め、date 2000-01-03・id 900000000000000003 の行のメモ「[SLEEP]{json}」に入れる（前回の分は残し、ない日と直近3日だけ読む・90日分）。app.js の getRecs が記録から外して window.GARMIN_SLEEP に入れ、「今日」の sleepCard（タップで「睡眠」ページ renderSleep：7日・30日の平均、30日のグラフ、毎日の一覧。今日タブの切り替えに「睡眠」）が出す（80以上 緑・60〜79 オレンジ・60未満 赤、7時間未満は赤）。ログに数字を出さない。
 
 ## コンディション（Garmin・12/6 洋平さんの指示「Garmin Connectを隅々まで」）
-- garmin_sync.py の wellness() が今日と昨日の training readiness・training status・HRV・1日のまとめ（stats：歩数・安静時心拍と7日平均・ストレス・ボディバッテリー・強い運動）・ボディバッテリー・intensity minutes・昼寝と、最新の持久力/ヒルスコア・乳酸閾値・レース予想・ランニング耐性/エコノミー・max metrics を _flat で1段にして date 2000-01-07・id 900000000000000007 の「[WELL]{json}」に入れる。app.js の wellCard が「今日」に出す。洋平さんの時計は training readiness・status が空（機種が対応していない）。Garminのフル予想は出さない（洋平さんの指示）。昼寝は get_naps（睡眠の答えには入っていない）。
+- garmin_sync.py の wellness() が今日と昨日の training readiness・training status・HRV・1日のまとめ（stats：歩数・安静時心拍と7日平均・ストレス・ボディバッテリー・強い運動）・ボディバッテリー・intensity minutes・昼寝と、最新の持久力/ヒルスコア・乳酸閾値・レース予想・ランニング耐性/エコノミー・max metrics を _flat で1段にして date 2000-01-07・id 900000000000000007 の「[WELL]{json}」に入れる。app.js の wellCard が「今日」に出す。日ごとの大事な数字は hist（400日・1回に10日ずつ90日前までさかのぼる）、全部の中身 days は14日。「今日」タブの「体調」（cond.js の renderCond）：今日の見立て（安静時心拍 7日平均+5以上／HRV -10%以下／ボディバッテリー50未満／睡眠6時間未満のうち2つで休む・1つで軽めに）、14/30/90/365日のグラフ、週ごとのまとめ、CSVで保存（12/6 洋平さん「毎日分析できるように」）。洋平さんの時計は training readiness・status が空（機種が対応していない）。Garminのフル予想は出さない（洋平さんの指示）。昼寝は get_naps（睡眠の答えには入っていない）。
 
 ## からだ（総合評価・12/5 洋平さんの指示）
 - 「今日」タブの切り替えに「からだ」（body.js の renderBody）。体力（Garminのフィットネス年齢・VO2max：garmin_sync.py の body() が date 2000-01-04・id 900000000000000004 の「[BODY]{json}」に日ごと）／体組成（InBody）／内側（人間ドック。日本人間ドック・予防医療学会 判定区分 2026年4月改定でA〜D）の3つで評価。
