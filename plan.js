@@ -170,8 +170,8 @@ const RP="4'58\"/km";
 const LSD="7'00〜7'30/km・話しながら走れる速さ";
 const RUN_WEEKS=[
   {mon:'2026-11-30',km:30,title:'12月の入り',key:[['LSD','90分（約13km）',()=>LSD],['テンポ走','8km（うち5kmを速め）',P=>P.tempo]],easy:'イージー2〜3回（5〜6km）'},
-  {mon:'2026-12-07',km:33,title:'距離を伸ばす・10kmで今の力を測る',key:[['LSD','100分（約14km）',()=>LSD],['10km本気走（12/8火・洋平さんの希望）','10km（アップ2km・ダウン1km）。目標47分（洋平さん 12/3）：1〜3km 4\'48"→4〜7km 4\'42"→8〜10km 4\'36"。3kmで心拍170を超えたら5\'00"に落として最後まで全力。ズームフライ6で',()=>'平均4\'42"/km'],],easy:'イージー2回（5km）。本気走の前日は休みか軽く'}, // 1kmインターバルを10km本気走に入れ替え（洋平さんの指示 11/26）
-  {mon:'2026-12-14',km:36,title:'レースペースに慣れる',key:[['LSD','120分（約17km）',()=>LSD],['マラソンペース走','12km（うち6kmを '+RP+'）',()=>RP]],easy:'イージー2回（6km）'},
+  {mon:'2026-12-07',km:33,title:'距離を伸ばす（10km本気走は12/8に6kmで中止→12/17にリベンジ）',key:[['LSD','100分（約14km）',()=>LSD]],easy:'イージー2回（5km）'}, // 12/8：10km本気走は坂と入りの速さで6kmで中止。洋平さんの希望で翌週12/17にリベンジ
+  {mon:'2026-12-14',km:36,title:'10kmリベンジ（12/17）とLSD',key:[['LSD','120分（約17km）',()=>LSD],['10km本気走リベンジ（12/17木の朝）','10km（アップ2kmジョグ＋流し2本・ダウン1km）。目標47分。なるべく平らな道で。1〜5kmは4\'48"で心拍170まで（上りはペースを落として心拍を守る）→6〜8km 4\'42"→9〜10kmで出し切る。30〜60分前にバナナかゼリー。ズームフライ6で',()=>'平均4\'42"/km'],],easy:'イージー2回（6km）。本気走の前日は休みか軽く'}, // 12/8の中止を受けて、マラソンペース走の代わりに10km本気走（洋平さんの希望 12/8）
   {mon:'2026-12-21',km:38,title:'★ハーフをレースペースで',key:[['ハーフ走（12/23水の夜か24木の朝）','21.1kmを '+RP+'（1時間44分50秒）',()=>RP]],easy:'週の前半はイージー3回（5〜8km）＋流し。2日前からは軽く',star:'half'},
   {mon:'2026-12-28',km:32,title:'年末年始・回復',key:[['LSD','150分（約21km）',()=>LSD]],easy:'イージー3回（4〜6km）'},
   {mon:'2027-01-04',km:44,title:'★30km走①',key:[['30km走（1/6水の夜か7木の朝）','30km。ゆっくり入り、最後の5kmだけ5\'10"/km。本番のズームフライ6で、ジェルも本番と同じに',P=>P.long],['テンポ走','8km（うち6km）',P=>P.tempo]],easy:'イージー2回（3日前から軽く）',star:'30a'},
@@ -185,7 +185,7 @@ const RUN_WEEKS=[
   {mon:'2027-03-01',km:14,title:'レース週',key:[['刺激走','6km（うち3kmを '+RP+'）',()=>RP]],easy:'あとは3〜5kmのジョグだけ。前日は散歩',star:'race'},
 ];
 // ── 3時間30分切りプラン（12/3 洋平さんの指示「3時間半切りたい。うまくいってきたら3時間半のプランに差し替え」）
-//   切り替えの条件（どちらも走った記録から自動で判定）：①12/7〜13の10km本気走が47分以内 ②12/14〜31にハーフ（21km以上）を平均4'58"/km以内
+//   切り替えの条件（どちらも走った記録から自動で判定）：①12/7〜20の10km本気走が47分以内（12/8は6kmで中止→12/17リベンジ） ②12/14〜31にハーフ（21km以上）を平均4'58"/km以内
 //   2つそろったら、次の月曜からの週（1/4〜）をこの表に差し替える。中身：週の距離を約15%増やし（ピーク62km）、レースペースで走る距離を増やす
 //   （ファッツィンガー：フルの目標が上がるほど週の距離とマラソンペースの距離を増やす。ハンソンズ：マラソンペース走を少しずつ16kmまで）。
 //   急に増やしすぎない決まり（直近4週の平均×1.3）・疲れの判定はそのまま効くので、体が追いつかない週は自動で減る。
@@ -202,7 +202,7 @@ const SUB330_WEEKS={
 const SUB330_TEN=2820,SUB330_RP=298;
 const S330C={};function sub330Status(R){R=R||window.RUN_RECS||[];const ck=R.length+'|'+(R[0]&&R[0].date)+'|'+(R.length&&R[R.length-1].date);if(S330C[ck])return S330C[ck];return S330C[ck]=sub330Calc(R);}
 function sub330Calc(R){R=R.filter(r=>r.runDist>0&&r.runTime>0);
-  const ten=R.filter(r=>r.date>='2026-12-07'&&r.date<='2026-12-13'&&r.runDist>=9.5).map(r=>({r,t:r.runTime*Math.pow(10/r.runDist,1.06)})).sort((a,b)=>a.t-b.t)[0]||null;
+  const ten=R.filter(r=>r.date>='2026-12-07'&&r.date<='2026-12-20'&&r.runDist>=9.5).map(r=>({r,t:r.runTime*Math.pow(10/r.runDist,1.06)})).sort((a,b)=>a.t-b.t)[0]||null;
   const half=R.filter(r=>r.date>='2026-12-14'&&r.date<='2026-12-31'&&r.runDist>=21).sort((a,b)=>a.runTime/a.runDist-b.runTime/b.runDist)[0]||null;
   const okTen=!!ten&&ten.t<=SUB330_TEN,okHalf=!!half&&half.runTime/half.runDist<=SUB330_RP;
   const on=okTen&&okHalf;const from=on?mondayOf(addDays([ten.r.date,half.date].sort().pop(),7)):null;
@@ -283,7 +283,7 @@ function sizeKey(k,adj,P){
 const r5=x=>Math.round(x*2)/2;
 const SCHED_CACHE={};
 // 洋平さんが決めた日（12/7「明日10キロ本気走、木曜LSD」）：その週はこの日にそのポイント練習を置く（火曜の制限・間隔より優先）
-const KEY_PIN={'2026-12-08':'gate','2026-12-10':'long'};
+const KEY_PIN={'2026-12-08':'gate','2026-12-10':'long','2026-12-17':'gate'};
 function weekSchedule(mon,R,t){
   R=(R||[]).filter(r=>r.runDist>0);t=t||today();
   const key=mon+'|'+t+'|'+R.length+'|'+(R[0]&&R[0].date)+'|'+sumKm(runsIn(R,mon,addDays(mon,6))).toFixed(2);if(SCHED_CACHE[key])return SCHED_CACHE[key];

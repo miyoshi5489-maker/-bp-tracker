@@ -78,7 +78,7 @@ window.renderRunStats=async function(){
   // 関門
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
   const gates=[
-    {d:'2026-12-10',t:'10km本気走（12/9水の夜か10木の朝）',goal:'目標47分（洋平さん 12/3）：1〜3km 4\'48"・4〜7km 4\'42"・8〜10km 4\'36"。3kmで心拍170を超えたら5\'00"に落として最後まで全力。全力で走れば予想タイムが正確になる',dist:10,span:[-3,3],fast:1,lim:2820},
+    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標47分。12/8は1〜2kmを4\'33"〜4\'42"で入って心拍171、3kmの上りで178まで上がり6kmで中止。今回は1〜5kmを4\'48"・心拍170まで、上りはペースより心拍を守る。6kmから上げて9〜10kmで出し切る',dist:10,span:[-10,3],fast:1,lim:2820},
     {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-1,0]},
     {d:'2027-01-07',t:'30km走①（1/6水の夜か7木の朝）',goal:'ゆっくり入って、最後まで歩かずに走りきる',dist:30,span:[-1,0]},
     {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:"最後の10kmを5'05\"/km",dist:30,span:[-1,0]},
@@ -167,7 +167,7 @@ window.renderRunStats=async function(){
 
   <div class="grid gap-2"><h2 class="h2">週ごとのプラン（本番まで）</h2>
     <div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">${S3.on?`✓ 3時間30分プランに切り替え済み（${+S3.from.slice(5,7)}/${+S3.from.slice(8)}の週から）`:'3時間30分プランへの切り替え'}</div>
-      <div class="mt-1">${S3.okTen?'✓':'□'} ①10km本気走（12/9〜10）を47分以内${S3.ten?`：${md(S3.ten.r.date)} ${fmtT(S3.ten.t)}（10km換算）`:''}</div>
+      <div class="mt-1">${S3.okTen?'✓':'□'} ①10km本気走（12/17リベンジ）を47分以内${S3.ten?`：${md(S3.ten.r.date)} ${fmtT(S3.ten.t)}（10km換算）`:''}</div>
       <div>${S3.okHalf?'✓':'□'} ②ハーフ（12/23〜24）を平均4'58"/km以内${S3.half?`：${md(S3.half.date)} ${km1(S3.half.runDist)}km・${paceStr(S3.half.runTime/S3.half.runDist)}/km`:''}</div>
       <div class="mt-1 text-[12px] text-muted">2つそろうと、次の週から自動で差し替え：週の距離を約15%増やし（いちばん多い週62km）、レースペースで走る距離を増やします（30km走は最後の10〜12kmをレースペース、1月末にロング26km・うち16kmをレースペース）。急に増やしすぎない決まりと疲れの判定はそのまま効くので、体が追いつかない週は自動で減ります。</div></div>
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${RW.map(w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].replace(/（.*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;}).join('')}</tbody></table></div>
