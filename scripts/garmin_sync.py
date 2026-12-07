@@ -588,7 +588,18 @@ def main():
     except Exception as e:
         print('からだでエラー:', str(e)[:160])
     if rows:
-        http('POST', SB_URL + '/rest/v1/training_logs', rows, {**auth, 'Prefer': 'resolution=merge-duplicates'})
+        try:
+            http('POST', SB_URL + '/rest/v1/training_logs', rows, {**auth, 'Prefer': 'resolution=merge-duplicates'})
+        except Exception as e:
+            # まとめて送るのが失敗したら1行ずつ送り、はねられた行だけ飛ばす（12/7 評価で指摘：1行の失敗で全部失わない）
+            print('まとめて送れなかったので1行ずつ送ります:', str(e)[:120])
+            bad = 0
+            for r in rows:
+                try:
+                    http('POST', SB_URL + '/rest/v1/training_logs', [r], {**auth, 'Prefer': 'resolution=merge-duplicates'})
+                except Exception:
+                    bad += 1
+            print('送れなかった行:', bad)
     print(f'Garmin: {len(acts)}件を確認、{len(rows)}件を記録（{start}〜）')
     print('ラン・ウォーク以外で入れなかった種類:', skipped)
 

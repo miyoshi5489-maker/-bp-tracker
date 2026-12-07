@@ -47,7 +47,7 @@ const D300_MENU=[
     ['秋野コーチのドリル','テイクバックでクラブを内側に入れない。スイングタブのチェックリストを使う。'],
     ['打ち出し右3°以内','10球中5球以上が合格。']]},
 ];
-function d300Week(){const t=new Date();const d=new Date(t);d.setDate(t.getDate()-((t.getDay()+6)%7));return d.toISOString().slice(0,10);}
+function d300Week(){const t=new Date();const d=new Date(t);d.setDate(t.getDate()-((t.getDay()+6)%7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;} // 日本時間の月曜（toISOStringは世界標準時で、月曜の朝に前の週になっていた）
 function d300Chk(k){try{return localStorage.getItem('d300:'+d300Week()+':'+k)==='1';}catch{return false;}}
 function d300Set(k,v){try{localStorage.setItem('d300:'+d300Week()+':'+k,v?'1':'0');}catch{}renderD300();}
 function renderD300(){

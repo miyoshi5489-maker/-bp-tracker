@@ -58,9 +58,9 @@ async function getRecs(force){
   FETCHING=(async()=>{
     let list;
     try{
-      const r=await fetch(SUPABASE_URL+'/rest/v1/training_logs?order=date.desc',{headers:await authHeaders()});
-      if(!r.ok)throw new Error(r.status);
-      list=(await r.json()).map(mapRow);
+      // 1000行ずつ全部読む（Supabaseは1回1000行まで。まとめ行は日付が2000年で一番後ろなので、切られると睡眠・体調が消える：12/7 評価で指摘）
+      const H=await authHeaders();let raw=[];for(let off=0;off<20000;off+=1000){const r=await fetch(SUPABASE_URL+'/rest/v1/training_logs?order=date.desc,id.desc&limit=1000&offset='+off,{headers:H});if(!r.ok)throw new Error(r.status);const part=await r.json();raw=raw.concat(part);if(part.length<1000)break;}
+      list=raw.map(mapRow);
       // 仲間（Garminチャレンジ）のまとめ行は記録に混ぜず、ランのページ用に取っておく
       const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}const wl=list.find(z=>z.note.startsWith('[WELL]'));if(wl){try{window.GARMIN_WELL=JSON.parse(wl.note.slice(6));}catch{}}const dtl=list.find(z=>z.note.startsWith('[DETAIL]'));if(dtl){try{window.RUN_DETAIL=JSON.parse(dtl.note.slice(8));}catch{}}const bo=list.find(z=>z.note.startsWith('[BODY]'));if(bo){try{window.GARMIN_BODY=JSON.parse(bo.note.slice(6));}catch{}}const ky=list.find(z=>z.note.startsWith('[KEY]'));if(ky){try{window.BODY_KEY=JSON.parse(ky.note.slice(5));}catch{}}const sl=list.find(z=>z.note.startsWith('[SLEEP]'));if(sl){try{window.GARMIN_SLEEP=JSON.parse(sl.note.slice(7));localStorage.setItem('yohei_sleep',sl.note.slice(7));}catch{}}list=list.filter(z=>!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]')&&!z.note.startsWith('[SLEEP]')&&!z.note.startsWith('[BODY]')&&!z.note.startsWith('[KEY]')&&!z.note.startsWith('[DETAIL]')&&!z.note.startsWith('[WELL]'));
       try{localStorage.setItem('yohei_bp_cache',JSON.stringify(list));}catch(e){}

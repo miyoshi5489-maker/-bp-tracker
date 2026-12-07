@@ -31,7 +31,7 @@ function csv(){const L=rows();const head=['日付','安静時心拍','安静時�
 window.condCsv=csv;
 window.renderCond=async function(){const el=$('p-cond');if(!el)return;await getRecs();const t=today();const span=window.COND_SPAN||30;
   const all=rows();const L=all.filter(x=>x.d>addDays(t,-span)&&x.d<=t);const V=verdict(all.filter(x=>x.d<=t),t);
-  const wk=[];for(let i=0;i<8;i++){const e=addDays(t,-i*7),b=addDays(e,-6);const w=all.filter(x=>x.d>=b&&x.d<=e);if(!w.length)continue;wk.push({b,e,rhr:avg(w.map(x=>x.rhr)),hrv:avg(w.map(x=>x.hrv)),bb:avg(w.map(x=>x.bbHi)),sH:avg(w.map(x=>x.sH)),st:avg(w.map(x=>x.st)),im:w.reduce((p,x)=>p+(x.im||0),0),km:w.reduce((p,x)=>p+(x.km||0),0)});}
+  const wk=[];const m0=mondayOf(t);for(let i=0;i<8;i++){const b=addDays(m0,-i*7),e=addDays(b,6);const w=all.filter(x=>x.d>=b&&x.d<=e);if(!w.length)continue;wk.push({b,e,rhr:avg(w.map(x=>x.rhr)),hrv:avg(w.map(x=>x.hrv)),bb:avg(w.map(x=>x.bbHi)),sH:avg(w.map(x=>x.sH)),st:avg(w.map(x=>x.st)),im:w.reduce((p,x)=>p+(x.im||0),0),km:w.reduce((p,x)=>p+(x.km||0),0)});}
   el.innerHTML=`<h2 class="h2">体調（Garmin・毎日の分析）</h2>
   ${V?`<div class="card p-4 text-[13px] leading-relaxed"><div class="flex items-baseline justify-between"><b class="text-[15px]">🩺 今日の見立て</b><span class="text-[11px] text-muted">${md(V.cur.d)}</span></div>
    <div class="mt-1 text-[17px] font-bold" style="color:${V.go[1]}">${V.go[0]}</div>

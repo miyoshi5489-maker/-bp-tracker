@@ -68,7 +68,7 @@ let RECOVERY=false,LINK_ERR='';
   if(q.get('access_token')){save(fromToken({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:parseInt(q.get('expires_in'))||3600,user:{}}));RECOVERY=q.get('type')==='recovery';}
   else LINK_ERR='メールのリンクの期限が切れています。もう一度「パスワードを忘れた」を押してください';
   history.replaceState(null,'',location.pathname+'#today');})();
-function signOut(){save(null);try{localStorage.removeItem('yohei_bp_cache');}catch{}location.reload();}
+function signOut(){save(null);try{['yohei_bp_cache','yohei_sleep','yohei_run_friends_live'].forEach(k=>localStorage.removeItem(k));}catch{}location.reload();}
 
 // ── ログイン画面 ──
 function gateHtml(){return `
