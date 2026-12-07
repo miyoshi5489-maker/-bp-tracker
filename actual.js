@@ -60,7 +60,7 @@ function actItem(it,i,s,d){
   const showDetail=!st||it.kind!=='gym';
   return `<div class="grid gap-2.5 py-3.5">
     <div class="flex items-start gap-2"><div class="pt-0.5">${chip(it.kind)}</div><div class="min-w-0 flex-1"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
-      ${showDetail&&it.detail?`<div class="text-[13px] text-muted">${esc(it.detail)}</div>`:''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>${menuBtn}</div>
+      ${showDetail&&it.detail?`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`:''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>${menuBtn}</div>
     <div class="flex gap-1 rounded-xl bg-line p-1" role="group" aria-label="${esc(it.label)}の結果">${b('done','✓ やった','bg-accent text-surface shadow-sm')}${b('change','↻ 変えてやった','bg-surface text-fg ring-2 ring-inset ring-fg')}${b('skip','— やってない','bg-surface text-muted')}</div>
     ${body}</div>`;
 }

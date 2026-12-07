@@ -204,7 +204,7 @@ function itemRow(it,a,withAction,d){
   return `<div class="flex items-start gap-3 py-2.5">
     <div class="pt-0.5">${chip(it.kind)}</div>
     <div class="min-w-0 flex-1"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
-      ${it.detail?`<div class="text-[13px] text-muted">${esc(it.detail)}</div>`:''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>
+      ${it.detail?`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`:''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>
     <div class="flex shrink-0 items-center gap-2">${statusMark(st)}${act}</div></div>`;
 }
 function dayCard(s,a,opts){

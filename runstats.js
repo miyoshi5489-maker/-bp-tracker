@@ -78,7 +78,7 @@ window.renderRunStats=async function(){
   // 関門
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
   const gates=[
-    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標47分。12/8は1〜2kmを4\'33"〜4\'42"で入って心拍171、3kmの上りで178まで上がり6kmで中止。今回は1〜5kmを4\'48"・心拍170まで、上りはペースより心拍を守る。6kmから上げて9〜10kmで出し切る',dist:10,span:[-10,3],fast:1,lim:2820},
+    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標47分。アップ2km（6\'30"〜6\'50"）＋流し100m×2本→1〜2km 4\'50"（心拍165まで）→3〜8km 4\'40"（心拍170まで・上りは心拍を守る）→9〜10kmで出し切る。通過：2km 9分40秒・5km 23分40秒・8km 37分40秒。12/8は1〜2kmを4\'33"〜4\'42"で入って心拍171、3kmの上りで178になり6kmで中止',dist:10,span:[-10,3],fast:1,lim:2820},
     {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-1,0]},
     {d:'2027-01-07',t:'30km走①（1/6水の夜か7木の朝）',goal:'ゆっくり入って、最後まで歩かずに走りきる',dist:30,span:[-1,0]},
     {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:"最後の10kmを5'05\"/km",dist:30,span:[-1,0]},
@@ -148,7 +148,7 @@ window.renderRunStats=async function(){
   ${(()=>{const sc=curW?window.PLAN.weekSchedule(curW.mon,runs,t):null;if(!sc)return '<div class="card p-4 text-[13px] text-muted">週プランは11/30の週から始まります。</div>';
     const pct=sc.target?Math.round(sc.doneKm/sc.target*100):0;const nx=window.PLAN.nextWeekPreview(curW.mon,runs,t);
     const row=d=>{const run=d.done;const isT=d.d===t;const st=d.status==='done'?'<span class="text-accent font-bold">✓</span>':d.status==='today'?'<span class="chip k-genie">今日</span>':'';
-      const pl=d.plan.map(p=>`<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span><div class="text-[11.5px] text-muted">${esc(p.detail)}　👟 ${esc(p.shoe)}</div></div>`).join('');
+      const pl=d.plan.map(p=>`<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span><div class="whitespace-pre-line text-[11.5px] text-muted">${esc(p.detail)}　👟 ${esc(p.shoe)}</div></div>`).join('');
       const dn=run.map(r=>`<div class="text-[12.5px]"><span class="text-accent font-bold">走った</span> <span class="num">${km1(r.runDist)}km・${paceStr(r.runTime/r.runDist)}/km${r.runHr?'・心拍'+Math.round(r.runHr):''}</span></div>`).join('');
       const rest=!pl&&!dn?`<div class="text-[12px] text-muted">${d.blocked?'ゴルフの日（走らない）':d.status==='past'?'—':'ランはお休み'}</div>`:'';
       return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-[4.6rem] shrink-0 whitespace-nowrap num text-[13px] font-bold">${md(d.d)}</div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
