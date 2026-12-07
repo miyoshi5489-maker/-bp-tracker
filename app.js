@@ -129,7 +129,7 @@ const isGolf=r=>r.cat==='golf'||(r.note||'').startsWith('[ゴルフ]');
 const byDate=recs=>{const m={};recs.forEach(r=>{(m[r.date]=m[r.date]||[]).push(r);});return m;};
 // その日にやったことのマーク：🏃ラン（km）・🏌️打ちっぱなし／トラックマン・⛳ラウンド・💪筋トレ
 // 打ちっぱなしは基本毎日行っている（12/4 洋平さん「行ってない日を言う」）：RANGE_FROM から今日まで、RANGE_SKIP 以外の日は🏌️を付ける
-const RANGE_FROM='2026-11-30',RANGE_SKIP=['2026-12-02'];
+const RANGE_FROM='2026-11-30',RANGE_SKIP=['2026-12-02','2026-12-06'];
 const rangeDefault=d=>!!d&&d>=RANGE_FROM&&d<=today()&&!RANGE_SKIP.includes(d);
 function dayMarks(list,d){list=list||[];const ex=list.flatMap(r=>r.exercises||[]);const a=dayActual(list);
   const range=ex.some(e=>e.kind==='range'||e.kind==='tm')||list.some(r=>/トラックマン|打ちっぱなし|練習場/.test(r.note||''))||(typeof TM_BUILTIN!=='undefined'&&(TM_BUILTIN.date===d||TM_BUILTIN.clubs.some(c=>c.date===d)))||(typeof D300_LOG!=='undefined'&&D300_LOG.some(x=>x.d===d));
