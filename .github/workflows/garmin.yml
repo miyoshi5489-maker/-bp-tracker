@@ -1,7 +1,7 @@
 name: Garmin 自動取り込み
 on:
   schedule:
-    - cron: '7,27,47 * * * *'   # GitHubの予約実行は数時間おくれることがある。止まった時の再スタート用
+    - cron: '10 * * * *'   # 毎時10分に1回だけ（12/7 洋平さんの指示）。仲間とゴルフは20時すぎの1回だけ（garmin_sync.py の _daily_due）
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -9,11 +9,10 @@ on:
 concurrency: garmin
 permissions:
   contents: read
-  actions: write   # 1時間後の次の取り込みを自分で予約するため
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 20
     env:
       GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
       GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
@@ -48,14 +47,3 @@ jobs:
         with:
           path: garmin.enc
           key: garmin-enc-${{ github.run_id }}
-      # 1時間に1回（12/2 洋平さんの指示）：取り込みのあと約55分待って、次の取り込みを自分で予約する。
-      # GitHubの予約実行（cron）は数時間おくれるので、これで毎時の取り込みをつなぐ。ほかに待っている回があれば予約しない（二重にしない）
-      - name: 次の取り込みを1時間後に予約
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sleep 3240
-          others=$(gh run list -R "$GITHUB_REPOSITORY" -w garmin.yml -L 20 --json status,databaseId -q "[.[] | select(.status != \"completed\" and .databaseId != ${{ github.run_id }})] | length")
-          echo "ほかの実行: $others"
-          if [ "$others" = "0" ]; then gh workflow run garmin.yml -R "$GITHUB_REPOSITORY" --ref main; fi

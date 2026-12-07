@@ -222,7 +222,7 @@ window.gsRun=async function(manual){const tk=gsTok();if(!tk){if(manual){gsMsg('�
   for(const w of [45,30,30,30,30,30]){await new Promise(r=>setTimeout(r,w*1000));await getRecs(true);const now=(window.RUN_FRIENDS_LIVE||{}).at;if(now&&now!==before){GS.busy=false;GS.msg='取り込みました';if(typeof CUR!=='undefined'&&CUR==='runstats')window.renderRunStats();setTimeout(()=>{GS.msg='';},8000);return;}}
   GS.busy=false;gsMsg('まだ終わっていません。少ししてから開き直してください');};
 // 自動の取り込みは1時間に1回（GitHub Actionsが自分で次の回を予約）。鍵がなくても待てば入る
-function gsNext(){const at=(window.RUN_FRIENDS_LIVE||{}).at;if(!at)return '1時間に1回、自動で取り込みます';const t=new Date(at.replace(' ','T')+':00+09:00');let n=new Date(t.getTime()+56*60000);while(n.getTime()<Date.now()-5*60000)n=new Date(n.getTime()+56*60000);const hm=n.toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'});return `1時間に1回、自動で取り込みます。次は${hm}ごろ`;}
+function gsNext(){const n=new Date();const m=n.getMinutes();const t=new Date(n.getTime()+((m<10?10-m:70-m)*60000));const hm=t.toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'});return `毎時10分ごろに自動で取り込みます（仲間とゴルフは毎日20時すぎ）。次は${hm}ごろ`;}
 function gsMsg(m){GS.msg=m;const e=$('gs-msg');if(e)e.textContent=m;}
 // ページを開いた時：前の取り込みから20分以上たっていたら、自動で今すぐ取り込む（鍵がある時だけ）
 function gsAuto(){if(!gsTok()||GS.busy)return;let last=0;try{last=+localStorage.getItem(GS_LAST)||0;}catch{}if(Date.now()-last>20*60*1000)gsRun(false);}

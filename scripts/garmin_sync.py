@@ -470,6 +470,21 @@ def wellness(api, prev):
     return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days, 'latest': latest, 'hist': hist}
 
 
+
+def _daily_due(auth, id_, tag):
+    """仲間とゴルフは1日1回、日本時間20時すぎの最初の回だけ読む（12/7 洋平さんの指示）。
+    前回の取り込みが「今日の20時」より前なら読む。20時前の回は読まない。"""
+    from datetime import datetime, timezone
+    if os.environ.get('FORCE_DAILY') == '1':
+        return True
+    now = datetime.now(timezone(timedelta(hours=9)))
+    at20 = now.replace(hour=20, minute=0, second=0, microsecond=0)
+    if now < at20:
+        return False
+    prev = _get_note(auth, id_, tag) or {}
+    last = str(prev.get('at') or '')
+    return last < at20.strftime('%Y-%m-%d %H:%M')
+
 def main():
     tok = http('POST', SB_URL + '/auth/v1/token?grant_type=password',
                {'email': os.environ['SB_EMAIL'], 'password': os.environ['SB_PASSWORD']})
@@ -536,7 +551,7 @@ def main():
             my_full = api.get_full_name() or ''
         except Exception:
             my_full = ''
-        fr = friends(api, my_dn, my_full)
+        fr = friends(api, my_dn, my_full) if _daily_due(auth, FRIENDS_ID, '[FRIENDS]') else None
         if fr:
             rows.append({'id': FRIENDS_ID, 'date': '2000-01-01', 'cat': 'run', 'exercises': [], 'run_dist': 0, 'run_time': 0,
                          'run_pace_min': 0, 'run_pace_sec': 0, 'run_hr': 0, 'run_cal': 0, 'walk_dist': 0, 'walk_time': 0,
@@ -544,7 +559,7 @@ def main():
     except Exception as e:
         print('仲間の記録でエラー:', str(e)[:160])
     try:
-        gf = golf(api)
+        gf = golf(api) if _daily_due(auth, GOLF_ID, '[GOLF]') else None
         if gf:
             rows.append({'id': GOLF_ID, 'date': '2000-01-02', 'cat': 'run', 'exercises': [], 'run_dist': 0, 'run_time': 0,
                          'run_pace_min': 0, 'run_pace_sec': 0, 'run_hr': 0, 'run_cal': 0, 'walk_dist': 0, 'walk_time': 0,
