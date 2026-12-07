@@ -160,7 +160,9 @@ window.renderRunStats=async function(){
       <div class="border-t border-line py-2 text-[12px] text-muted"><b class="text-fg">今週の量の決め方</b>　${esc(sc.adj.notes.join('。')||'予定どおり')}</div>
       <div class="border-t border-line py-2 text-[12px] font-bold text-sand">${esc(window.PLAN.shoeNote(curW))}</div>
       <p class="text-[11.5px] text-muted">走った記録（距離・ペース・心拍）が入るたびに、残りの日を組み直します。予定の日に走れなくても、ポイント練習（ロング・速い練習）は間を1日あけて残りの日に移します。</p></div>
-    ${nx?`<div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">来週の見通し：${esc(nx.w.title)}　<span class="num">${nx.target}km</span></div><div class="mt-1 text-[12px] text-muted">${esc(nx.adj.notes.join('。'))}。日曜の夜に確定して、月曜から毎日のメニューになります。</div></div>`:''}
+    ${nx?(()=>{const nmon=addDays(curW.mon,7);let scN=null;try{scN=window.PLAN.weekSchedule(nmon,runs,t);}catch(e){}const sun=parse(t).getDay()===0;
+      return `<div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">来週のラン：${esc(nx.w.title)}　<span class="num">${nx.target}km</span></div><div class="mt-1 text-[12px] text-muted">${esc(nx.adj.notes.join('。'))}。${sun?'今日（日曜）の時点のメニューです。今日走った分が入ると組み直します。':'日曜には毎日のメニューが開いた状態で出ます。'}</div>
+      ${scN?`<details class="mt-2" ${sun?'open':''}><summary class="cursor-pointer text-[12.5px] font-bold text-accent">来週の毎日のメニュー</summary><div class="mt-1">${scN.days.map(row).join('')}</div></details>`:''}</div>`;})():''}
     </div>`;})()}
 
   <div class="grid gap-2"><h2 class="h2">週ごとのプラン（本番まで）</h2>
