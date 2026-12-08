@@ -42,7 +42,7 @@ function score(o,s,me){const S=SC[s];const v={};
   v.cardio=o.cardio?lin(o.cardio,S.cardio[0],S.cardio[1]):0;
   v.steady=o.cv!=null&&o.wk>0?lin(o.cv,S.steady[0],S.steady[1]):0;
   v.cont=clamp(o.days/S.cont[0]*100);
-  if(me){const parts=[];if(o.rhr)parts.push(lin(o.rhr,S.rec[0],S.rec[1]));if(o.sScore)parts.push(clamp(o.sScore));if(o.sH)parts.push(lin(o.sH,5,8));v.rec=parts.length?avg(parts):null;v.eff=o.cad?lin(o.cad,S.eff[0],S.eff[1]):null;}
+  if(me){const parts=[];if(o.rhr)parts.push(lin(o.rhr,S.rec[0],S.rec[1]));if(o.sScore)parts.push(clamp(o.sScore));if(o.sH)parts.push(lin(o.sH,5,8));v.rec=parts.length?avg(parts):null;v._recN=parts.length;v.eff=o.cad?lin(o.cad,S.eff[0],S.eff[1]):null;}
   Object.keys(v).forEach(k=>{if(v[k]!=null)v[k]=Math.round(v[k]*10)/10;});v.total=Math.round(avg(AB.map(([k])=>v[k]))*10)/10;return v;}
 // 特殊能力（記録から自動で付く）
 function skills(R,t,o,me){const out=[];const add=(c,n,why)=>out.push({c,n,why});R=R.filter(r=>r.d<=t);
@@ -96,7 +96,7 @@ function card(p,t,s){const o=raw(p.R,t,p.me),v=score(o,s,p.me),b=score(raw(p.R,a
      <div class="text-right"><div class="text-[10.5px] text-muted">総合</div><b class="num" style="font-size:34px;color:${rk[2]}">${rk[1]}</b><b class="num text-[20px]"> ${fmt(v.total)}</b></div></div>
     <div class="mt-1 flex flex-wrap gap-1.5"><span class="rounded-full px-2 py-0.5 text-[11.5px] font-bold" style="color:${inj.color};background:color-mix(in srgb,${inj.color} 12%,transparent)">ケガリスク ${inj.p}％（${inj.label}）</span></div>
     ${radar(v,keys,'#9acd32')}
-    <div class="grid gap-1.5">${keys.map(([k,n])=>{if(v[k]==null)return '';const r=rank(v[k]);const d=b[k]==null?0:Math.round((v[k]-b[k])*10)/10;
+    <div class="grid gap-1.5">${keys.map(([k,n])=>{if(v[k]==null)return '';const r=rank(v[k]);const d=b[k]==null||(k==='rec'&&v._recN!==b._recN)?0:Math.round((v[k]-b[k])*10)/10;/* 先週と材料がそろわない時は▲▼を出さない */
       return `<div class="flex items-center gap-2"><b class="w-5 text-center text-[17px]" style="color:${r[2]}">${r[1]}</b><div class="flex-1"><div class="flex justify-between text-[13px]"><b>${n}</b><span class="num">${fmt(v[k])}${d?` <span style="color:${d>0?'var(--accent)':'#d32f2f'};font-size:11px">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`:''}</span></div>
        <div class="h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full" style="width:${v[k]}%;background:#9acd32"></div></div><div class="text-[10.5px] text-muted">${why[k]}</div></div></div>`;}).join('')}</div>
     <div class="mt-3"><div class="text-[12px] font-bold">特殊能力</div>${sk.length?`<div class="mt-1 flex flex-wrap gap-1.5">${sk.map(x=>{const c=CHIP[x.c];return `<span class="rounded-full px-2.5 py-1 text-[12px] font-bold" style="color:${c[1]};background:${c[2]};border:1.5px solid ${c[1]}" title="${x.why}"><span class="text-[10px]">${c[0]}</span> ${x.n}</span>`;}).join('')}</div><div class="mt-1 grid gap-0.5 text-[10.5px] text-muted">${sk.map(x=>`<div>${x.n}：${x.why}</div>`).join('')}</div>`:'<div class="text-[11px] text-muted">まだありません</div>'}</div></div>`;}
