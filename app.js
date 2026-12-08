@@ -171,7 +171,7 @@ const LAST_IN={};
 let CUR='today';
 // 横にスワイプで、上の切り替え（今日／カレンダー／睡眠／体調／からだ）を移動する（12/6 洋平さん）
 (function(){let x0=0,y0=0,t0=0,ok=false;
-  const blocked=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.tagName))return true;const cs=getComputedStyle(e);if(cs.position==='fixed')return true;if(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+4)return true;}return false;};
+  const blocked=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.tagName)||(e.dataset&&e.dataset.noswipe!=null))return true;const cs=getComputedStyle(e);if(cs.position==='fixed')return true;if(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+4)return true;}return false;};
   document.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return;}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();ok=!blocked(e.target)&&x0>24&&x0<innerWidth-24;},{passive:true});
   document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Date.now()-t0>600||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;
     const g=Object.values(GROUPS).find(a=>a.some(([k])=>k===CUR));if(!g||g.length<2)return;const i=g.findIndex(([k])=>k===CUR),j=i+(dx<0?1:-1);if(j<0||j>=g.length)return;show(g[j][0]);},{passive:true});})();
