@@ -4,6 +4,29 @@
 (function(){
 const GOAL=3.5*3600;                       // 3時間30分
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`;};
+
+// 予想タイムの推移（12/8 洋平さん「予想タイムの推移をグラフでも見たい」）：その日までの記録だけで runPred をその日ごとに計算し直す
+const PRED_SPAN_KEY='yohei_pred_span';
+function predTrend(PR,t,span){const out=[];const from=addDays(t,-span);for(let d=from;d<=t;d=addDays(d,1)){const R=PR.filter(r=>r.d<=d);const x=runPred(R,d);if(x.pro)out.push({d,v:x.pro});}return out;}
+function predChart(PR,t){let span=90;try{span=+localStorage.getItem(PRED_SPAN_KEY)||90;}catch{}
+  const L=predTrend(PR,t,span);if(L.length<2)return '';
+  const W=358,H=170,l=40,r=10,tp=14,b=22;const vs=L.map(p=>p.v);let lo=Math.min(...vs,GOAL),hi=Math.max(...vs);lo=Math.floor((lo-300)/600)*600;hi=Math.ceil((hi+300)/600)*600;
+  const X=i=>l+i/(L.length-1)*(W-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);
+  const yt=[];for(let v=lo;v<=hi;v+=hi-lo>3600?1800:600)yt.push(v);
+  const hm=v=>{v=Math.round(v/60);return `${Math.floor(v/60)}:${pad(v%60)}`;};
+  const pts=L.map((p,i)=>`${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
+  const first=L[0],last=L[L.length-1],best=L.reduce((a,c)=>c.v<a.v?c:a,L[0]);const diff=Math.round((last.v-first.v)/60);
+  const xt=[0,Math.floor((L.length-1)/2),L.length-1].map(i=>`<text x="${X(i)}" y="${H-6}" font-size="10" text-anchor="${i?i===L.length-1?'end':'middle':'start'}" fill="var(--muted)">${md(L[i].d)}</text>`).join('');
+  const btn=n=>`<button class="rounded-full px-2.5 py-0.5 text-[11.5px] ${n===span?'font-bold text-white':''}" style="background:${n===span?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${PRED_SPAN_KEY}',${n})}catch{};renderRunStats()">${n===365?'1年':n+'日'}</button>`;
+  return `<div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">予想タイムの推移</h2><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>
+   <div class="card p-4"><div class="flex items-baseline justify-between text-[12.5px]"><span class="text-muted">${md(first.d)} ${fmtT(first.v)} → 今</span><b class="num text-[16px]" style="color:${diff<=0?'var(--accent)':'#e65100'}">${fmtT(last.v)}（${diff<=0?'':'+'}${diff}分）</b></div>
+   <svg viewBox="0 0 ${W} ${H}" class="mt-1 w-full" style="height:auto">
+    ${yt.map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-4}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)">${hm(v)}</text>`).join('')}
+    <line x1="${l}" x2="${W-r}" y1="${Y(GOAL)}" y2="${Y(GOAL)}" stroke="#d32f2f" stroke-dasharray="4 3"/><text x="${W-r}" y="${Y(GOAL)-4}" font-size="10" text-anchor="end" fill="#d32f2f">目標 3:30</text>
+    <polyline fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" points="${pts}"/>
+    <circle cx="${X(L.length-1)}" cy="${Y(last.v)}" r="3.5" fill="var(--accent)"/>
+    ${xt}</svg>
+   <div class="text-[11px] text-muted">その日までの練習だけで、毎日の予想を計算し直した線です。一番良かったのは ${md(best.d)} の ${fmtT(best.v)}。</div></div></div>`;}
 const hm=s=>{s=Math.round(s/60);return `${Math.floor(s/60)}時間${pad(s%60)}分`;};
 const pace=r=>r.runTime/r.runDist;
 const ok=r=>r.runDist>=2&&pace(r)>=210&&pace(r)<=600;   // 短いウォームアップや入力ミスを外す
@@ -118,6 +141,7 @@ window.renderRunStats=async function(){
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
+  ${predChart(runs.map(r=>({d:r.date,km:r.runDist,sec:r.runTime,hr:r.runHr,vo2:vo2Of(r)})),t)}
   ${window.runDetailCard?runDetailCard():''}
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
     <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/10の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
