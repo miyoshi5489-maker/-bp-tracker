@@ -7,32 +7,33 @@ const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60
 
 // 予想タイムの推移（12/8 洋平さん「予想タイムの推移をグラフでも見たい」）：その日までの記録だけで runPred をその日ごとに計算し直す
 const PRED_SPAN_KEY='yohei_pred_span';
-function predTrend(PR,t,span){const out=[];const from=addDays(t,-span);for(let d=from;d<=t;d=addDays(d,1)){const R=PR.filter(r=>r.d<=d);const x=runPred(R,d);if(x.pro)out.push({d,v:x.pro});}return out;}
+function predTrend(PR,t,span){const out=[];const from=addDays(t,-span);let k=0;for(let d=from;d<=t;d=addDays(d,1),k++){const R=PR.filter(r=>r.d<=d);const x=runPred(R,d);if(x.pro)out.push({d,k,v:x.pro,both:!!(x.tanda&&x.cand)});}return out;} // both：①②の2つの式がそろった日（②は直近6週に5km以上のランが要る。ない日は①だけで、値が飛びやすいので点線にする）
 window.predTip=function(ev){const P=window.PRED_PTS,svg=document.getElementById('pred-svg');if(!P||!svg)return;const bb=svg.getBoundingClientRect();const x=(ev.clientX-bb.left)/bb.width*P.W;
-  const n=P.L.length;let i=Math.round((x-P.l)/(P.W-P.l-P.r)*(n-1));i=Math.max(0,Math.min(n-1,i));const p=P.L[i],cx=P.X(i),cy=P.Y(p.v);
+  const kx=(x-P.l)/(P.W-P.l-P.r)*P.N;const p=P.L.reduce((a,c)=>Math.abs(c.k-kx)<Math.abs(a.k-kx)?c:a,P.L[0]);const cx=P.X(p.k),cy=P.Y(p.v);
   const g=document.getElementById('pred-tip');g.style.display='';const [ln,c,rc,t1,t2]=g.children;ln.setAttribute('x1',cx);ln.setAttribute('x2',cx);c.setAttribute('cx',cx);c.setAttribute('cy',cy);
-  t1.textContent=md(p.d);t2.textContent='予想 '+fmtT(p.v);const w=Math.max(t1.getComputedTextLength(),t2.getComputedTextLength())+16;let bx=cx+8;if(bx+w>P.W-2)bx=cx-8-w;let by=cy-42;if(by<2)by=cy+10;
+  t1.textContent=md(p.d);t2.textContent='予想 '+fmtT(p.v)+(p.both?'':'（①だけ）');const w=Math.max(t1.getComputedTextLength(),t2.getComputedTextLength())+16;let bx=cx+8;if(bx+w>P.W-2)bx=cx-8-w;let by=cy-42;if(by<2)by=cy+10;
   rc.setAttribute('x',bx);rc.setAttribute('y',by);rc.setAttribute('width',w);t1.setAttribute('x',bx+8);t1.setAttribute('y',by+13);t2.setAttribute('x',bx+8);t2.setAttribute('y',by+28);};
 function predChart(PR,t){let span=90;try{span=+localStorage.getItem(PRED_SPAN_KEY)||90;}catch{}
   const L=predTrend(PR,t,span);if(L.length<2)return '';
   const W=358,H=170,l=40,r=10,tp=14,b=22;const vs=L.map(p=>p.v);let lo=Math.min(...vs,GOAL),hi=Math.max(...vs);lo=Math.floor((lo-300)/600)*600;hi=Math.ceil((hi+300)/600)*600;
-  const X=i=>l+i/(L.length-1)*(W-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);
+  const N=span,X=k=>l+k/N*(W-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);
   const yt=[];for(let v=lo;v<=hi;v+=hi-lo>3600?1800:600)yt.push(v);
   const hm=v=>{v=Math.round(v/60);return `${Math.floor(v/60)}:${pad(v%60)}`;};
-  window.PRED_PTS={L,X,Y,W,l,r,tp,b};
-  const pts=L.map((p,i)=>`${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
-  const first=L[0],last=L[L.length-1],best=L.reduce((a,c)=>c.v<a.v?c:a,L[0]);const diff=Math.round((last.v-first.v)/60);
-  const xt=[0,Math.floor((L.length-1)/2),L.length-1].map(i=>`<text x="${X(i)}" y="${H-6}" font-size="10" text-anchor="${i?i===L.length-1?'end':'middle':'start'}" fill="var(--muted)">${md(L[i].d)}</text>`).join('');
+  window.PRED_PTS={L,X,Y,W,l,r,tp,b,N};
+  const segs=[];L.forEach((p,i)=>{const q=L[i-1];if(!q||q.both!==p.both||p.k-q.k>1)segs.push({both:p.both,pts:q&&q.both!==p.both&&p.k-q.k===1?[q]:[]});segs[segs.length-1].pts.push(p);});
+  const lines=segs.map(g=>g.pts.length<2?`<circle cx="${X(g.pts[0].k)}" cy="${Y(g.pts[0].v)}" r="1.6" fill="${g.both?'var(--accent)':'var(--muted)'}"/>`:`<polyline fill="none" stroke="${g.both?'var(--accent)':'var(--muted)'}" stroke-width="${g.both?2.2:1.4}" ${g.both?'':'stroke-dasharray="3 3"'} stroke-linejoin="round" points="${g.pts.map(p=>`${X(p.k).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>`).join('');
+  const LB=L.filter(p=>p.both);const first=LB[0]||L[0],last=L[L.length-1],best=(LB.length?LB:L).reduce((a,c)=>c.v<a.v?c:a,(LB.length?LB:L)[0]);const diff=Math.round((last.v-first.v)/60);
+  const xt=[0,Math.round(N/2),N].map(k=>`<text x="${X(k)}" y="${H-6}" font-size="10" text-anchor="${k?k===N?'end':'middle':'start'}" fill="var(--muted)">${md(addDays(t,k-N))}</text>`).join('');
   const btn=n=>`<button class="rounded-full px-2.5 py-0.5 text-[11.5px] ${n===span?'font-bold text-white':''}" style="background:${n===span?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${PRED_SPAN_KEY}',${n})}catch{};renderRunStats()">${n===365?'1年':n+'日'}</button>`;
   return `<div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">予想タイムの推移</h2><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>
    <div class="card p-4"><div class="flex items-baseline justify-between text-[12.5px]"><span class="text-muted">${md(first.d)} ${fmtT(first.v)} → 今</span><b class="num text-[16px]" style="color:${diff<=0?'var(--accent)':'#e65100'}">${fmtT(last.v)}（${diff<=0?'':'+'}${diff}分）</b></div>
    <svg id="pred-svg" data-noswipe viewBox="0 0 ${W} ${H}" class="mt-1 w-full" style="height:auto;touch-action:pan-y;cursor:crosshair" onpointerdown="predTip(event)" onpointermove="if(event.buttons||event.pointerType==='touch')predTip(event)">
     ${yt.map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-4}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)">${hm(v)}</text>`).join('')}
     <line x1="${l}" x2="${W-r}" y1="${Y(GOAL)}" y2="${Y(GOAL)}" stroke="#d32f2f" stroke-dasharray="4 3"/><text x="${W-r}" y="${Y(GOAL)-4}" font-size="10" text-anchor="end" fill="#d32f2f">目標 3:30</text>
-    <polyline fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" points="${pts}"/>
-    <circle cx="${X(L.length-1)}" cy="${Y(last.v)}" r="3.5" fill="var(--accent)"/>
+    ${lines}
+    <circle cx="${X(last.k)}" cy="${Y(last.v)}" r="3.5" fill="var(--accent)"/>
     ${xt}<g id="pred-tip" style="display:none;pointer-events:none"><line y1="${tp}" y2="${H-b}" stroke="var(--muted)" stroke-dasharray="2 2"/><circle r="4.5" fill="var(--surface,#fff)" stroke="var(--accent)" stroke-width="2.2"/><rect rx="6" height="34" fill="var(--surface,#fff)" stroke="var(--line)"/><text font-size="10" fill="var(--muted)"></text><text font-size="12.5" font-weight="700" fill="var(--accent)"></text></g></svg>
-   <div class="text-[11px] text-muted">その日までの練習だけで、毎日の予想を計算し直した線です。一番良かったのは ${md(best.d)} の ${fmtT(best.v)}。</div></div></div>`;}
+   <div class="text-[11px] text-muted">その日までの練習だけで、毎日の予想を計算し直した線です。点線は②の式の材料（直近6週に5km以上のラン）がなく①だけで出した日で、値が飛びやすいので参考までに。線がない所は練習の記録がない時期です。一番良かったのは ${md(best.d)} の ${fmtT(best.v)}。</div></div></div>`;}
 const hm=s=>{s=Math.round(s/60);return `${Math.floor(s/60)}時間${pad(s%60)}分`;};
 const pace=r=>r.runTime/r.runDist;
 const ok=r=>r.runDist>=2&&pace(r)>=210&&pace(r)<=600;   // 短いウォームアップや入力ミスを外す
