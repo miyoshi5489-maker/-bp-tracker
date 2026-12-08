@@ -32,7 +32,7 @@ function raw(R,t,me){R=R.filter(r=>r.d<=t&&r.km>0&&r.sec>0);const y=addDays(t,-3
   const days=daysIn(R,addDays(t,-28),t);
   const o={t5,wk,long,cardio,cv,days,wks};
   if(me){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
-    o.rhr=avg(ds.map(d=>(H[d]||{}).rhr??(S[d]||{}).rhr));o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
+    o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr??(H[d]||{}).rhr;return x>=35&&x<=70?x:null;}));/* 時計を夜つけていない日の昼の心拍（90〜130台）は外す */o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
     const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const cads=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]).map(x=>x[2]<120?x[2]*2:x[2]));o.cad=cads.length?avg(cads):null;
     const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>r.s.filter(x=>x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
   return o;}
