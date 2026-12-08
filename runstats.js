@@ -20,7 +20,7 @@ function predChart(PR,t){let span=90;try{span=+localStorage.getItem(PRED_SPAN_KE
   const yt=[];for(let v=lo;v<=hi;v+=hi-lo>3600?1800:600)yt.push(v);
   const hm=v=>{v=Math.round(v/60);return `${Math.floor(v/60)}:${pad(v%60)}`;};
   window.PRED_PTS={L,X,Y,W,l,r,tp,b,N};
-  const segs=[];L.forEach((p,i)=>{const q=L[i-1];if(!q||q.both!==p.both||p.k-q.k>1)segs.push({both:p.both,pts:q&&q.both!==p.both&&p.k-q.k===1?[q]:[]});segs[segs.length-1].pts.push(p);});
+  const segs=[];L.forEach((p,i)=>{const q=L[i-1];const adj=q&&p.k-q.k===1;if(!q||q.both!==p.both||!adj){if(adj&&p.both)segs[segs.length-1].pts.push(p);segs.push({both:p.both,pts:adj&&!p.both?[q]:[]});}segs[segs.length-1].pts.push(p);}); // つなぎ目は点線側に入れる
   const lines=segs.map(g=>g.pts.length<2?`<circle cx="${X(g.pts[0].k)}" cy="${Y(g.pts[0].v)}" r="1.6" fill="${g.both?'var(--accent)':'var(--muted)'}"/>`:`<polyline fill="none" stroke="${g.both?'var(--accent)':'var(--muted)'}" stroke-width="${g.both?2.2:1.4}" ${g.both?'':'stroke-dasharray="3 3"'} stroke-linejoin="round" points="${g.pts.map(p=>`${X(p.k).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>`).join('');
   const LB=L.filter(p=>p.both);const first=LB[0]||L[0],last=L[L.length-1],best=(LB.length?LB:L).reduce((a,c)=>c.v<a.v?c:a,(LB.length?LB:L)[0]);const diff=Math.round((last.v-first.v)/60);
   const xt=[0,Math.round(N/2),N].map(k=>`<text x="${X(k)}" y="${H-6}" font-size="10" text-anchor="${k?k===N?'end':'middle':'start'}" fill="var(--muted)">${md(addDays(t,k-N))}</text>`).join('');
