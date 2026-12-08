@@ -73,6 +73,7 @@ function yearTable(FL,runs,t){const Y=t.slice(0,4);const ms=[];for(let i=1;i<=+t
     ${ms.map(m=>`<tr class="border-t border-line"><td class="px-3 py-1.5">${+m.slice(5)}月${m===t.slice(0,7)?'<span class="text-[10px] text-muted">（今月）</span>':''}</td>${cols.map(c=>`<td class="num px-2 py-1.5 text-right">${cell(c,m)}</td>`).join('')}</tr>`).join('')}
     <tr class="border-t-2 border-line font-bold"><td class="px-3 py-2">合計</td>${cols.map(c=>`<td class="num px-2 py-2 text-right">${all(c)?km1(ms.reduce((s,m)=>s+c.km(m),0))+'km':'—'}</td>`).join('')}</tr>
   </tbody></table><p class="px-3 pb-2 text-[11px] text-muted">単位km。洋平さんはアプリの記録、2人はGarminのランから（「—」は読み込めていない月）。</p></div>`;}
+window.RUNPRED=(R,t)=>runPred(R,t);
 const friendView=(p,t)=>({name:FRIEND_NAMES[p.name]||p.name,score:p.score,...runPred(p.runs||[],t)});
 
 // 週の距離：計画（うすい枠）と実際（塗り）
@@ -150,6 +151,7 @@ window.renderRunStats=async function(){
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
   ${predChart(MEPR,t)}
+  ${window.runnerCards?runnerCards(t):''}
   ${window.runDetailCard?runDetailCard():''}
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
     <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/10の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>

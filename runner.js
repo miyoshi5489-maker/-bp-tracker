@@ -1,0 +1,113 @@
+// ── ランナーカード（12/9 洋平さん「Garminのデータでゲーム要素。友人と私も出るように」・グリルミーで決めた形）
+// 3人（洋平さん・西田くん・大喜多くん）を同じ物差しで比べる。物差しは「プロ基準（S＝プロ）」と「市民ランナー基準」を切り替え。
+// 共通の5能力：スピード・持久力・心肺・安定感・継続力。洋平さんだけ回復力・効率も（睡眠・HRV・ピッチは本人のGarminだけ）。
+// ゲーム要素：特殊能力（金・青・赤）、先週からの▲▼、週の対決（伸び＋走った日数、急増・休みなしは減点）、レベルと称号、ケガリスク。
+(function(){
+const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const P=n=>String(n).padStart(2,'0');return h?`${h}:${P(m)}:${P(x)}`:`${m}:${P(x)}`;};
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+const lin=(v,lo,hi)=>clamp((v-lo)/(hi-lo)*100);
+const avg=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((p,c)=>p+c,0)/a.length:null;};
+const SCALE_KEY='yohei_runner_scale';
+// 物差し（S＝100点の所と0点の所）。プロ基準はプロランナーが上端、市民基準はサブスリー〜サブフォーの市民ランナーが上端。
+const SC={
+ pro:{label:'プロ基準',speed:[40*60,13*60+30],end:[160,35],cardio:[0.7,1.9],cont:[26],steady:[60,8],rec:[75,40],eff:[150,182]},
+ cit:{label:'市民ランナー基準',speed:[40*60,18*60],end:[60,30],cardio:[0.7,1.45],cont:[20],steady:[60,15],rec:[75,48],eff:[150,176]}};
+const RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#8bc34a'],[40,'E','#9c6ade'],[30,'F','#90a4ae'],[0,'G','#90a4ae']];
+const rank=v=>RANKS.find(r=>v>=r[0]);
+const AB=[['speed','スピード'],['end','持久力'],['cardio','心肺'],['steady','安定感'],['cont','継続力']];
+const AB_ME=[['rec','回復力'],['eff','効率']];
+function kmIn(R,a,b){return R.filter(r=>r.d>a&&r.d<=b).reduce((s,r)=>s+r.km,0);}
+function daysIn(R,a,b){return new Set(R.filter(r=>r.d>a&&r.d<=b&&r.km>=1).map(r=>r.d)).size;}
+// その日（t）までの記録だけで能力の元の数字を出す
+function raw(R,t,me){R=R.filter(r=>r.d<=t&&r.km>0&&r.sec>0);const y=addDays(t,-365);
+  // スピード：直近1年で3km以上のランを5kmに直した一番速いタイム（リーゲル1.06）
+  const c5=R.filter(r=>r.d>y&&r.km>=3&&r.sec/r.km>=170).map(r=>r.sec*Math.pow(5/r.km,1.06));const t5=c5.length?Math.min(...c5):null;
+  // 持久力：直近4週の週平均km＋直近6週の一番長いラン
+  const wk=kmIn(R,addDays(t,-28),t)/4;const long=Math.max(0,...R.filter(r=>r.d>addDays(t,-42)).map(r=>r.km));
+  // 心肺：直近6週の3km以上のランの「心拍1拍あたりに進む距離（m）」の中央値
+  const mb=R.filter(r=>r.d>addDays(t,-42)&&r.km>=3&&r.hr>60).map(r=>(r.km*1000/(r.sec/60))/r.hr).sort((a,b)=>a-b);const cardio=mb.length?mb[Math.floor(mb.length/2)]:null;
+  // 安定感：直近8週の週ごとの距離のばらつき（変動係数％、小さいほど良い）
+  const wks=[...Array(8)].map((_,i)=>kmIn(R,addDays(t,-7*(i+1)),addDays(t,-7*i)));const m=avg(wks);const sd=m?Math.sqrt(avg(wks.map(x=>(x-m)**2))):null;const cv=m>0?sd/m*100:null;
+  // 継続力：直近28日で走った日数
+  const days=daysIn(R,addDays(t,-28),t);
+  const o={t5,wk,long,cardio,cv,days,wks};
+  if(me){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
+    o.rhr=avg(ds.map(d=>(H[d]||{}).rhr??(S[d]||{}).rhr));o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
+    const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const cads=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]).map(x=>x[2]<120?x[2]*2:x[2]));o.cad=cads.length?avg(cads):null;
+    const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>r.s.filter(x=>x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
+  return o;}
+function score(o,s,me){const S=SC[s];const v={};
+  v.speed=o.t5?lin(5000/o.t5,5000/S.speed[0],5000/S.speed[1]):0;
+  v.end=clamp(0.6*Math.min(1,o.wk/S.end[0])*100+0.4*Math.min(1,o.long/S.end[1])*100);
+  v.cardio=o.cardio?lin(o.cardio,S.cardio[0],S.cardio[1]):0;
+  v.steady=o.cv!=null&&o.wk>0?lin(o.cv,S.steady[0],S.steady[1]):0;
+  v.cont=clamp(o.days/S.cont[0]*100);
+  if(me){const parts=[];if(o.rhr)parts.push(lin(o.rhr,S.rec[0],S.rec[1]));if(o.sScore)parts.push(clamp(o.sScore));if(o.sH)parts.push(lin(o.sH,5,8));v.rec=parts.length?avg(parts):null;v.eff=o.cad?lin(o.cad,S.eff[0],S.eff[1]):null;}
+  Object.keys(v).forEach(k=>{if(v[k]!=null)v[k]=Math.round(v[k]*10)/10;});v.total=Math.round(avg(AB.map(([k])=>v[k]))*10)/10;return v;}
+// 特殊能力（記録から自動で付く）
+function skills(R,t,o,me){const out=[];const add=(c,n,why)=>out.push({c,n,why});R=R.filter(r=>r.d<=t);
+  const wkDays=[0,1,2,3].map(i=>daysIn(R,addDays(t,-7*(i+1)),addDays(t,-7*i)));
+  if(wkDays.every(d=>d>=5))add('gold','鉄人','4週続けて週5日以上走った');
+  if(o.long>=30)add('gold','距離の鬼','6週以内に30km以上を走った');
+  if(o.cardio>=1.4)add('gold','鉄の心臓','心拍1拍あたり1.4m以上進む（心肺が強い）');
+  if(o.t5&&o.t5<20*60)add('gold','韋駄天','5km換算20分切り');
+  else if(o.t5&&o.t5<22*60)add('blue','スピードスター','5km換算22分切り');
+  if(o.long>=20&&o.long<30)add('blue','ロング巧者','6週以内に20km以上を走った');
+  if(o.cv!=null&&o.cv<15&&o.wk>=15)add('blue','安定走','8週の週の距離のブレが15％未満');
+  const w=o.wks;if(w[0]>w[1]&&w[1]>w[2]&&w[2]>w[3]&&w[0]<=avg(w.slice(1,5))*1.3)add('blue','積み上げ型','4週続けて週の距離が少しずつ増えた');
+  if(me&&o.cad>=175)add('blue','回転型','ピッチ平均175以上');
+  if(me){const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t).sort((a,b)=>a.d<b.d?1:-1)[0];if(D&&D.s.length>=40){const h=Math.floor(D.s.length/2);const a=D.s.slice(0,h).reduce((s,x)=>s+x[0],0),b=D.s.slice(h,h*2).reduce((s,x)=>s+x[0],0);if(b<a)add('blue','後半型','最新のランで後半の方が速い');}}
+  const acwr=riskBase(R,t).acwr;if(acwr>1.3)add('red','急増注意','直近7日の距離が4週平均の1.3倍を超えた');
+  if(noRest(R,t)>=7)add('red','休みなし',`${noRest(R,t)}日続けて走っている`);
+  if(me&&o.sH&&o.sH<6.5)add('red','睡眠不足',`7日平均の睡眠 ${o.sH.toFixed(1)}時間`);
+  if(me&&o.longCad&&o.longCad<170)add('red','ひざ注意','長めのランでピッチが170未満（左ひざに負担がかかりやすい）');
+  if(daysIn(R,addDays(t,-14),t)<=2)add('red','サボり気味','14日で走ったのが2日以下');
+  return out;}
+function noRest(R,t){let n=0;const s=new Set(R.filter(r=>r.km>=1).map(r=>r.d));for(let i=0;i<30;i++){if(s.has(addDays(t,-i)))n++;else break;}return n;}
+function riskBase(R,t){const a=kmIn(R,addDays(t,-7),t),c=kmIn(R,addDays(t,-28),t)/4;return {acwr:c>0?a/c:0};}
+// ケガリスク（％）：急な増え方（ガベットの急性/慢性比）＋休みなし＋睡眠（洋平さん）
+function injury(R,t,o,me){const {acwr}=riskBase(R,t);let p=acwr<0.8?10:acwr<=1.3?15:acwr<=1.5?35:60;const nr=noRest(R,t);if(nr>=6)p+=15;if(me&&o.sH&&o.sH<6.5)p+=10;if(me&&o.longCad&&o.longCad<170)p+=5;p=Math.min(90,p);
+  return {p,label:p>=60?'危険':p>=35?'高め':p>=20?'ふつう':'低い',color:p>=60?'#d32f2f':p>=35?'#e08a00':'var(--accent)'};}
+// レベルと称号：直近365日の距離50kmで1レベル。称号は予想タイム（みよトレの予想の式）から
+function level(R,t){const km=kmIn(R,addDays(t,-365),t);const lv=Math.floor(km/50)+1;const p=window.RUNPRED?window.RUNPRED(R.filter(r=>r.d<=t),t).pro:null;
+  const title=!p?'見習いランナー':p<3*3600?'サブスリーランナー':p<3.5*3600?'サブ3.5ランナー':p<4*3600?'サブフォー候補':p<4.5*3600?'フルマラソン完走者':'挑戦者';
+  return {lv,next:50-(km%50),title,km};}
+// 週の対決：月〜日。能力の伸び（共通5つの▲の合計、▼は数えない）＋走った日数×3。急増は−10、休みなし7日以上は−5
+function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
+  return P.map(p=>{const now=score(raw(p.R,t,p.me),s,p.me),before=score(raw(p.R,prev,p.me),s,p.me);const up=AB.reduce((x,[k])=>x+Math.max(0,now[k]-before[k]),0);
+    const days=daysIn(p.R,addDays(mon,-1),t);const {acwr}=riskBase(p.R,t);const pen=(acwr>1.3?10:0)+(noRest(p.R,t)>=7?5:0);
+    return {name:p.name,up:Math.round(up*10)/10,days,pen,pt:Math.round((up+days*3-pen)*10)/10};}).sort((a,b)=>b.pt-a.pt);}
+function people(){const me={name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0}))};
+  const FL=window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
+  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>({name:NM[p.name]||p.name,R:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0}))})):[];
+  return [me,...fr];}
+function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};
+  const grid=[.33,.66,1].map(s=>`<polygon points="${keys.map((_,i)=>pt(i,s).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`).join('');
+  const shape=keys.map(([k],i)=>pt(i,Math.max(.03,(v[k]||0)/100)).join(',')).join(' ');
+  const lab=keys.map(([k,n],i)=>{const [x,y]=pt(i,1.25);return `<text x="${x}" y="${y+4}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${n}</text>`;}).join('');
+  return `<svg viewBox="0 0 220 200" class="mx-auto w-full" style="max-width:240px">${grid}<polygon points="${shape}" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="2"/>${lab}</svg>`;}
+const CHIP={gold:['金特','#b8860b','#fff4cc'],blue:['青特','#1e6fd9','#e3efff'],red:['赤特','#d32f2f','#fde8e8']};
+function card(p,t,s){const o=raw(p.R,t,p.me),v=score(o,s,p.me),b=score(raw(p.R,addDays(t,-7),p.me),s,p.me);const keys=p.me?[...AB,...AB_ME]:AB;const rk=rank(v.total);
+  const sk=skills(p.R,t,o,p.me),inj=injury(p.R,t,o,p.me),lv=level(p.R,t);const fmt=x=>x==null?'—':x.toFixed(1);
+  const why={speed:o.t5?`5km換算 ${fmtT(o.t5)}（直近1年で一番速いラン）`:'3km以上のランがない',end:`週平均 ${o.wk.toFixed(1)}km・最長 ${o.long.toFixed(1)}km`,cardio:o.cardio?`1拍あたり ${o.cardio.toFixed(2)}m`:'心拍のあるランがない',
+    steady:o.cv!=null?`週の距離のブレ ${o.cv.toFixed(0)}％`:'—',cont:`28日で ${o.days}日`,rec:`安静時心拍 ${o.rhr?Math.round(o.rhr):'—'}・睡眠スコア ${o.sScore?Math.round(o.sScore):'—'}・睡眠 ${o.sH?o.sH.toFixed(1)+'時間':'—'}（7日平均）`,eff:o.cad?`ピッチ平均 ${Math.round(o.cad)}`:'—'};
+  return `<div class="card p-4"><div class="flex items-start justify-between gap-2"><div><div class="text-[10.5px] tracking-widest text-muted">RUNNER CARD</div><b class="text-[18px]">${esc(p.name)}</b>
+     <div class="mt-0.5 text-[12px]"><b>Lv.${lv.lv}</b> ${lv.title} <span class="text-muted">（次まで${lv.next.toFixed(0)}km）</span></div></div>
+     <div class="text-right"><div class="text-[10.5px] text-muted">総合</div><b class="num" style="font-size:34px;color:${rk[2]}">${rk[1]}</b><b class="num text-[20px]"> ${fmt(v.total)}</b></div></div>
+    <div class="mt-1 flex flex-wrap gap-1.5"><span class="rounded-full px-2 py-0.5 text-[11.5px] font-bold" style="color:${inj.color};background:color-mix(in srgb,${inj.color} 12%,transparent)">ケガリスク ${inj.p}％（${inj.label}）</span></div>
+    ${radar(v,keys,'#9acd32')}
+    <div class="grid gap-1.5">${keys.map(([k,n])=>{if(v[k]==null)return '';const r=rank(v[k]);const d=Math.round((v[k]-b[k])*10)/10;
+      return `<div class="flex items-center gap-2"><b class="w-5 text-center text-[17px]" style="color:${r[2]}">${r[1]}</b><div class="flex-1"><div class="flex justify-between text-[13px]"><b>${n}</b><span class="num">${fmt(v[k])}${d?` <span style="color:${d>0?'var(--accent)':'#d32f2f'};font-size:11px">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`:''}</span></div>
+       <div class="h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full" style="width:${v[k]}%;background:#9acd32"></div></div><div class="text-[10.5px] text-muted">${why[k]}</div></div></div>`;}).join('')}</div>
+    <div class="mt-3"><div class="text-[12px] font-bold">特殊能力</div>${sk.length?`<div class="mt-1 flex flex-wrap gap-1.5">${sk.map(x=>{const c=CHIP[x.c];return `<span class="rounded-full px-2.5 py-1 text-[12px] font-bold" style="color:${c[1]};background:${c[2]};border:1.5px solid ${c[1]}" title="${x.why}"><span class="text-[10px]">${c[0]}</span> ${x.n}</span>`;}).join('')}</div><div class="mt-1 grid gap-0.5 text-[10.5px] text-muted">${sk.map(x=>`<div>${x.n}：${x.why}</div>`).join('')}</div>`:'<div class="text-[11px] text-muted">まだありません</div>'}</div></div>`;}
+window.runnerCards=function(t){const P=people();if(!P[0].R.length)return '';let s='pro';try{s=localStorage.getItem(SCALE_KEY)||'pro';}catch{}
+  const B=battle(P,t,s);const mvp=battle(P,addDays(mondayOf(t),-1),s)[0];
+  const btn=k=>`<button class="rounded-full px-3 py-1 text-[12px] ${k===s?'font-bold text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};renderRunStats()">${SC[k].label}</button>`;
+  return `<div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">ランナーカード</h2><div class="flex gap-1">${btn('pro')}${btn('cit')}</div></div>
+   <div class="card p-4"><div class="flex items-baseline justify-between"><b class="text-[14px]">⚔️ 今週の対決（${md(mondayOf(t))}〜）</b>${mvp?`<span class="text-[11px] text-muted">先週のMVP：${esc(mvp.name)}</span>`:''}</div>
+    <table class="mt-1 w-full text-[12.5px]"><tr class="text-[10.5px] text-muted"><td></td><td class="text-right">能力の伸び</td><td class="text-right">走った日</td><td class="text-right">減点</td><td class="text-right">ポイント</td></tr>
+    ${B.map((x,i)=>`<tr class="border-t border-line ${i===0?'font-bold':''}"><td class="py-1.5">${['🥇','🥈','🥉'][i]||''} ${esc(x.name)}</td><td class="num text-right">▲${x.up.toFixed(1)}</td><td class="num text-right">${x.days}日</td><td class="num text-right" style="color:${x.pen?'#d32f2f':'inherit'}">${x.pen?'−'+x.pen:'0'}</td><td class="num text-right">${x.pt.toFixed(1)}</td></tr>`).join('')}</table>
+    <div class="mt-1 text-[10.5px] text-muted">ポイント＝能力の伸び（共通5つの先週からの▲の合計）＋走った日数×3。走る量が急に増えた（7日の距離が4週平均の1.3倍超）と−10、休みなし7日以上で−5。休むのも実力のうち。</div></div>
+   ${P.map(p=>card(p,t,s)).join('')}
+   <div class="text-[10.5px] text-muted">物差し：${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離（中央値）、安定感＝8週の週の距離のブレ、継続力＝28日で走った日数。洋平さんだけ、回復力（安静時心拍・睡眠）と効率（ピッチ）も。仲間の2人は年齢がわからないので年齢の補正はしていません。</div></div>`;};
+})();
