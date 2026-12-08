@@ -8,31 +8,32 @@ const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60
 // 予想タイムの推移（12/8 洋平さん「予想タイムの推移をグラフでも見たい」）：その日までの記録だけで runPred をその日ごとに計算し直す
 const PRED_SPAN_KEY='yohei_pred_span';
 function predTrend(PR,t,span){const out=[];const from=addDays(t,-span);let k=0;for(let d=from;d<=t;d=addDays(d,1),k++){const R=PR.filter(r=>r.d<=d);const x=runPred(R,d);if(x.pro)out.push({d,k,v:x.pro,both:!!(x.tanda&&x.cand)});}return out;} // both：①②の2つの式がそろった日（②は直近6週に5km以上のランが要る。ない日は①だけで、値が飛びやすいので点線にする）
-window.predTip=function(ev){const P=window.PRED_PTS,svg=document.getElementById('pred-svg');if(!P||!svg)return;const bb=svg.getBoundingClientRect();const x=(ev.clientX-bb.left)/bb.width*P.W;
+window.PRED_PTS={};window.PRED_OPEN=window.PRED_OPEN||{};window.predFriend=function(n){window.PRED_OPEN[n]=!window.PRED_OPEN[n];const y=scrollY;window.renderRunStats().then(()=>scrollTo(0,y));};window.predTip=function(ev,id){id=id||'me';const P=window.PRED_PTS[id],svg=document.getElementById('pred-svg-'+id);if(!P||!svg)return;const bb=svg.getBoundingClientRect();const x=(ev.clientX-bb.left)/bb.width*P.W;
   const kx=(x-P.l)/(P.W-P.l-P.r)*P.N;const p=P.L.reduce((a,c)=>Math.abs(c.k-kx)<Math.abs(a.k-kx)?c:a,P.L[0]);const cx=P.X(p.k),cy=P.Y(p.v);
-  const g=document.getElementById('pred-tip');g.style.display='';const [ln,c,rc,t1,t2]=g.children;ln.setAttribute('x1',cx);ln.setAttribute('x2',cx);c.setAttribute('cx',cx);c.setAttribute('cy',cy);
+  const g=document.getElementById('pred-tip-'+id);g.style.display='';const [ln,c,rc,t1,t2]=g.children;ln.setAttribute('x1',cx);ln.setAttribute('x2',cx);c.setAttribute('cx',cx);c.setAttribute('cy',cy);
   t1.textContent=md(p.d);t2.textContent='予想 '+fmtT(p.v)+(p.both?'':'（①だけ）');const w=Math.max(t1.getComputedTextLength(),t2.getComputedTextLength())+16;let bx=cx+8;if(bx+w>P.W-2)bx=cx-8-w;let by=cy-42;if(by<2)by=cy+10;
   rc.setAttribute('x',bx);rc.setAttribute('y',by);rc.setAttribute('width',w);t1.setAttribute('x',bx+8);t1.setAttribute('y',by+13);t2.setAttribute('x',bx+8);t2.setAttribute('y',by+28);};
-function predChart(PR,t){let span=90;try{span=+localStorage.getItem(PRED_SPAN_KEY)||90;}catch{}
+function predChart(PR,t,o){o=o||{};const id=o.id||'me',col=o.color||'var(--accent)';let span=90;try{span=+localStorage.getItem(PRED_SPAN_KEY)||90;}catch{}
   const L=predTrend(PR,t,span);if(L.length<2)return '';
   const W=358,H=170,l=40,r=10,tp=14,b=22;const vs=L.map(p=>p.v);let lo=Math.min(...vs,GOAL),hi=Math.max(...vs);lo=Math.floor((lo-300)/600)*600;hi=Math.ceil((hi+300)/600)*600;
   const N=span,X=k=>l+k/N*(W-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);
   const yt=[];for(let v=lo;v<=hi;v+=hi-lo>3600?1800:600)yt.push(v);
   const hm=v=>{v=Math.round(v/60);return `${Math.floor(v/60)}:${pad(v%60)}`;};
-  window.PRED_PTS={L,X,Y,W,l,r,tp,b,N};
+  window.PRED_PTS[id]={L,X,Y,W,l,r,tp,b,N};
   const segs=[];L.forEach((p,i)=>{const q=L[i-1];const adj=q&&p.k-q.k===1;if(!q||q.both!==p.both||!adj){if(adj&&p.both)segs[segs.length-1].pts.push(p);segs.push({both:p.both,pts:adj&&!p.both?[q]:[]});}segs[segs.length-1].pts.push(p);}); // つなぎ目は点線側に入れる
-  const lines=segs.map(g=>g.pts.length<2?`<circle cx="${X(g.pts[0].k)}" cy="${Y(g.pts[0].v)}" r="1.6" fill="${g.both?'var(--accent)':'var(--muted)'}"/>`:`<polyline fill="none" stroke="${g.both?'var(--accent)':'var(--muted)'}" stroke-width="${g.both?2.2:1.4}" ${g.both?'':'stroke-dasharray="3 3"'} stroke-linejoin="round" points="${g.pts.map(p=>`${X(p.k).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>`).join('');
+  const lines=segs.map(g=>g.pts.length<2?`<circle cx="${X(g.pts[0].k)}" cy="${Y(g.pts[0].v)}" r="1.6" fill="${g.both?col:'var(--muted)'}"/>`:`<polyline fill="none" stroke="${g.both?col:'var(--muted)'}" stroke-width="${g.both?2.2:1.4}" ${g.both?'':'stroke-dasharray="3 3"'} stroke-linejoin="round" points="${g.pts.map(p=>`${X(p.k).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>`).join('');
   const LB=L.filter(p=>p.both);const first=LB[0]||L[0],last=L[L.length-1],best=(LB.length?LB:L).reduce((a,c)=>c.v<a.v?c:a,(LB.length?LB:L)[0]);const diff=Math.round((last.v-first.v)/60);
   const xt=[0,Math.round(N/2),N].map(k=>`<text x="${X(k)}" y="${H-6}" font-size="10" text-anchor="${k?k===N?'end':'middle':'start'}" fill="var(--muted)">${md(addDays(t,k-N))}</text>`).join('');
   const btn=n=>`<button class="rounded-full px-2.5 py-0.5 text-[11.5px] ${n===span?'font-bold text-white':''}" style="background:${n===span?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${PRED_SPAN_KEY}',${n})}catch{};renderRunStats()">${n===365?'1年':n+'日'}</button>`;
-  return `<div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">予想タイムの推移</h2><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>
-   <div class="card p-4"><div class="flex items-baseline justify-between text-[12.5px]"><span class="text-muted">${md(first.d)} ${fmtT(first.v)} → 今</span><b class="num text-[16px]" style="color:${diff<=0?'var(--accent)':'#e65100'}">${fmtT(last.v)}（${diff<=0?'':'+'}${diff}分）</b></div>
-   <svg id="pred-svg" data-noswipe viewBox="0 0 ${W} ${H}" class="mt-1 w-full" style="height:auto;touch-action:pan-y;cursor:crosshair" onpointerdown="predTip(event)" onpointermove="if(event.buttons||event.pointerType==='touch')predTip(event)">
+  const head=`<div class="flex items-center justify-between"><h2 class="h2">予想タイムの推移</h2><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>`;
+  return `<div class="grid gap-2">${o.compact?'':head}
+   <div class="${o.compact?'mt-2 rounded-2xl border border-line p-3':'card p-4'}">${o.compact?`<div class="mb-1 flex items-center justify-between"><b class="text-[12.5px]">予想タイムの推移</b><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>`:''}<div class="flex items-baseline justify-between text-[12.5px]"><span class="text-muted">${md(first.d)} ${fmtT(first.v)} → 今</span><b class="num text-[16px]" style="color:${diff<=0?'var(--accent)':'#e65100'}">${fmtT(last.v)}（${diff<=0?'':'+'}${diff}分）</b></div>
+   <svg id="pred-svg-${id}" data-noswipe viewBox="0 0 ${W} ${H}" class="mt-1 w-full" style="height:auto;touch-action:pan-y;cursor:crosshair" onpointerdown="predTip(event,'${id}')" onpointermove="if(event.buttons||event.pointerType==='touch')predTip(event,'${id}')">
     ${yt.map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-4}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)">${hm(v)}</text>`).join('')}
     <line x1="${l}" x2="${W-r}" y1="${Y(GOAL)}" y2="${Y(GOAL)}" stroke="#d32f2f" stroke-dasharray="4 3"/><text x="${W-r}" y="${Y(GOAL)-4}" font-size="10" text-anchor="end" fill="#d32f2f">目標 3:30</text>
     ${lines}
-    <circle cx="${X(last.k)}" cy="${Y(last.v)}" r="3.5" fill="var(--accent)"/>
-    ${xt}<g id="pred-tip" style="display:none;pointer-events:none"><line y1="${tp}" y2="${H-b}" stroke="var(--muted)" stroke-dasharray="2 2"/><circle r="4.5" fill="var(--surface,#fff)" stroke="var(--accent)" stroke-width="2.2"/><rect rx="6" height="34" fill="var(--surface,#fff)" stroke="var(--line)"/><text font-size="10" fill="var(--muted)"></text><text font-size="12.5" font-weight="700" fill="var(--accent)"></text></g></svg>
+    <circle cx="${X(last.k)}" cy="${Y(last.v)}" r="3.5" fill="${col}"/>
+    ${xt}<g id="pred-tip-${id}" style="display:none;pointer-events:none"><line y1="${tp}" y2="${H-b}" stroke="var(--muted)" stroke-dasharray="2 2"/><circle r="4.5" fill="var(--surface,#fff)" stroke="var(--accent)" stroke-width="2.2"/><rect rx="6" height="34" fill="var(--surface,#fff)" stroke="var(--line)"/><text font-size="10" fill="var(--muted)"></text><text font-size="12.5" font-weight="700" fill="var(--accent)"></text></g></svg>
    <div class="text-[11px] text-muted">その日までの練習だけで、毎日の予想を計算し直した線です。点線は②の式の材料（直近6週に5km以上のラン）がなく①だけで出した日で、値が飛びやすいので参考までに。線がない所は練習の記録がない時期です。一番良かったのは ${md(best.d)} の ${fmtT(best.v)}。</div></div></div>`;}
 const hm=s=>{s=Math.round(s/60);return `${Math.floor(s/60)}時間${pad(s%60)}分`;};
 const pace=r=>r.runTime/r.runDist;
@@ -99,7 +100,7 @@ window.renderRunStats=async function(){
   // VO2max とGarminの予想（一番新しい値）。練習で記録が入るたびに自動で変わる
   const vRuns=runs.filter(r=>vo2Of(r));const vLast=vRuns[vRuns.length-1];const vPred=vLast?vdotMarathon(vo2Of(vLast)):null;
   const gRuns=runs.filter(r=>gpOf(r));const gLast=gRuns[gRuns.length-1];const gPred=gLast?gpOf(gLast):null;
-  const ME=runPred(runs.map(r=>({d:r.date,km:r.runDist,sec:r.runTime,hr:r.runHr,vo2:vo2Of(r)})),t);
+  const MEPR=runs.map(r=>({d:r.date,km:r.runDist,sec:r.runTime,hr:r.runHr,vo2:vo2Of(r)}));const ME=runPred(MEPR,t);
   const main=ME.pro;
   const gap=main?main-GOAL:null;
   const hist=runs.filter(r=>r.runDist>=1&&r.runTime>0).slice(-8).reverse(); // 1km以上のランは全部出す（12/4 洋平さん：1.5kmのジョグが出ない）
@@ -148,7 +149,7 @@ window.renderRunStats=async function(){
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
-  ${predChart(runs.map(r=>({d:r.date,km:r.runDist,sec:r.runTime,hr:r.runHr,vo2:vo2Of(r)})),t)}
+  ${predChart(MEPR,t)}
   ${window.runDetailCard?runDetailCard():''}
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
     <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/10の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
@@ -163,8 +164,8 @@ window.renderRunStats=async function(){
     ${yearTable(FL,runs,t)}
     ${[{me:1},...FL.people.filter(p=>!p.me)].map(p=>{const f=p.me?{...ME,name:'洋平さん'}:friendView(p,t);return `<div class="card p-4 text-[13px] leading-relaxed"><div class="mb-2 flex items-center justify-between gap-2"><b class="text-[16px]">${esc(f.name)}</b><span class="chip" style="background:var(--sky-soft);color:var(--sky)">${f.last?'最後のラン '+md(f.last.d):'最近のランなし'}</span></div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><div style="background:var(--sky-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--sky)">直近7日</div><div class="num text-[15px] font-bold" style="color:var(--sky)">${f.w7n}回・${km1(f.w7km)}km</div></div><div style="background:var(--accent-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--accent)">今月</div><div class="num text-[15px] font-bold" style="color:var(--accent)">${km1(f.month)}km</div></div><div style="background:var(--sand-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--sand)">6週の最長</div><div class="num text-[15px] font-bold" style="color:var(--sand)">${km1(f.longest)}km</div></div></div>
-      <div class="mt-2" style="border-radius:14px;padding:10px 12px;background:var(--plum-soft)"><div class="flex items-baseline justify-between gap-2"><span class="text-[12px] font-bold" style="color:var(--plum)">フルの予想</span><b class="num text-[22px]" style="color:var(--plum)">${f.pro?fmtT(f.pro):'情報なし'}</b></div><div class="text-[11.5px] text-muted">${esc(proWhy(f))||'直近の練習が少なく計算できません'}</div></div>
-      ${f.recent.length?`<div class="mt-1 text-[12px] text-muted">${f.recent.map(r=>`${md(r.d)} ${km1(r.km)}km ${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')}</div>`:''}</div>`;}).join('')}
+      <div class="mt-2" style="border-radius:14px;padding:10px 12px;background:var(--plum-soft);cursor:pointer" onclick="predFriend('${esc(f.name)}')"><div class="flex items-baseline justify-between gap-2"><span class="text-[12px] font-bold" style="color:var(--plum)">フルの予想 <span class="font-normal text-muted">${(window.PRED_OPEN||{})[f.name]?'▲ グラフを閉じる':'▼ タップで推移のグラフ'}</span></span><b class="num text-[22px]" style="color:var(--plum)">${f.pro?fmtT(f.pro):'情報なし'}</b></div><div class="text-[11.5px] text-muted">${esc(proWhy(f))||'直近の練習が少なく計算できません'}</div></div>
+      ${(window.PRED_OPEN||{})[f.name]?predChart(p.me?MEPR:(p.runs||[]),t,{id:'f'+(p.me?'me2':String(f.name).length+'_'+encodeURIComponent(f.name).replace(/%/g,'')),color:'var(--plum)',compact:1}):''}${f.recent.length?`<div class="mt-1 text-[12px] text-muted">${f.recent.map(r=>`${md(r.d)} ${km1(r.km)}km ${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')}</div>`:''}</div>`;}).join('')}
     <p class="text-[11px] text-muted">Garminのランニングチャレンジと2人のランから1時間ごとに自動で更新（${md(FL.at.slice(0,10))} ${FL.at.slice(11)||''}）。予想の出し方は洋平さんと同じ（上の「予想タイムの出し方」）。</p>`
     :'<div class="card p-4 text-[13px] text-muted">Garminのチャレンジをまだ読み込めていません（1時間ごとに自動で読みます）。</div>'):''}
   </div>
