@@ -75,7 +75,7 @@ function level(R,t){const km=kmIn(R,addDays(t,-365),t);const lv=Math.floor(km/50
 // 週の対決：月〜日。能力の伸び（共通5つの▲の合計、▼は数えない）＋走った日数×3。急増は−10、休みなし7日以上は−5
 function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
   return P.map(p=>{const now=score(raw(p.R,t,p.me),s,p.me),before=score(raw(p.R,prev,p.me),s,p.me);const up=AB.reduce((x,[k])=>x+Math.max(0,now[k]-before[k]),0);
-    const days=daysIn(p.R,addDays(mon,-1),t);const upOk=days>0?up:0; // 走っていない週は伸びを数えない（期間から古い週が抜けただけの伸びを除く）const {acwr}=riskBase(p.R,t);const pen=(acwr>1.3?10:0)+(noRest(p.R,t)>=7?5:0);
+    const days=daysIn(p.R,addDays(mon,-1),t);const upOk=days>0?up:0;/* 走っていない週は伸びを数えない */const {acwr}=riskBase(p.R,t);const pen=(acwr>1.3?10:0)+(noRest(p.R,t)>=7?5:0);
     return {name:p.name,up:Math.round(upOk*10)/10,days,pen,pt:Math.round((upOk+days*3-pen)*10)/10};}).sort((a,b)=>b.pt-a.pt);}
 function people(){const me={name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0}))};
   const FL=window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
