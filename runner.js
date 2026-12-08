@@ -109,5 +109,5 @@ window.runnerCards=function(t){const P=people();if(!P[0].R.length)return '';let 
     ${B.map((x,i)=>`<tr class="border-t border-line ${i===0?'font-bold':''}"><td class="py-1.5">${['🥇','🥈','🥉'][i]||''} ${esc(x.name)}</td><td class="num text-right">▲${x.up.toFixed(1)}</td><td class="num text-right">${x.days}日</td><td class="num text-right" style="color:${x.pen?'#d32f2f':'inherit'}">${x.pen?'−'+x.pen:'0'}</td><td class="num text-right">${x.pt.toFixed(1)}</td></tr>`).join('')}</table>
     <div class="mt-1 text-[10.5px] text-muted">ポイント＝能力の伸び（共通5つの先週からの▲の合計。その週に走った人だけ）＋走った日数×3。走る量が急に増えた（7日の距離が4週平均の1.3倍超）と−10、休みなし7日以上で−5。休むのも実力のうち。</div></div>
    ${P.map(p=>card(p,t,s)).join('')}
-   <div class="text-[10.5px] text-muted">物差し：${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離（中央値）、安定感＝8週の週の距離のブレ、継続力＝28日で走った日数。洋平さんだけ、回復力（安静時心拍・睡眠）と効率（ピッチ）も。仲間の2人は年齢がわからないので年齢の補正はしていません。</div></div>`;};
+   <div class="text-[10.5px] text-muted">物差し：${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離（中央値）、安定感＝8週の週の距離のブレ、継続力＝28日で走った日数。洋平さんだけ、回復力（安静時心拍・睡眠）と効率（ピッチ）も。年齢：3人とも同級生（31歳）。年齢別の記録の補正（世界マスターズの係数）は35歳未満では1.0なので、今は補正なしと同じです。</div></div>`;};
 })();
