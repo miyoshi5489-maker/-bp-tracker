@@ -41,6 +41,15 @@ function verdict(A){const out=[];
   const sp=A.t2-A.t1;if(A.n>=20)out.push(sp<0?`後半が ${Math.round(-sp)}秒 速い（ネガティブスプリット）`:`後半が ${Math.round(sp)}秒 遅い`);
   if(A.avgC)out.push(`ピッチ 平均${A.avgC}歩/分${A.avgC<165?'（少なめ。歩幅で稼ぐ走りで、脚の負担が大きめ）':A.avgC>=175?'（よく回っている）':''}`);
   return out;}
+/* ランごとの評価（洋平さんが「読み取って評価も入れて」と言ったラン）。日付ごと */
+window.RUN_NOTES={
+ '2026-12-10':['ビルドアップ走として◎（12/10 朝）',
+  '6\'15"/km・心拍142で10km。前半6kmは心拍114〜141のゆっくり、7km（5\'47"）から上げて、最後の2kmは心拍166〜174（テンポ走の強さ）。だんだん速くするビルドアップ走になっていた。',
+  '伸びた所：同じ心拍140前後で、12/3のLSDは6\'30〜6\'40/km、今日は6\'00〜6\'36/km（4〜6km）。約20秒速く、同じ坂のコースで体力が上がっている（12/3は長く走った後半なので、少し割り引いて見る）。12/8の本気走（6kmで中止・心拍170台）の刺激が効いている、という感覚は数字と合う。',
+  'ピッチ：平均176（12/3のLSDは168）。ひざを守る「172以上」ができている。ピッチを5〜10%上げると、ひざにかかる負担が減る（Heiderscheitほか 2011）。',
+  '気をつける所：最後は心拍174まで上がったので、今日はジョグではなくポイント練習1回分の疲れ。夜は40分以内・心拍135以下のゆっくりか、お休みでOK。今週のLSDはこの10kmでやったことにした。12/17の10kmリベンジまでは、速く走るのはこの1回だけにする。',
+  '靴：ひざが痛くなるのはLSDの時だけで、今日の速いペースでは大丈夫。次のゆっくりランで、青のペガサスの代わりにベージュのナイキを試す。比べられるように、ピッチ172以上は同じに保つ（変えるのは靴だけ）。カーボンのズームフライ6は、ゆっくり走るとふくらはぎ・アキレス腱に負担がかかりやすく、本番用にすり減らしたくないので、ジョグには使わない。']
+};
 window.runDetailCard=function(){const D=window.RUN_DETAIL;const L=D&&D.runs?Object.entries(D.runs).sort((a,b)=>a[1].d<b[1].d?1:-1):[];
   if(!L.length)return `<div class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="card p-4 text-[12.5px] text-muted">次のGarminの取り込みから、走ったランを100mごとに分けて、1kmの中の上がり下がりまで評価します。</div></div>`;
   const sel=window.RD_SEL&&D.runs[window.RD_SEL]?window.RD_SEL:L[0][0];const R=D.runs[sel];const A=analyze(R);
@@ -49,7 +58,7 @@ window.runDetailCard=function(){const D=window.RUN_DETAIL;const L=D&&D.runs?Obje
   const rows=A.kms.map(k=>`<tr class="border-t border-line align-top"><td class="px-2 py-1.5 font-bold">${k.len<1?k.k-1+'.'+Math.round(k.len*10)+'km':k.k+'km'}</td><td class="num py-1.5 text-right">${P(k.pace)}</td><td class="num py-1.5 text-right text-[11px]">${P(k.fast)}<br>${P(k.slow)}</td><td class="num py-1.5 text-right">${k.hr??'—'}</td><td class="num py-1.5 text-right text-[11px]">${k.up?'+'+k.up:''}${k.dn?'<br>'+k.dn:''}</td><td class="px-2 py-1.5 text-[11px]">${k.notes.join('・')||'<span class="text-muted">安定</span>'}</td></tr>`).join('');
   return `<div id="rd-card" class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="flex flex-wrap gap-1.5">${tabs}</div>
    <div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex items-baseline justify-between"><b class="text-[14px]">${md(R.d)} ${km1(R.km)}km</b><span class="num text-[12px]">平均 ${P(A.avgP)}/km・心拍${A.avgH??'—'}</span></div>
-    ${chart(A)}<div class="mt-2 grid gap-1">${verdict(A).map(v=>`<div>・${v}</div>`).join('')}</div></div>
+    ${chart(A)}<div class="mt-2 grid gap-1">${verdict(A).map(v=>`<div>・${v}</div>`).join('')}</div></div>${(()=>{const N=(window.RUN_NOTES||{})[R.d];return N?`<div class="card p-4 text-[12.5px] leading-relaxed" style="border-left:4px solid var(--accent)"><b class="text-[13.5px]">📝 ${N[0]}</b>${N.slice(1).map(x=>`<p class="mt-1.5">${x}</p>`).join('')}</div>`:'';})()}
    <div class="card overflow-x-auto"><table class="w-full text-[12px]"><thead><tr class="text-[10.5px] text-muted"><th class="px-2 py-1 text-left">区間</th><th class="text-right">ペース</th><th class="text-right">中の最速<br>最遅</th><th class="text-right">心拍</th><th class="text-right">上り<br>下りm</th><th class="px-2 text-left">1kmの中で</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="text-[11px] text-muted">100mごとの数字はGarminの記録から。上りで遅くなるのは正常、平らな所で遅くなるのは疲れか集中切れのサインとして分けています。</div></div>`;};
 })();
