@@ -350,7 +350,7 @@ function longRuns(){
 }
 
 // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。LSD・イージーはいつもの靴。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
-const shoeOf=name=>/LSD|イージー|ジョグ/.test(name)?'ベージュのナイキ（12/10〜ひざ対策で試す。合わなければ青のペガサス）':'ズームフライ6';/* 12/10 洋平さん：青のペガサスでひざが痛くなるかもしれないので、ジョグ用をベージュのナイキで試す。カーボンのズームフライ6は速い練習用に残す */
+const shoeOf=name=>/LSD|イージー|ジョグ/.test(name)?'ペガサス41（青）':'ズームフライ6';/* 12/10 洋平さん：ひざ対策でベージュ（レボリューション6・DC3728）を考えたが、入門用でクッションが少なく、かかとの内側も傷んでいるので、ジョグ・LSDはペガサス41のまま。ひざはピッチ172以上で対策。カーボンのズームフライ6は速い練習用 */
 const shoeNote=w=>w.star==='race'?'👟 本番もズームフライ6。刺激走もズームフライ6、ジョグはいつもの靴':w.mon<'2026-12-14'?'👟 速い練習（テンポ・本気走）はズームフライ6、LSD・イージーはいつもの靴。最初の2週は慣らし：短いテンポ走から始め、ふくらはぎ・アキレス腱・足の甲に痛みが出たらその週はいつもの靴に戻す':'👟 速い練習（テンポ・インターバル・マラソンペース・30km走）はズームフライ6、LSD・イージーはいつもの靴';
 window.PLAN={sub330Status,runWeeks,SUB330_WEEKS,weekSchedule,nextWeekPreview,weekAdjust,shoeOf,shoeNote,RUN_WEEKS,runWeek,weekText,PPL,PPL_NAME,ROUND,ROUNDS,nextRound,RACE,PHASES,PACE,PACE_STAGES,paceAt,planFor,plannedKm,longRuns,phaseOf,util:{pad,ymd,parse,addDays,diffDays,mondayOf,today}};
 })();
