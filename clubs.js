@@ -3,20 +3,21 @@
 //   kind:'tm'   … トラックマン1回分のまとめ（クラブごとの平均）
 //   kind:'clubs'… 手で直した値（トラックマンより優先）
 // ─────────────────────────────────────────────
-// 今のセット：D・5W・3H（19°・12/9購入、距離は仮）・4H（22°）・5〜9I・PW・52°・58°・パター
-const CLUB_ORDER=['1W','3W','5W','7W','3H','4H','4I','5I','6I','7I','8I','9I','PW','52°','58°'];
+// 今のセット：D・5W・3H（19°・12/9購入、距離は仮）・4H（22°）・5H（25°・12/9購入、距離は仮。5Iと入れ替え）・6〜9I・PW・52°・58°・パター
+const CLUB_ORDER=['1W','3W','5W','7W','3H','4H','5H','4I','5I','6I','7I','8I','9I','PW','52°','58°'];
 // トラックマンを入れるまでの仮の値（聞いた話：ドライバー約250y・7番170y）
 // トラックマン（2026-10-01の練習・スクショから読み取り）。PW・52°はまだ測っていないので仮
 // トラックマン：10/6（1W・5W・4H・8I・9I・PW・52°）＋10/1（5I・6I・7I）＋10/3（58°）。10/6の左右は打ち出し方向×キャリーからの推定（曲がりは含まない）。大きなミス（キャリーが中央値の85%未満）は平均から除外。8Iはボールスピード38m/s未満の薄い当たり・加減した球6球を除いたフルショット8球の平均
 const TM_BUILTIN={date:'2026-11-23',days:'11/23・11/27・12/1',clubs:[{"c": "1W", "n": 34, "miss": 8, "carry": 205, "sdCarry": 12, "total": 242, "side": 19.2, "sdSide": 24, "left": 3, "right": 17, "wide": 10, "date": "2026-12-01", "best": 276, "note": "11/27の当たった24球と12/1の当たった10球（キャリーがその日の中央値の85%以上）を合わせた平均（洋平さんの指示で、1日の調子に振り回されないよう2日分を合わせる）。12/1だけだとキャリー202y・トータル241y、最高261.6y。11/27は右が多く（32球中25球）、12/1は左が多い（15球中10球）。最高トータルは11/5の276y"}, {"c": "5W", "n": 3, "miss": 0, "carry": 173, "sdCarry": 7, "total": 205, "side": 18.7, "sdSide": 3, "left": 0, "right": 10, "wide": 5, "date": "2026-11-23", "best": 212, "note": "11/23の当たりの良い3球（芯に当たった球（ボールスピードがその日の最高の95%以上）。まっすぐの球が少ないので左右は問わず）の平均。"}, {"c": "4H", "n": 7, "miss": 5, "carry": 165, "sdCarry": 5, "total": 189, "side": 2.4, "sdSide": 5, "left": 0, "right": 4, "wide": 0, "date": "2026-12-01", "best": 200, "note": "11/23の当たりの良い5球（トータル平均193y）と12/1の2球（同179y）を合わせた平均（洋平さんの指示で2日分を合わせる）。芯に当たった球（ボールスピードがその日の最高の95%以上）で左右のずれ15y以内。12/1は8球中4球が左右20y以上ずれた"}, {"c": "5I", "n": 9, "miss": 0, "carry": 144, "sdCarry": 7, "total": 163, "side": 2.5, "sdSide": 7, "left": 0, "right": 2, "wide": 0, "date": "2026-12-01", "best": 165, "note": "11/23の5球と12/1の4球を合わせた平均（芯に当たって左右15y以内）。12/1は12球中10球が右"}, {"c": "6I", "n": 5, "miss": 2, "carry": 156, "sdCarry": 1, "total": 170, "side": -3.5, "sdSide": 10, "left": 1, "right": 2, "wide": 0, "date": "2026-12-01", "best": 172, "note": "11/23の3球と12/1の2球を合わせた平均（芯に当たって左右15y以内）。12/1は1〜8球目が良く、9〜16球目に崩れてトップが2球"}, {"c": "7I", "n": 5, "miss": 1, "carry": 139, "sdCarry": 2, "total": 152, "side": -6, "sdSide": 12, "left": 2, "right": 4, "wide": 1, "date": "2026-12-01", "best": 160, "note": "11/23の2球（トータル155y以上を採用）と12/1の3球（芯に当たって左右15y以内・トータル平均148y）を合わせた平均。12/1は10球中6球が左右15y以上"}, {"c": "8I", "n": 6, "miss": 1, "carry": 133, "sdCarry": 3, "total": 144, "side": -3.8, "sdSide": 7, "left": 2, "right": 0, "wide": 0, "date": "2026-12-01", "best": 149, "note": "11/23の4球と12/1の2球を合わせた平均（芯に当たって左右15y以内）。12/1は4球とも左右6y以内"}, {"c": "9I", "n": 8, "miss": 0, "carry": 122, "sdCarry": 2, "total": 131, "side": -4.5, "sdSide": 3, "left": 0, "right": 0, "wide": 0, "date": "2026-12-01", "best": 137, "note": "11/23の6球と12/1の2球を合わせた平均（芯に当たって左右15y以内）"}, {"c": "PW", "n": 7, "miss": 0, "carry": 106, "sdCarry": 2, "total": 114, "side": -1.7, "sdSide": 6, "left": 0, "right": 0, "wide": 0, "date": "2026-12-01", "best": 115, "note": "11/23の5球と12/1の2球を合わせた平均（芯に当たって左右15y以内）。12/1だけだとトータル118y"}, {"c": "52°", "n": 8, "miss": 6, "carry": 88, "sdCarry": 2, "total": 94, "side": -4.5, "sdSide": 5, "left": 1, "right": 0, "wide": 0, "date": "2026-11-23", "best": 102, "note": "11/23の当たりの良い8球（芯に当たった球（ボールスピードがその日の最高の95%以上）で、左右のずれが15y以内）の平均。"}, {"c": "58°", "n": 3, "miss": 2, "carry": 78, "sdCarry": 2, "total": 83, "side": -4.7, "sdSide": 1, "left": 0, "right": 0, "wide": 0, "date": "2026-11-23", "best": 87, "note": "11/23の当たりの良い3球（芯に当たった球（ボールスピードがその日の最高の95%以上）で、左右のずれが15y以内）の平均。"}]};
 
-const CLUB_DEFAULT={'PW':{carry:115,total:120},'52°':{carry:100,total:104},'3H':{carry:173,total:198,src:'推定'}};/* 3H（3U 19°・RBZ RB-55 S、12/9購入）は打つまで4Hより約10y長い仮の値。トラックマンが来たら置き換わる */
+const CLUB_DEFAULT={'PW':{carry:115,total:120},'52°':{carry:100,total:104},'3H':{carry:173,total:198,src:'推定'},'5H':{carry:157,total:179,src:'推定'}};/* 5H（5U 25°・同じRBZ RB-55 S、12/9購入・5Iと入れ替え）は4Hと6Iのあいだの仮の値 *//* 3H（3U 19°・RBZ RB-55 S、12/9購入）は打つまで4Hより約10y長い仮の値。トラックマンが来たら置き換わる */
 const isClubRec=r=>(r.exercises||[]).some(e=>e.kind==='tm'||e.kind==='clubs');
 
 function clubNorm(s){s=String(s||'').trim().toUpperCase().replace(/\s+/g,'');
   if(/^(DR|DRIVER|1W|ドライバー|D)$/.test(s))return '1W';
   let m=s.match(/^(\d)(W|WOOD|ウッド)$/);if(m)return m[1]+'W';
   if(/^(3(H|U|UT)|H3|U3|UT3)$/.test(s))return '3H';
+  if(/^(5(H|U|UT)|H5|U5|UT5)$/.test(s))return '5H';
   if(/(HYBRID|UT|ユーティリティ|ハイブリッド|^\dH$|^H\d$)/.test(s))return '4H';
   m=s.match(/^(\d)(I|IRON|アイアン|番)?$/);if(m&&+m[1]>=3)return m[1]+'I';
   if(/^(PW|P|PITCHING|ピッチング)/.test(s))return 'PW';
@@ -64,10 +65,10 @@ function buildClubs(recs){
   MYCLUBS=T;return T;
 }
 const clubList=()=>CLUB_ORDER.filter(c=>MYCLUBS[c]).map(c=>MYCLUBS[c]);
-function clubCode(s){const m=String(s||'').match(/1W|3W|5W|7W|3H|UT|4H|[4-9]I|PW|AW|SW|LW|52°|58°/);if(!m)return null;return {UT:'4H',AW:'52°',SW:'58°',LW:'58°'}[m[0]]||m[0];}
+function clubCode(s){const m=String(s||'').match(/1W|3W|5W|7W|3H|5H|UT|4H|[4-9]I|PW|AW|SW|LW|52°|58°/);if(!m)return null;return {UT:'4H',AW:'52°',SW:'58°',LW:'58°'}[m[0]]||m[0];}
 // 残り距離にいちばん合うクラブ（キャリーが残り距離以上で一番短いもの）
 // コースで使う番手の距離。11/23：5Wは調子が悪いので表から外し、180y〜は4H（洋平さんの指示）。11/23のトラックマンの当たりの良い球（芯に当たって左右15y以内）のトータルから作り直した（洋平さんの指示）。残り距離のクラブ選びはこの表を優先
-const COURSE_YARDS={date:'2026-12-01',rows:[['58°',0,85],['52°',85,100],['PW',100,122],['9I',122,137],['8I',137,148],['7I',148,161],['6I',161,180],['4H',180,195],['3H',195,999]]};
+const COURSE_YARDS={date:'2026-12-01',rows:[['58°',0,85],['52°',85,100],['PW',100,122],['9I',122,137],['8I',137,148],['7I',148,161],['6I',161,172],['5H',172,185],['4H',185,195],['3H',195,999]]};
 function clubFor(dist,skip){
   if(typeof COURSE_YARDS!=='undefined'&&typeof MYCLUBS!=='undefined'){const row=COURSE_YARDS.rows.find(r=>dist<r[2]&&!(skip||[]).includes(r[0]))||COURSE_YARDS.rows.filter(r=>!(skip||[]).includes(r[0])).slice(-1)[0];
     if(row){const c=MYCLUBS[row[0]]||{c:row[0],carry:(row[1]+Math.min(row[2],row[1]+20))/2};return {...c,c:row[0],course:[row[1],row[2]]};}}
@@ -79,7 +80,7 @@ const PAR_NAME=p=>({3:'ショート',4:'ミドル',5:'ロング'})[p]||'';
 const PAR_COL=p=>p===3?'#1565c0':p===5?'#ad1457':'#2e7d32'; // ショート青・ミドル緑・ロング赤紫（洋平さんの指示 12/1：難易度ではなく種類で色分け）
 const PAR_BADGE=p=>`<span class="rounded px-1.5 py-0.5 text-[11px] font-bold leading-none" style="${p===3?'background:#e3f2fd;color:#1565c0':p===5?'background:#fce4ec;color:#ad1457':'background:#e8f5e9;color:#2e7d32'}">${PAR_NAME(p)}</span>`;
 // ── 作戦の文章の数字を、最新の飛距離（MYCLUBS）で書き換える ──
-const LIVE_CL='(1W|ドライバー|3W|5W|7W|3H|4H|4UT|[4-9]I|PW|52°|58°)';
+const LIVE_CL='(1W|ドライバー|3W|5W|7W|3H|4H|5H|4UT|[4-9]I|PW|52°|58°)';
 function liveClub(n){if(typeof MYCLUBS==='undefined')return null;const c=n==='ドライバー'?'1W':n==='4UT'?'4H':clubCode(n);return c&&MYCLUBS[c]||null;}
 function liveNum(v,k){return Math.round(k==='キャリー'?v.carry:k==='トータル'?(v.total||v.carry):v.sdCarry);}
 function liveTxt(s,yd){if(!s||typeof s!=='string'||typeof MYCLUBS==='undefined'||!Object.keys(MYCLUBS).length)return s;
@@ -103,7 +104,7 @@ async function renderClubs(){
   <div class="grid gap-1"><div class="font-display text-2xl">マイ飛距離</div><div class="text-[12px] text-muted">ラウンドのマップのクラブ選び・残り距離のおすすめ・ブレの範囲は、この表を使います。</div></div>
   <div class="card grid gap-2 p-4"><div class="font-bold">コースの番手表（${+COURSE_YARDS.date.slice(5,7)}/${+COURSE_YARDS.date.slice(8)} 更新・11/23と12/1のトラックマンの当たりの良い球のトータルから）</div><div class="text-[12px] text-muted">残り距離からのクラブ選び（キャディ）は、この表を優先します。</div>
    <div class="grid grid-cols-3 gap-1.5 text-center sm:grid-cols-9">${COURSE_YARDS.rows.map(r=>`<div class="rounded-lg bg-accent-soft px-1 py-1.5"><div class="text-[13px] font-bold">${r[0]}</div><div class="num text-[12px] text-muted">${r[1]===0?'〜'+r[2]:r[2]>=999?r[1]+'〜':r[1]+'〜'+r[2]}y</div></div>`).join('')}</div></div>
-  ${tmN?'':`<div class="rounded-xl bg-warn-soft px-3 py-2 text-[13px] text-warn">まだトラックマンのデータがありません。いまは<b>仮の距離</b>です。セット：D・5W・4H（22°）・5〜9I・PW・52°・58°</div>`}
+  ${tmN?'':`<div class="rounded-xl bg-warn-soft px-3 py-2 text-[13px] text-warn">まだトラックマンのデータがありません。いまは<b>仮の距離</b>です。セット：D・5W・3H（19°）・4H（22°）・5H（25°）・6〜9I・PW・52°・58°</div>`}
   <div class="card overflow-hidden">
    <div class="grid grid-cols-[3rem_1fr_1fr_1.3fr] gap-2 border-b border-line bg-field px-3 py-2 text-[11px] font-bold text-muted"><span>クラブ</span><span class="text-right">キャリー</span><span class="text-right">トータル</span><span class="text-right">左右のブレ</span></div>
    ${L.map(x=>`<div class="grid grid-cols-[3rem_1fr_1fr_1.3fr] items-center gap-2 border-b border-line px-3 py-2 last:border-0">
@@ -159,8 +160,8 @@ async function saveClubEdit(){
   const rec={id:uid(),date:today(),cat:'full',exercises:[{name:'マイ飛距離',kind:'clubs',clubs}],runDist:0,runTime:0,walkDist:0,walkTime:0,note:'[マイ飛距離]'};
   if(await upsertRec(rec)){CLUB_EDIT=false;toast('保存しました');renderClubs();}}
 // ── 画面のゴルフ表記を日本語に（1W→ドライバー など）。ゴルフの画面・ホールマップ・ヤーデージブックだけ
-const JP_CLUB={'1W':'ドライバー','3W':'3番ウッド','5W':'5番ウッド','7W':'7番ウッド','3H':'3番ユーティリティ','4H':'4番ユーティリティ','UT':'ユーティリティ','4UT':'4番ユーティリティ','4I':'4番アイアン','5I':'5番アイアン','6I':'6番アイアン','7I':'7番アイアン','8I':'8番アイアン','9I':'9番アイアン','PW':'ピッチング','AW':'アプローチ','SW':'サンド','FW':'フェアウェイ','HC':'ハンデ'};
-const JP_RE=/(?<![A-Za-z0-9])(4UT|1W|3W|5W|7W|3H|4H|UT|[4-9]I|PW|AW|SW|FW|HC)(?![A-Za-z])|(?<![A-Za-z])Par(?=\s*\d|の|$)|(?<![0-9])(52|58)°/g;
+const JP_CLUB={'1W':'ドライバー','3W':'3番ウッド','5W':'5番ウッド','7W':'7番ウッド','3H':'3番ユーティリティ','4H':'4番ユーティリティ','5H':'5番ユーティリティ','UT':'ユーティリティ','4UT':'4番ユーティリティ','4I':'4番アイアン','5I':'5番アイアン','6I':'6番アイアン','7I':'7番アイアン','8I':'8番アイアン','9I':'9番アイアン','PW':'ピッチング','AW':'アプローチ','SW':'サンド','FW':'フェアウェイ','HC':'ハンデ'};
+const JP_RE=/(?<![A-Za-z0-9])(4UT|1W|3W|5W|7W|3H|4H|5H|UT|[4-9]I|PW|AW|SW|FW|HC)(?![A-Za-z])|(?<![A-Za-z])Par(?=\s*\d|の|$)|(?<![0-9])(52|58)°/g;
 function jpGolf(s){return s.replace(JP_RE,(m,c,d)=>c?JP_CLUB[c]:d?d+'度':'パー');}
 function jpWalk(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode&&n.parentNode.nodeName;return /^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(p)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;}});
   const L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(n=>{const v=n.nodeValue;if(!/[A-Z]|°/.test(v))return;const t=jpGolf(v);if(t!==v)n.nodeValue=t;});}
