@@ -283,7 +283,7 @@ function sizeKey(k,adj,P){
 const r5=x=>Math.round(x*2)/2;
 const SCHED_CACHE={};
 // 洋平さんが決めた日（12/7「明日10キロ本気走、木曜LSD」）：その週はこの日にそのポイント練習を置く（火曜の制限・間隔より優先）
-const KEY_PIN={'2026-12-08':'gate','2026-12-12':'long','2026-12-17':'gate'};
+const KEY_PIN={'2026-12-08':'gate','2026-12-10':'long','2026-12-17':'gate'};
 function weekSchedule(mon,R,t){
   R=(R||[]).filter(r=>r.runDist>0);t=t||today();
   const key=mon+'|'+t+'|'+R.length+'|'+(R[0]&&R[0].date)+'|'+sumKm(runsIn(R,mon,addDays(mon,6))).toFixed(2);if(SCHED_CACHE[key])return SCHED_CACHE[key];
@@ -300,7 +300,11 @@ function weekSchedule(mon,R,t){
   keys.filter(k=>k.ideal<0).forEach(k=>{k.ideal=[6,5,1].find(i=>!keys.some(o=>o.ideal===i))??6;});
   // 走った記録をポイント練習に当てる（どの日に走ってもOK）
   const wR=runsIn(R,mon,t).slice().sort((a,b)=>a.date<b.date?-1:1);const used=new Set();
-  keys.forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?r.runDist>=k.km*0.8:k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;}});
+  keys.forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?r.runDist>=k.km*0.8:k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;return;}
+    /* 12/10 洋平さん：LSDを朝夕のジョグに分けた日は、同じ日の合計で「やった」にする（週の量を増やしすぎないため） */
+    if(k.type==='long'){const byDay={};wR.filter(x=>!used.has(x)).forEach(x=>{(byDay[x.date]=byDay[x.date]||[]).push(x);});
+      const d=Object.keys(byDay).find(d=>byDay[d].length>1&&byDay[d].reduce((a,x)=>a+x.runDist,0)>=k.km*0.7);
+      if(d){byDay[d].forEach(x=>used.add(x));k.done=byDay[d][0];k.split=byDay[d].length;}}});
   const doneDay=d=>runsIn(R,d,d);const todayDone=doneDay(t).length>0;
   const future=days.filter(d=>d>t||(d===t&&!todayDone));
   const plan={};days.forEach(d=>plan[d]=[]);
