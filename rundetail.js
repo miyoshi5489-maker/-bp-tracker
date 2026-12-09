@@ -37,6 +37,7 @@ function verdict(A){const out=[];
   out.push(A.cv<5?`<b style="color:var(--accent)">ペースはとても安定</b>（100mごとのばらつき ${A.cv.toFixed(1)}%）`:A.cv<10?`<b>ペースはふつう</b>（ばらつき ${A.cv.toFixed(1)}%。5%以内が目標）`:`<b style="color:#e65100">ペースの上がり下がりが大きい</b>（ばらつき ${A.cv.toFixed(1)}%。坂か、途中で上げ下げした分）`);
   if(A.nStop)out.push(`止まった・とても遅い100mが${A.nStop}か所（信号待ちなど）。評価からは外しています`);
   if(A.dec!=null&&A.cv>=12)out.push(`心拍のずれ ${A.dec.toFixed(1)}%：途中でペースを上げ下げしたランなので参考まで（一定ペースのランで見る数字）`);
+  else if(A.dec!=null&&A.t1&&A.t2&&A.t2<A.t1*0.97)out.push(`心拍のずれ ${A.dec.toFixed(1)}%：後半にペースを上げた（ビルドアップ）ので、心拍が上がるのは当たり前。疲れの目安には使わない`);
   else if(A.dec!=null)out.push(A.dec<=5?`<b style="color:var(--accent)">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半もペースと心拍の関係が崩れていない（5%以内＝有酸素の土台OK）`:`<b style="color:#e65100">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半、同じ心拍で遅くなった（5%超）。疲れ・暑さ・水分不足のサイン`);
   const sp=A.t2-A.t1;if(A.n>=20)out.push(sp<0?`後半が ${Math.round(-sp)}秒 速い（ネガティブスプリット）`:`後半が ${Math.round(sp)}秒 遅い`);
   if(A.avgC)out.push(`ピッチ 平均${A.avgC}歩/分${A.avgC<165?'（少なめ。歩幅で稼ぐ走りで、脚の負担が大きめ）':A.avgC>=175?'（よく回っている）':''}`);
