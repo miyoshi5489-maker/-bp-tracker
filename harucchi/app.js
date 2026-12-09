@@ -4,7 +4,6 @@
 const G=window.HarucchiGame;
 const SB='https://nuqhddzwjknoxrykfcrb.supabase.co';
 const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
-const DEF_KIND={me:'pom_y','西田勇貴':'pom_b','大喜多佑介':'pom_p'};
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch{return d;}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,19 +30,21 @@ function build(D){
   const me={key:'me',name:'洋平さん',me:true,runs:D.mine};
   const fr=D.FL&&D.FL.people?D.FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,runs:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,vo2:+r.vo2||0}))})):[];
   AT=D.FL&&D.FL.at||'';
-  const today=G.todayJST(),kinds=ld('harucchi_kind',{});
+  const today=G.todayJST();
   const opt={rest:ld('harucchi_rest',[]),busy:ld('harucchi_busy',[])};
-  PEOPLE=[me,...fr].map(p=>({...p,kind:(CHARA_KINDS[kinds[p.key]]?kinds[p.key]:null)||DEF_KIND[p.key]||'pom_y',s:G.simulate(p,today,p.me?opt:{})}));
+  PEOPLE=[me,...fr].map(p=>{const s=G.simulate(p,today,p.me?opt:{});return{...p,s,kind:s.stage?s.type:'egg'};});
   // 並び：洋平さんをまん中に
   if(PEOPLE.length===3)PEOPLE=[PEOPLE[1],PEOPLE[0],PEOPLE[2]];
   if(!PEOPLE.some(p=>p.key===SEL))SEL='me';
 }
 
+function eggOf(s){return s.stage?'':(s.hatchIn===0?'egg3':s.hatchIn<=3?'egg2':'egg');}
 function icons(v,ch){const n=Math.round(v/20);return Array.from({length:5},(_,i)=>`<span class="${i<n?'':'dim'}">${ch}</span>`).join('');}
 function restLeft(){const r=ld('harucchi_rest',[]);const x=r[r.length-1];if(!x||x.to)return 0;const end=G.addDays(x.from,G.REST_MAX-1);const t=G.todayJST();return t<=end?G.diff(t,end)+1:0;}
 function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
   if(s.rest)return `おやすみ中だよ。おなかは減らないから、ゆっくり治してね。${num?`（あと${restLeft()}日）`:''}`;
-  if(s.stage===0)return num?`たまごの中で待ってるよ。あと<b>${s.next.kmLeft}km</b>走ったら生まれる！`:(s.mood==='happy'?'もうすぐ生まれそう！たまごがゆれてるよ':'まだたまごの中。走ると生まれるよ');
+  if(s.stage===0){if(s.hatchIn>0)return `あと<b>${s.hatchIn}日</b>で生まれるよ。最初の2週間の走り方で、どの子が生まれるか決まる！`;
+    return num?`もうすぐ生まれる！あと<b>${s.next.kmLeft}km</b>走ったら、からが割れるよ`:'もうすぐ生まれる！あと少し走ったら、からが割れるよ';}
   if(s.mood==='sleep')return num?`走らない日が続いて、寝込んじゃった…。<b>${s.needKm}km</b>走ってくれたら元気になるよ`:'走らない日が続いて、寝込んじゃった…';
   if(s.mood==='fat')return num?`ごろごろしすぎて、ぽっちゃりしてきた…。<b>${s.needKm}km</b>走ったら元に戻るよ`:'ごろごろしすぎて、ぽっちゃりしてきた…';
   if(s.mood==='tired')return s.tired==='急に増やしすぎ'?'ちょっと走りすぎかも。急に増やすとケガのもと。今日は軽めか、お休みにしよう':'7日続けて走ったね。1日休むと、もっと強くなれるよ';
@@ -52,6 +53,7 @@ function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
   return 'いい感じ。次のランも待ってるね';}
 function fitText(s){const f=s.fit;if(f.how==='vo2')return `VO2max ${f.now}（はじめ ${f.base}）`;if(f.how==='eff')return `心拍1拍で ${f.now.toFixed(2)}m（${f.pts>=0?'+':''}${(f.pts*3).toFixed(1)}％）`;return '心拍のあるランがまだ足りない';}
 function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ！（フル完走）';
+  if(s.stage===0){const a=[];if(n.days>0)a.push(`あと${n.days}日`);if(n.kmLeft>0)a.push(p.me?`あと${n.kmLeft}km`:'もう少し走る');return `生まれるまで：${a.join('・')||'もうすぐ'}`;}
   if(n.full)return p.me?`完全体まで：フルマラソンを完走する（今までの最長 ${n.longest}km）`:'完全体まで：フルマラソンを完走する';
   if(!p.me)return `次の進化（${STAGE_NAMES[s.stage+1]}）まで ${n.pct}％`;
   const parts=[];if(n.kmLeft>0)parts.push(`あと${n.kmLeft}km`);if(n.fitNeed!=null&&n.fitNow<n.fitNeed)parts.push(`体力 +${n.fitNeed}（今 ${n.fitNow>=0?'+':''}${n.fitNow}）`);
@@ -59,14 +61,14 @@ function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ
 
 function render(){
   $('hc-date').textContent=`${md(G.todayJST())}（${'日月火水木金土'[new Date(G.todayJST()+'T00:00:00Z').getUTCDay()]}）`;
-  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span></button>`).join('');
+  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),size:p.me?112:96})}<span class="tag">${esc(p.name)}</span></button>`).join('');
   document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;sv('harucchi_sel',SEL);render();});
   const p=PEOPLE.find(x=>x.key===SEL);if(!p){$('detail').innerHTML='<div class="loading">まだ誰もいません</div>';return;}
-  const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind];
+  const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind]||{name:'なぞのたまご',about:''};
   const busyOn=ld('harucchi_busy',[]).includes(G.monday(G.todayJST()));
-  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,size:96})}<div><b>${esc(p.name)}の走るっち</b><div>
-      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span><span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':MOOD_NAMES[s.mood]}</span></div></div></div>
-    <div class="say">${say(p)}</div></div>`;
+  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),size:96})}<div><b>${esc(p.name)}の走るっち</b><div>
+      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span><span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span></div></div></div>
+    <div class="say">${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
     <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後のラン ${md(s.lastRun)}`:''}</span></div>
     <div class="meter"><b>ごきげん</b><span class="icons">${icons(s.gokigen,'❤️')}</span><span class="num">${p.me?`今週 ${w.km}/${tg.km}km<br>${w.n}/${tg.n}回`:''}</span></div>
@@ -78,16 +80,16 @@ function render(){
     <div class="btns"><button class="btn${busyOn?' on':''}" id="b-busy">${busyOn?'忙しい週：ON':'今週は忙しい'}</button><button class="btn${s.rest?' on':''}" id="b-rest">${s.rest?'おやすみ：ON':'おやすみモード'}</button></div>
     <div class="note">「今週は忙しい」…今週の目安を6割・回数を1回減らします。<br>「おやすみモード」…ケガや体調不良の時に。最大2週間、おなかが減りません。</div></div>`;
   if(s.events.length)h+=`<div class="card2"><p class="h3">できごと</p>${s.events.map(e=>`<div class="ev"><span>${md(e.d)}</span><b>${esc(e.t)}</b></div>`).join('')}</div>`;
-  h+=`<div class="card2"><p class="h3">見た目をえらぶ（${esc(p.name)}）</p><div class="kinds">${Object.entries(CHARA_KINDS).map(([k,c])=>`<button class="kind${k===p.kind?' on':''}" data-kind="${k}">${drawChara({kind:k,stage:Math.max(2,s.stage),mood:'normal',size:72})}<br>${c.name}</button>`).join('')}</div>
-    <div class="note">${esc(K.about)}</div></div>`;
+  h+=`<div class="card2"><p class="h3">走るっち図鑑</p><div class="kinds">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);return `<div class="kind${k===p.kind?' on':''}">${drawChara({kind:k,stage:2,mood:'normal',size:64})}<br>${c.name}<div style="font-size:10.5px;color:var(--sub);font-weight:600;min-height:14px">${esc(who.join('・'))}</div></div>`;}).join('')}</div>
+    <div class="note">最初の2週間の走り方で、どの子が生まれるか決まります。🟡コツコツ＝走った日数が多い／🔵スピード＝いつもより速い／🟢じっくり＝1回の距離が長い／🟤山のぼり＝坂をたくさん上る</div></div>`;
   h+=`<div class="card2"><p class="h3">育ち方のきまり</p><div class="note" style="margin-top:0;font-size:12.5px">
     🍙 <b>おなか</b>：走った距離で増えます。走らない日が2日目に入ると減りはじめ、減るとぽっちゃり→寝込みます。走れば戻ります。<br>
     ❤️ <b>ごきげん</b>：今週の予定（回数と距離）どおりに走れているか。<br>
+    🥚 <b>たまご</b>：2週間あたためて、15km走ったら生まれます。どの子かは、その2週間の走り方で決まります。<br>
     ✨ <b>進化</b>：たまご→あかちゃん→こども→おとなは「合計の距離」と「体力の伸び」（GarminのVO2max。ない時は心拍1拍で進む距離）がそろうと進みます。完全体はフル完走。体力が本当に落ちた時だけ1段階戻ります。<br>
     😵 <b>つかれ顔</b>：急に走る量を増やした時や、7日続けて走った時に止めてくれます。<br>
-    3人は12/1に生まれました。${AT?`仲間の記録は ${esc(AT.slice(5).replace('-','/'))} に取り込み（1日1回・20時すぎ）。`:''}</div></div>`;
+    3人のたまごは12/1にやってきました。${AT?`仲間の記録は ${esc(AT.slice(5).replace('-','/'))} に取り込み（1日1回・20時すぎ）。`:''}</div></div>`;
   $('detail').innerHTML=h;
-  document.querySelectorAll('.kind').forEach(b=>b.onclick=()=>{const k=ld('harucchi_kind',{});k[p.key]=b.dataset.kind;sv('harucchi_kind',k);p.kind=b.dataset.kind;render();});
   const bb=$('b-busy');if(bb)bb.onclick=()=>{const m=G.monday(G.todayJST());let a=ld('harucchi_busy',[]);a=a.includes(m)?a.filter(x=>x!==m):[...a,m];sv('harucchi_busy',a);HC.load(false);};
   const br=$('b-rest');if(br)br.onclick=()=>{const t=G.todayJST();const r=ld('harucchi_rest',[]);const x=r[r.length-1];
     if(s.rest&&x&&!x.to){x.to=t;}else r.push({from:t});sv('harucchi_rest',r);HC.load(false);};

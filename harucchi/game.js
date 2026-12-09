@@ -9,6 +9,7 @@ const BELLY_DOWN=14;       // 走らない日のおなかの減り（1日あた�
 const BELLY_PER_KM=7;      // 1kmで増えるおなか
 const FAT=40,SICK=15;      // おなか40未満＝ぽっちゃり、15未満＝寝込む
 const REST_MAX=14;         // おやすみモードは最大2週間
+const HATCH_DAYS=14;       // たまごは2週間あたためる（この間の走り方で、生まれる子が決まる）
 // 進化の条件（合計距離と体力の伸び。完全体はフル完走）
 const GATES=[{km:15,fit:null},{km:60,fit:1},{km:150,fit:2},{full:true}];
 
@@ -42,30 +43,49 @@ function fitPts(runs,base,day){
   const e=effAt(runs,day);if(base.e&&e)return{pts:(e/base.e-1)*100/3,how:'eff',now:e,base:base.e};
   return{pts:0,how:'none'};
 }
+// 生まれる子のタイプ（12/10 洋平さんと決定：最初の2週間の走り方で決まる）
+//   コツコツ＝走った日数、じっくり＝1回の距離、スピード＝いつもより速いか、山のぼり＝1kmあたりの上り
+const TYPES={ko:'コツコツ',sp:'スピード',me:'じっくり',mt:'山のぼり'};
+const paceOf=rs=>{const km=rs.reduce((a,r)=>a+r.km,0),sec=rs.reduce((a,r)=>a+(r.sec||0),0);return km&&sec?sec/km:0;};
+function typeOf(runs,to){
+  const w=runs.filter(r=>r.d>=START&&r.d<=to),pre=runs.filter(r=>r.d<START&&r.d>=addDays(START,-60));
+  if(!w.length)return{type:'ko',why:'まだ走っていないので、まずはコツコツの子'};
+  const days=new Set(w.map(r=>r.d)).size,km=w.reduce((a,r)=>a+r.km,0),avgKm=km/days;
+  const pace=paceOf(w),base=paceOf(pre);
+  const upR=w.filter(r=>r.up>0),upPerKm=upR.length?upR.reduce((a,r)=>a+r.up,0)/upR.reduce((a,r)=>a+r.km,0):0;
+  const sc={ko:days/6,me:avgKm/10,sp:base&&pace?0.8+(base/pace-1)*6.67:(pace&&pace<300?1:0.6),mt:upPerKm/15};
+  const type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
+  const why={ko:`${days}日も走った`,me:`1回あたり平均${r1(avgKm)}kmと長めに走った`,
+    sp:base?`いつもより${Math.abs(Math.round((base/pace-1)*100))}%${pace<=base?'速い':'ゆっくりな'}ペースで走った`:'速いペースで走った',
+    mt:`1kmあたり${Math.round(upPerKm)}mも上った`}[type];
+  return{type,why,sc};
+}
 function resting(rest,d){return(rest||[]).some(x=>d>=x.from&&d<=(x.to||addDays(x.from,REST_MAX-1))&&d<=addDays(x.from,REST_MAX-1));}
 
 function simulate(p,today,opt){
   opt=opt||{};today=today||todayJST();
   const runs=(p.runs||[]).filter(r=>r.d&&r.km>0).sort((a,b)=>a.d<b.d?-1:1);
   const base=fitBase(runs);const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
-  let cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
+  let hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
   for(let d=START;d<=today;d=addDays(d,1)){
     const km=(byDay[d]||[]).reduce((a,r)=>a+r.km,0);
     if(km>0){belly=Math.min(100,belly+km*BELLY_PER_KM);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
     else{streak=0;if(stage>0&&!resting(opt.rest,d)&&diff(last,d)>RUN_FREE)belly=Math.max(0,belly-BELLY_DOWN);}
     const f=fitPts(runs,base,d).pts;const was=stage;
-    if(stage===0&&total>=GATES[0].km)stage=1;
+    if(stage===0&&total>=GATES[0].km&&diff(START,d)>=HATCH_DAYS-1){stage=1;hatched=d;}
     else if(stage===1&&total>=GATES[1].km&&f>=GATES[1].fit)stage=2;
     else if(stage===2&&total>=GATES[2].km&&f>=GATES[2].fit)stage=3;
     else if(stage===3&&maxRun>=42)stage=4;
     // 体力が本当に落ちた時だけ1段階戻る（その段階の条件より2点下）
     if(stage===3&&f<=GATES[2].fit-2)stage=2;else if(stage===2&&f<=GATES[1].fit-2)stage=1;
-    if(stage!==was)ev.push({d,t:stage>was?(stage===1?'うまれた！':`${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に進化！`):`体力が落ちて${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に戻った`});
+    if(stage!==was)ev.push({d,t:stage>was?(stage===1?`うまれた！（${TYPES[typeOf(runs,d).type]}の子）`:`${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に進化！`):`体力が落ちて${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に戻った`});
     const st=resting(opt.rest,d)?'ok':belly<SICK?'sick':belly<FAT?'fat':'ok';
     if(st!==cond&&stage>0)ev.push({d,t:st==='sick'?'寝込んでしまった':st==='fat'?'ごろごろして、ぽっちゃりしてきた':'元気になった！'});
     cond=st;
   }
   const fit=fitPts(runs,base,today);
+  const ty=typeOf(runs,hatched||today);
+  const hatchIn=stage===0?Math.max(0,HATCH_DAYS-1-diff(START,today)):0;
   const mon=monday(today),wk=kmBetween(runs,mon,today),tg=target({...p,runs},mon,opt);
   // ごきげん：週の進み具合を、その日までに来ていてほしい分と比べる（2日の余裕あり）
   const expect=Math.max(0,(diff(mon,today)+1-2)/7);
@@ -76,18 +96,18 @@ function simulate(p,today,opt){
   const tired=(k28>5&&k7>k28*1.3&&k7>15)?'急に増やしすぎ':(streak>=7?'7日続けて走った':'');
   const rest=resting(opt.rest,today);
   let mood='normal';
-  if(stage===0)mood=next0(total);
+  if(stage===0)mood=(hatchIn<=3||total>=GATES[0].km*.6)?'happy':'normal';
   else if(belly<SICK&&!rest)mood='sleep';else if(belly<FAT&&!rest)mood='fat';else if(tired)mood='tired';else if(gokigen>=80&&belly>=70)mood='happy';
   // 次の進化まで
   let next=null;
-  if(stage<3){const g=GATES[stage];next={kmLeft:Math.max(0,r1(g.km-total)),fitNeed:g.fit,fitNow:r1(fit.pts),
+  if(stage===0){const dd=clamp((diff(START,today)+1)/HATCH_DAYS,0,1),kk=clamp(total/GATES[0].km,0,1);next={kmLeft:Math.max(0,r1(GATES[0].km-total)),days:hatchIn,pct:Math.round((dd+kk)/2*100)};}
+  else if(stage<3){const g=GATES[stage];next={kmLeft:Math.max(0,r1(g.km-total)),fitNeed:g.fit,fitNow:r1(fit.pts),
     pct:Math.round((g.fit==null?clamp(total/g.km,0,1):(clamp(total/g.km,0,1)+clamp(fit.pts/g.fit,0,1))/2)*100)};} // 距離と体力の半分ずつ
   else if(stage===3)next={full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)};
-  const lastRun=runs.length?runs[runs.length-1].d:'';
-  return{stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
+  const past=runs.filter(r=>r.d<=today);const lastRun=past.length?past[past.length-1].d:'';
+  return{type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
     needKm:mood==='fat'?Math.ceil((FAT-belly)/BELLY_PER_KM):mood==='sleep'?Math.ceil((FAT-belly)/BELLY_PER_KM):0};
 }
-function next0(total){return total>=GATES[0].km*.6?'happy':'normal';} // たまごはお腹がすかない。生まれそうな時はゆれる
-const API={START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
+const API={TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
 root.HarucchiGame=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

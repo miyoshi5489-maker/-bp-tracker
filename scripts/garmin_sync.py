@@ -94,7 +94,8 @@ def friends(api, my_name, my_full=''):
                     if km <= 0 or sec <= 0:
                         continue
                     person['runs'].append({'d': (a.get('startTimeLocal') or '')[:10], 'km': km, 'sec': sec,
-                                           'hr': int(round(a.get('averageHR') or 0)), 'vo2': a.get('vO2MaxValue') or 0})
+                                           'hr': int(round(a.get('averageHR') or 0)), 'vo2': a.get('vO2MaxValue') or 0,
+                                           'up': int(round(a.get('elevationGain') or 0))})
             except Exception as e:
                 print('仲間のランを読めませんでした:', str(e)[:120])
         out['people'].append(person)
@@ -535,6 +536,8 @@ def main():
                'note': 'Garmin自動：' + (a.get('activityName') or kind)}
         if kind in RUN and a.get('vO2MaxValue'):
             row['note'] += f"｜VO2max {round(float(a['vO2MaxValue']), 1):g}"   # その日のランで出たVO2max
+        if kind in RUN and a.get('elevationGain'):
+            row['note'] += f"｜上り {int(round(float(a['elevationGain'])))}m"   # 走るっちの「山のぼり」判定に使う
         if kind in RUN:
             row.update(run_dist=km, run_time=sec, run_pace_min=pm, run_pace_sec=ps,
                        run_hr=int(round(a.get('averageHR') or 0)), run_cal=int(round(a.get('calories') or 0)))
