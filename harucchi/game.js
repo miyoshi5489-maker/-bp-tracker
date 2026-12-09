@@ -81,7 +81,7 @@ function simulate(p,today,opt){
   // 次の進化まで
   let next=null;
   if(stage<3){const g=GATES[stage];next={kmLeft:Math.max(0,r1(g.km-total)),fitNeed:g.fit,fitNow:r1(fit.pts),
-    pct:Math.round(clamp(Math.min(total/g.km,g.fit==null?1:(fit.pts<=0?0:fit.pts/g.fit)),0,1)*100)};}
+    pct:Math.round((g.fit==null?clamp(total/g.km,0,1):(clamp(total/g.km,0,1)+clamp(fit.pts/g.fit,0,1))/2)*100)};} // 距離と体力の半分ずつ
   else if(stage===3)next={full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)};
   const lastRun=runs.length?runs[runs.length-1].d:'';
   return{stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
