@@ -283,7 +283,7 @@ function sizeKey(k,adj,P){
 const r5=x=>Math.round(x*2)/2;
 const SCHED_CACHE={};
 // 洋平さんが決めた日（12/7「明日10キロ本気走、木曜LSD」）：その週はこの日にそのポイント練習を置く（火曜の制限・間隔より優先）
-const KEY_PIN={'2026-12-08':'gate','2026-12-10':'long','2026-12-17':'gate'};
+const KEY_PIN={'2026-12-08':'gate','2026-12-12':'long','2026-12-17':'gate'};
 function weekSchedule(mon,R,t){
   R=(R||[]).filter(r=>r.runDist>0);t=t||today();
   const key=mon+'|'+t+'|'+R.length+'|'+(R[0]&&R[0].date)+'|'+sumKm(runsIn(R,mon,addDays(mon,6))).toFixed(2);if(SCHED_CACHE[key])return SCHED_CACHE[key];
