@@ -49,6 +49,9 @@ html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system
 .kind{border:2px solid var(--line);border-radius:16px;background:#fff;padding:6px 4px;text-align:center;font-size:13px;font-weight:800;cursor:pointer}
 .kind.on{border-color:#ff6a3d;background:#fff5ef}
 .loading{padding:40px 0;text-align:center;color:var(--sub);font-size:14px}
+.hc-pom{position:relative;display:inline-block}.hc-fx{position:absolute;font-size:18px;animation:tw 1.4s ease-in-out infinite}
+.hc-jump{animation:jump 1s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(0) scale(1.06,.94)}55%{transform:translateY(-8%) scale(.97,1.03)}80%{transform:translateY(0) scale(1.03,.97)}}
 .hc-bob{animation:bob 1.6s ease-in-out infinite;transform-origin:60px 104px}
 .hc-slow{animation:bob 3s ease-in-out infinite;transform-origin:60px 104px}
 .hc-wobble{animation:wob 1.2s ease-in-out infinite;transform-origin:60px 100px}
@@ -57,7 +60,7 @@ html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system
 @keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 @keyframes zz{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 @keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.hc-bob,.hc-slow,.hc-wobble,.hc-zz,.hc-twinkle,.hc-steam{animation:none}}
+@media (prefers-reduced-motion:reduce){.hc-jump,.hc-fx,.hc-bob,.hc-slow,.hc-wobble,.hc-zz,.hc-twinkle,.hc-steam{animation:none}}
 </style>
 </head>
 <body>

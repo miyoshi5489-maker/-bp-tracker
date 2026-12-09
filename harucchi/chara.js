@@ -71,7 +71,21 @@ function crown(){return `<g transform="translate(60 20)"><path d="M-14 6 l-3 -14
   <path d="M28 60 q-18 -10 -22 -30 q14 6 24 20z M92 60 q18 -10 22 -30 q-14 6 -24 20z" fill="#fff" stroke="#e0c46a" stroke-width="1.5" class="hc-wing"/>`;}
 function medal(){return `<g transform="translate(84 86)"><path d="M-4 -14 l4 8 l4 -8" stroke="#2e7dff" stroke-width="4" fill="none"/><circle r="7" fill="#ffd23f" stroke="#c99a00" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="7" font-weight="900" fill="#8a6a00">42</text></g>`;}
 
+// ── 12/10：AI（Gemini Nano Banana 3）で作った絵。色ちがいは色相をずらして作る ──
+const POM={pom_y:{name:'きいろ',f:'',about:'ぽんぽん触覚と赤いシューズの子'},pom_b:{name:'みずいろ',f:'hue-rotate(170deg) saturate(1.15)',about:'ぽんぽん触覚の色ちがい（みずいろ）'},pom_p:{name:'ももいろ',f:'hue-rotate(295deg) saturate(1.1)',about:'ぽんぽん触覚の色ちがい（ももいろ）'}};
+function pomImg(o){
+  const P=POM[o.kind],st=o.stage||0,m=o.mood||'normal',size=o.size||120;
+  let file='s'+st,extra='',cls='hc-bob',tf='';
+  if(st===0){cls=m==='happy'?'hc-wobble':'hc-bob';}
+  else if(m==='sleep'){file='sleep';cls='';}
+  else if(st===2&&['happy','fat','tired'].includes(m)){file=m;cls=m==='happy'?'hc-jump':m==='tired'?'hc-slow':'hc-bob';}
+  else if(m==='fat'){tf='transform:scale(1.22,.96);transform-origin:50% 100%;';}
+  else if(m==='tired'){cls='hc-slow';extra='<span class="hc-fx" style="right:4%;top:8%">💦</span>';}
+  else if(m==='happy'){cls='hc-jump';extra='<span class="hc-fx" style="left:0;top:4%">✨</span><span class="hc-fx" style="right:0;top:20%">✨</span>';}
+  return `<span class="hc-pom" style="width:${size}px;height:${size}px"><span class="${cls}" style="display:block;width:100%;height:100%"><img src="img/${file}.png" alt="${P.name}" draggable="false" style="width:100%;height:100%;object-fit:contain;object-position:50% 100%;${tf}${P.f?'filter:'+P.f+';':''}"></span>${extra}</span>`;
+}
 window.drawChara=function(o){
+  if(POM[o.kind])return pomImg(o);
   const kind=KINDS[o.kind]?o.kind:'egg',c=KINDS[kind],stage=o.stage||0,mood=o.mood||'normal',size=o.size||120;
   let inner='';
   if(stage===0)inner=egg(c,mood);
@@ -87,7 +101,7 @@ window.drawChara=function(o){
     <filter id="hc-pale"><feColorMatrix type="saturate" values=".35"/></filter></defs>
     <ellipse cx="60" cy="106" rx="${mood==='fat'?34:26}" ry="4" fill="#000" opacity=".12"/>${inner}</svg>`;
 };
-window.CHARA_KINDS=KINDS;
+window.CHARA_KINDS=POM;window.OLD_KINDS=KINDS;
 window.STAGE_NAMES=['たまご','あかちゃん','こども','おとな','完全体'];
 window.MOOD_NAMES={normal:'ふつう',happy:'ごきげん',fat:'ぽっちゃり',sleep:'寝込んでいる',tired:'つかれ顔'};
 })();

@@ -4,7 +4,7 @@
 const G=window.HarucchiGame;
 const SB='https://nuqhddzwjknoxrykfcrb.supabase.co';
 const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
-const DEF_KIND={me:'egg','西田勇貴':'drop','大喜多佑介':'flame'};
+const DEF_KIND={me:'pom_y','西田勇貴':'pom_b','大喜多佑介':'pom_p'};
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch{return d;}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -33,7 +33,7 @@ function build(D){
   AT=D.FL&&D.FL.at||'';
   const today=G.todayJST(),kinds=ld('harucchi_kind',{});
   const opt={rest:ld('harucchi_rest',[]),busy:ld('harucchi_busy',[])};
-  PEOPLE=[me,...fr].map(p=>({...p,kind:kinds[p.key]||DEF_KIND[p.key]||'egg',s:G.simulate(p,today,p.me?opt:{})}));
+  PEOPLE=[me,...fr].map(p=>({...p,kind:(CHARA_KINDS[kinds[p.key]]?kinds[p.key]:null)||DEF_KIND[p.key]||'pom_y',s:G.simulate(p,today,p.me?opt:{})}));
   // 並び：洋平さんをまん中に
   if(PEOPLE.length===3)PEOPLE=[PEOPLE[1],PEOPLE[0],PEOPLE[2]];
   if(!PEOPLE.some(p=>p.key===SEL))SEL='me';
