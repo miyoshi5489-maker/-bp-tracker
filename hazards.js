@@ -4,7 +4,7 @@
 // 新しいコースも ILLUS（図とルート）を入れるだけで自動で出る。結果は端末に保存して2回目から速くする。
 const HZ_VER=5;
 const HZ_CACHE={};
-function hzKey(key,n){return 'hz:'+HZ_VER+':'+key+':'+n;}
+function hzKey(key,n){const IL=typeof ILLUS!=='undefined'&&(ILLUS[key]||[]).find(v=>v.holes[n]);const h=IL&&IL.holes[n];/* ルートを直したら測り直す（12/9） */return 'hz:'+HZ_VER+':'+key+':'+n+(h?':'+JSON.stringify(h.r)+h.s:'');}
 function hzProject(r,px,py){ // ルートへの投影：沿った距離(px)と横のずれ(px、右がプラス)
   let best=null,acc=0;
   for(let i=1;i<r.length;i++){const ax=r[i-1][0],ay=r[i-1][1],bx=r[i][0],by=r[i][1];const L=Math.hypot(bx-ax,by-ay);const ux=(bx-ax)/L,uy=(by-ay)/L;
