@@ -46,6 +46,11 @@ function fitPts(runs,base,day){
 // 生まれる子のタイプ（12/10 洋平さんと決定：最初の2週間の走り方で決まる）
 //   コツコツ＝走った日数、じっくり＝1回の距離、スピード＝いつもより速いか、山のぼり＝1kmあたりの上り
 const TYPES={ko:'コツコツ',sp:'スピード',me:'じっくり',mt:'山のぼり'};
+// おとな・完全体は育て方で3通りに分かれる（12/10 洋平さん「進化の振り幅をもっと大きく」）
+//   b ちょうどいい育ち／o 走りすぎ育ち（つかれ顔の日が多い）／l サボり育ち（2日以上走らない日・ぽっちゃりの日が多い）
+const BRANCHES={b:'ちょうどいい育ち',o:'走りすぎ育ち',l:'サボり育ち'};
+const BR_SHARE=0.2;   // 生まれてからの日のうち2割以上で分かれる
+function branchOf(c){if(!c.days)return 'b';const o=c.tired/c.days,l=c.lazy/c.days;if(o>=BR_SHARE&&o>=l)return 'o';if(l>=BR_SHARE)return 'l';return 'b';}
 const paceOf=rs=>{const km=rs.reduce((a,r)=>a+r.km,0),sec=rs.reduce((a,r)=>a+(r.sec||0),0);return km&&sec?sec/km:0;};
 function typeOf(runs,to){
   const w=runs.filter(r=>r.d>=START&&r.d<=to),pre=runs.filter(r=>r.d<START&&r.d>=addDays(START,-60));
@@ -66,19 +71,21 @@ function simulate(p,today,opt){
   opt=opt||{};today=today||todayJST();
   const runs=(p.runs||[]).filter(r=>r.d&&r.km>0).sort((a,b)=>a.d<b.d?-1:1);
   const base=fitBase(runs);const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
-  let hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
+  let branch='',cnt={days:0,tired:0,lazy:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
   for(let d=START;d<=today;d=addDays(d,1)){
     const km=(byDay[d]||[]).reduce((a,r)=>a+r.km,0);
     if(km>0){belly=Math.min(100,belly+km*BELLY_PER_KM);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
     else{streak=0;if(stage>0&&!resting(opt.rest,d)&&diff(last,d)>RUN_FREE)belly=Math.max(0,belly-BELLY_DOWN);}
+    if(stage>=1){const k7=kmBetween(runs,addDays(d,-6),d).km,k28=kmBetween(runs,addDays(d,-34),addDays(d,-7)).km/4;
+      cnt.days++;if((k28>5&&k7>k28*1.3&&k7>15)||streak>=7)cnt.tired++;if((belly<FAT||diff(last,d)>=3)&&!resting(opt.rest,d))cnt.lazy++;}   // サボり＝2日以上空いた日・ぽっちゃりの日
     const f=fitPts(runs,base,d).pts;const was=stage;
     if(stage===0&&total>=GATES[0].km&&diff(START,d)>=HATCH_DAYS-1){stage=1;hatched=d;}
     else if(stage===1&&total>=GATES[1].km&&f>=GATES[1].fit)stage=2;
-    else if(stage===2&&total>=GATES[2].km&&f>=GATES[2].fit)stage=3;
+    else if(stage===2&&total>=GATES[2].km&&f>=GATES[2].fit){stage=3;branch=branchOf(cnt);}
     else if(stage===3&&maxRun>=42)stage=4;
     // 体力が本当に落ちた時だけ1段階戻る（その段階の条件より2点下）
     if(stage===3&&f<=GATES[2].fit-2)stage=2;else if(stage===2&&f<=GATES[1].fit-2)stage=1;
-    if(stage!==was)ev.push({d,t:stage>was?(stage===1?`うまれた！（${TYPES[typeOf(runs,d).type]}の子）`:`${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に進化！`):`体力が落ちて${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に戻った`});
+    if(stage!==was)ev.push({d,t:stage>was?(stage===1?`うまれた！（${TYPES[typeOf(runs,d).type]}の子）`:(stage===3?`おとなに進化！（${BRANCHES[branch]}）`:`${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に進化！`)):`体力が落ちて${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に戻った`});
     const st=resting(opt.rest,d)?'ok':belly<SICK?'sick':belly<FAT?'fat':'ok';
     if(st!==cond&&stage>0)ev.push({d,t:st==='sick'?'寝込んでしまった':st==='fat'?'ごろごろして、ぽっちゃりしてきた':'元気になった！'});
     cond=st;
@@ -105,9 +112,9 @@ function simulate(p,today,opt){
     pct:Math.round((g.fit==null?clamp(total/g.km,0,1):(clamp(total/g.km,0,1)+clamp(fit.pts/g.fit,0,1))/2)*100)};} // 距離と体力の半分ずつ
   else if(stage===3)next={full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)};
   const past=runs.filter(r=>r.d<=today);const lastRun=past.length?past[past.length-1].d:'';
-  return{type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
+  return{branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
     needKm:mood==='fat'?Math.ceil((FAT-belly)/BELLY_PER_KM):mood==='sleep'?Math.ceil((FAT-belly)/BELLY_PER_KM):0};
 }
-const API={TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
+const API={BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
 root.HarucchiGame=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

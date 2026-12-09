@@ -80,7 +80,7 @@ function pomImg(o){
   const st=o.stage||0,m=o.mood||'normal',size=o.size||120,t=POM[o.kind]?o.kind:'ko';
   let file,extra='',cls='hc-bob',tf='';
   if(st===0){file=o.egg||'egg';cls=file==='egg'?'hc-bob':'hc-wobble';}
-  else{file=t+'_s'+st;
+  else{file=st>=3?`${t}_${o.branch||'b'}${st}`:t+'_s'+st;
     if(m==='sleep'){file=t+'_sleep';cls='';}
     else if(st===2&&['happy','fat','tired'].includes(m)){file=t+'_'+m;cls=m==='happy'?'hc-jump':m==='tired'?'hc-slow':'hc-bob';}
     else if(m==='fat'){tf='transform:scale(1.22,.96);transform-origin:50% 100%;';}
