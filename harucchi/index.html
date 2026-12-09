@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>走るっち</title>
+<meta name="theme-color" content="#bfe7ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="走るっち">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="../app.css">
+<style>
+:root{--ink:#26303a;--sub:#6b7785;--card:#fff;--line:#e6ebf0;--ok:#21a366;--warn:#e8590c;--acc:#2e7dff}
+html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+.hc{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.hc-top{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 8px}
+.hc-logo{font-size:26px;font-weight:900;letter-spacing:.04em;color:#ff6a3d;text-shadow:0 2px 0 #fff}
+.hc-date{font-size:12px;color:var(--sub)}
+.garden{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(#bfe7ff 0%,#e7f6ff 55%,#9fdc7c 55%,#7ccb5c 100%);height:230px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.sun{position:absolute;right:18px;top:14px;width:34px;height:34px;border-radius:50%;background:#ffe066;box-shadow:0 0 0 8px rgba(255,224,102,.35)}
+.cloud{position:absolute;background:#fff;border-radius:20px;height:16px;opacity:.9}
+.track{position:absolute;left:-10%;right:-10%;bottom:20px;height:28px;border-radius:50%;background:#d98c5f;opacity:.55}
+.pals{position:absolute;inset:auto 0 26px 0;display:flex;justify-content:space-around;align-items:flex-end}
+.pal{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pal .tag{margin-top:-4px;font-size:11.5px;font-weight:800;background:rgba(255,255,255,.92);border-radius:999px;padding:2px 9px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.pal.sel .tag{background:var(--ink);color:#fff}
+.card2{background:var(--card);border-radius:20px;padding:16px;margin-top:12px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.h3{font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.08em;margin:0 0 8px}
+.who{display:flex;gap:12px;align-items:center}
+.who b{font-size:20px}
+.pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;margin:4px 4px 0 0}
+.say{margin-top:12px;background:#f5f8fb;border-radius:14px;padding:10px 12px;font-size:14.5px;line-height:1.6;position:relative}
+.say:before{content:"";position:absolute;left:28px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#f5f8fb}
+.meter{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.meter:first-of-type{border-top:0}
+.icons{font-size:19px;letter-spacing:1px;white-space:nowrap}
+.dim{filter:grayscale(1);opacity:.25}
+.num{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--sub);text-align:right}
+.bar{height:10px;border-radius:99px;background:#edf1f5;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb84d,#ff6a3d)}
+.note{font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btn{border:0;border-radius:14px;padding:12px 8px;font-size:14px;font-weight:800;background:#eef3f8;color:var(--ink);cursor:pointer}
+.btn.on{background:var(--ink);color:#fff}
+.ev{display:flex;gap:10px;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)}.ev:first-child{border-top:0}.ev span{color:var(--sub);width:46px;flex:none}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kind{border:2px solid var(--line);border-radius:16px;background:#fff;padding:6px 4px;text-align:center;font-size:13px;font-weight:800;cursor:pointer}
+.kind.on{border-color:#ff6a3d;background:#fff5ef}
+.loading{padding:40px 0;text-align:center;color:var(--sub);font-size:14px}
+.hc-bob{animation:bob 1.6s ease-in-out infinite;transform-origin:60px 104px}
+.hc-slow{animation:bob 3s ease-in-out infinite;transform-origin:60px 104px}
+.hc-wobble{animation:wob 1.2s ease-in-out infinite;transform-origin:60px 100px}
+.hc-zz{animation:zz 2s ease-in-out infinite}.hc-twinkle{animation:tw 1.4s ease-in-out infinite}.hc-steam{animation:zz 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes zz{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hc-bob,.hc-slow,.hc-wobble,.hc-zz,.hc-twinkle,.hc-steam{animation:none}}
+</style>
+</head>
+<body>
+<div class="hc">
+  <div class="hc-top"><div class="hc-logo">走るっち</div><div class="hc-date" id="hc-date"></div></div>
+  <div class="garden"><div class="sun"></div><div class="cloud" style="left:22px;top:26px;width:60px"></div><div class="cloud" style="left:120px;top:48px;width:44px"></div><div class="track"></div><div class="pals" id="pals"></div></div>
+  <div id="detail"><div class="loading">走るっちを呼んでいます…</div></div>
+</div>
+<script>var CUR='garden',CACHE=null;function show(){if(window.HC)HC.load(true);}</script>
+<script src="../auth.js"></script>
+<script src="chara.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

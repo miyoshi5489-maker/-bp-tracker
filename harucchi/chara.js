@@ -1,0 +1,93 @@
+// 走るっち：キャラの絵（SVG）。見た目は3案（しずく・たまご・ほのお）から選べる。
+// drawChara({kind, stage, mood, size}) → SVG文字列
+//   stage: 0 たまご / 1 あかちゃん / 2 こども / 3 おとな / 4 完全体
+//   mood : normal ふつう / happy ごきげん / fat ぽっちゃり / sleep 寝込む / tired つかれ顔
+(function(){
+const KINDS={
+  drop :{name:'しずく',  body:'#4fb3f6',dark:'#2b86c9',light:'#bfe5ff',shoe:'#ff5a5f',about:'汗のしずくの子。走るほど澄んだ青になる'},
+  egg  :{name:'たまご',  body:'#ffcf4a',dark:'#e0a514',light:'#fff1bf',shoe:'#2e7dff',about:'たまごっちのような丸い子。いちばん育てがいがある'},
+  flame:{name:'ほのお',  body:'#ff8a3d',dark:'#e05a14',light:'#ffd2a8',shoe:'#2bb673',about:'心の火の子。走るほど燃え上がる'}
+};
+// 体の形（こども〜おとなの基本形。中心は x60、足もとは y104）
+function bodyPath(kind){
+  if(kind==='drop')return 'M60 22 C70 38 92 52 92 74 A32 30 0 0 1 28 74 C28 52 50 38 60 22 Z';
+  if(kind==='flame')return 'M60 18 C66 34 78 30 76 44 C86 50 92 62 90 76 A30 28 0 0 1 30 76 C28 62 34 52 42 46 C40 36 52 34 50 24 C56 30 58 26 60 18 Z';
+  return 'M60 30 C80 30 92 52 92 72 A32 30 0 0 1 28 72 C28 52 40 30 60 30 Z';
+}
+function face(mood,cx,cy,s){
+  const k=s||1,ex=12*k,ey=cy-2*k;let eyes,mouth;
+  if(mood==='sleep'){eyes=`<path d="M${cx-ex-5*k} ${ey} q5 ${4*k} ${10*k} 0 M${cx+ex-5*k} ${ey} q5 ${4*k} ${10*k} 0" stroke="#3a2a2a" stroke-width="${2.2*k}" fill="none" stroke-linecap="round"/>`;
+    mouth=`<path d="M${cx-3*k} ${cy+9*k} h${6*k}" stroke="#3a2a2a" stroke-width="${2*k}" stroke-linecap="round"/>`;}
+  else if(mood==='happy'){eyes=`<path d="M${cx-ex-5*k} ${ey+2*k} q5 ${-7*k} ${10*k} 0 M${cx+ex-5*k} ${ey+2*k} q5 ${-7*k} ${10*k} 0" stroke="#3a2a2a" stroke-width="${2.6*k}" fill="none" stroke-linecap="round"/>`;
+    mouth=`<path d="M${cx-7*k} ${cy+6*k} q${7*k} ${9*k} ${14*k} 0 z" fill="#c0392b"/>`;}
+  else if(mood==='tired'){eyes=`<path d="M${cx-ex-5*k} ${ey} h${10*k} M${cx+ex-5*k} ${ey} h${10*k}" stroke="#3a2a2a" stroke-width="${2.6*k}" stroke-linecap="round"/><path d="M${cx-ex-5*k} ${ey-4*k} l${10*k} ${2*k} M${cx+ex+5*k} ${ey-4*k} l${-10*k} ${2*k}" stroke="#3a2a2a" stroke-width="${1.6*k}" stroke-linecap="round"/>`;
+    mouth=`<ellipse cx="${cx}" cy="${cy+10*k}" rx="${3.5*k}" ry="${4.5*k}" fill="#7a2a2a"/>`;}
+  else{eyes=[-1,1].map(d=>`<ellipse cx="${cx+d*ex}" cy="${ey}" rx="${4.2*k}" ry="${5.4*k}" fill="#3a2a2a"/><circle cx="${cx+d*ex+1.6*k}" cy="${ey-2*k}" r="${1.6*k}" fill="#fff"/>`).join('');
+    mouth=mood==='fat'?`<path d="M${cx-5*k} ${cy+9*k} q${5*k} ${-3*k} ${10*k} 0" stroke="#3a2a2a" stroke-width="${2*k}" fill="none" stroke-linecap="round"/>`
+      :`<path d="M${cx-6*k} ${cy+7*k} q${6*k} ${6*k} ${12*k} 0" stroke="#3a2a2a" stroke-width="${2.2*k}" fill="none" stroke-linecap="round"/>`;}
+  const cheek=[-1,1].map(d=>`<ellipse cx="${cx+d*21*k}" cy="${cy+5*k}" rx="${5*k}" ry="${3*k}" fill="#ff7b9c" opacity="${mood==='sleep'?.25:.55}"/>`).join('');
+  return eyes+cheek+mouth;
+}
+function legs(c,sc){const y=104;return [-1,1].map(d=>{const x=60+d*13*sc;return `<rect x="${x-3}" y="${y-12}" width="6" height="11" rx="3" fill="${c.dark}"/><path d="M${x-8} ${y} q0 -7 7 -7 h4 q6 0 6 7 z" fill="${c.shoe}"/><rect x="${x-8}" y="${y-1.5}" width="17" height="3" rx="1.5" fill="#fff"/>`;}).join('');}
+function arms(c,mood,sc){const y=mood==='happy'?60:72;const up=mood==='happy';
+  return [-1,1].map(d=>{const x=60+d*31*sc;return `<ellipse cx="${x}" cy="${y}" rx="5" ry="9" fill="${c.body}" stroke="${c.dark}" stroke-width="1.5" transform="rotate(${d*(up?-35:25)} ${x} ${y})"/>`;}).join('');}
+function egg(c,mood){
+  const crack=mood==='happy'?`<path d="M40 62 l6 -6 l6 6 l6 -7 l6 7 l6 -6 l6 6 l4 -4" stroke="#7a5a2a" stroke-width="2" fill="none"/>`:'';
+  return `<g class="hc-wobble"><ellipse cx="60" cy="68" rx="28" ry="35" fill="#fffdf6" stroke="#d9cfb8" stroke-width="2"/>
+    <path d="M33 74 q9 -8 18 0 t18 0 t18 0" stroke="${c.body}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="48" cy="52" r="5" fill="${c.body}"/><circle cx="70" cy="46" r="4" fill="${c.body}"/><circle cx="72" cy="90" r="4.5" fill="${c.light}"/>${crack}
+    ${mood==='sleep'?'':''}</g>`;
+}
+function bodyGroup(c,kind,stage,mood){
+  const sc=stage===1?.62:stage===2?.82:1;
+  const fat=mood==='fat';const sx=sc*(fat?1.3:1),sy=sc*(fat?.95:1);
+  const T=`translate(60 104) scale(${sx} ${sy}) translate(-60 -104)`;
+  const cy=kind==='egg'?72:76;
+  const pale=mood==='sleep'?' filter="url(#hc-pale)"':'';
+  let g=`<g transform="${T}"${pale}><path d="${bodyPath(kind)}" fill="${c.body}" stroke="${c.dark}" stroke-width="2.4"/>`;
+  if(kind==='flame')g+=`<path d="M60 44 C66 54 74 58 72 70 A12 12 0 0 1 48 70 C46 60 56 56 60 44 Z" fill="${c.light}" opacity=".55"/>`;
+  else g+=`<ellipse cx="${fat?60:46}" cy="${fat?84:52}" rx="${fat?18:7}" ry="${fat?10:10}" fill="#fff" opacity="${fat?.25:.35}"/>`;
+  if(kind==='egg')g+=`<path d="M60 30 q-4 -10 4 -14 q-2 8 4 10" fill="${c.dark}"/>`;
+  g+=`</g>`;
+  // 顔は横に伸ばさない（太っても顔はつぶれない）
+  const fy=104-(104-cy)*sy;g+=`<g transform="translate(60 ${fy}) scale(${sc}) translate(-60 -${cy})">${face(mood,60,cy,stage===1?1.15:1)}</g>`;
+  if(stage>=3){ // おとな：はちまき＋ゼッケン
+    const hy=104-(104-(kind==='drop'?56:kind==='flame'?52:50))*sy;
+    g+=`<path d="M${60-29*sx} ${hy} Q60 ${hy-6} ${60+29*sx} ${hy}" stroke="#ff3b3b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${60+28*sx} ${hy} l9 -6 M${60+28*sx} ${hy} l11 2" stroke="#ff3b3b" stroke-width="3.5" stroke-linecap="round"/>`;
+    g+=`<g transform="translate(60 ${104-(104-93)*sy})"><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#fff" stroke="#999" stroke-width=".8"/><text y="4" text-anchor="middle" font-size="9" font-weight="900" fill="#222">走</text></g>`;
+  }
+  return g;
+}
+function extras(mood,stage){
+  let s='';
+  if(mood==='tired')s+=`<path d="M92 46 q4 7 0 10 q-4 -3 0 -10z" fill="#7cc7ff"/><path d="M26 54 q3 6 0 8 q-3 -2 0 -8z" fill="#7cc7ff"/><path d="M50 18 q4 -6 0 -12 M60 16 q4 -6 0 -12 M70 18 q4 -6 0 -12" stroke="#bbb" stroke-width="2" fill="none" stroke-linecap="round" class="hc-steam"/>`;
+  if(mood==='happy'&&stage>0)s+=`<g class="hc-twinkle"><path d="M18 34 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#ffd23f"/><path d="M98 26 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#ffd23f"/></g>`;
+  return s;
+}
+function pillow(){return `<rect x="22" y="70" width="76" height="22" rx="11" fill="#fff" stroke="#d8d8d8"/>`;}
+function futon(){return `<rect x="8" y="90" width="104" height="24" rx="8" fill="#9ad0ec"/><path d="M8 97 h104" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="34" cy="104" r="3" fill="#fff" opacity=".6"/><circle cx="62" cy="106" r="3" fill="#fff" opacity=".6"/><circle cx="90" cy="104" r="3" fill="#fff" opacity=".6"/>
+  <text x="92" y="30" font-size="14" font-weight="900" fill="#7a8db0" class="hc-zz">Z</text><text x="102" y="18" font-size="10" font-weight="900" fill="#7a8db0" class="hc-zz">z</text>`;}
+function crown(){return `<g transform="translate(60 20)"><path d="M-14 6 l-3 -14 l9 7 l8 -12 l8 12 l9 -7 l-3 14 z" fill="#ffd23f" stroke="#c99a00" stroke-width="1.5"/><circle cx="0" cy="-2" r="2.5" fill="#ff3b6b"/></g>
+  <path d="M28 60 q-18 -10 -22 -30 q14 6 24 20z M92 60 q18 -10 22 -30 q-14 6 -24 20z" fill="#fff" stroke="#e0c46a" stroke-width="1.5" class="hc-wing"/>`;}
+function medal(){return `<g transform="translate(84 86)"><path d="M-4 -14 l4 8 l4 -8" stroke="#2e7dff" stroke-width="4" fill="none"/><circle r="7" fill="#ffd23f" stroke="#c99a00" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="7" font-weight="900" fill="#8a6a00">42</text></g>`;}
+
+window.drawChara=function(o){
+  const kind=KINDS[o.kind]?o.kind:'egg',c=KINDS[kind],stage=o.stage||0,mood=o.mood||'normal',size=o.size||120;
+  let inner='';
+  if(stage===0)inner=egg(c,mood);
+  else if(mood==='sleep'){ // 寝込む：ふとんに入って顔だけ出す
+    inner=pillow()+`<g transform="translate(0 6)">${bodyGroup(c,kind,stage,mood)}</g>`+futon();
+  }else{
+    const sc=stage===1?.62:stage===2?.82:1;
+    inner=`<g class="${mood==='tired'?'hc-slow':'hc-bob'}">${stage>=2?legs(c,mood==='fat'?sc*1.25:sc):''}${stage>=2?arms(c,mood,mood==='fat'?sc*1.25:sc):''}${bodyGroup(c,kind,stage,mood)}${stage===4?medal():''}</g>${stage===4?crown():''}${extras(mood,stage)}`;
+    if(stage===4)inner=`<circle cx="60" cy="66" r="52" fill="url(#hc-aura)"/>`+inner;
+  }
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="${c.name}">
+    <defs><radialGradient id="hc-aura"><stop offset="0" stop-color="#fff6b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></radialGradient>
+    <filter id="hc-pale"><feColorMatrix type="saturate" values=".35"/></filter></defs>
+    <ellipse cx="60" cy="106" rx="${mood==='fat'?34:26}" ry="4" fill="#000" opacity=".12"/>${inner}</svg>`;
+};
+window.CHARA_KINDS=KINDS;
+window.STAGE_NAMES=['たまご','あかちゃん','こども','おとな','完全体'];
+window.MOOD_NAMES={normal:'ふつう',happy:'ごきげん',fat:'ぽっちゃり',sleep:'寝込んでいる',tired:'つかれ顔'};
+})();
