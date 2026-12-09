@@ -1,7 +1,7 @@
 name: Garmin 自動取り込み
 on:
   schedule:
-    - cron: '10 * * * *'   # 毎時10分に1回だけ（12/7 洋平さんの指示）。仲間とゴルフは20時すぎの1回だけ（garmin_sync.py の _daily_due）
+    - cron: '10 * * * *'   # 毎時10分に1回だけ（12/7 洋平さんの指示）。仲間とゴルフは20時すぎの1回だけ（garmin_sync.py の _daily_due）。走った直後に読みたい時は、このファイルを少し変えてpushすると今すぐ取り込む
   workflow_dispatch: {}
   push:
     branches: [main]
