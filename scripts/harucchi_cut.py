@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""走るっちの絵の切り抜き（白背景 → 透明PNG、最大360px）。
+"""はしるもんの絵の切り抜き（白背景 → 透明PNG、最大360px）。
 使い方:
   1枚:   python3 scripts/harucchi_cut.py one 元.png 出力.png
   格子:  python3 scripts/harucchi_cut.py grid 元.png 列数 行数 出力フォルダ 名前1,名前2,...（左上から右へ、行ごと）

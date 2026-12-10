@@ -537,7 +537,7 @@ def main():
         if kind in RUN and a.get('vO2MaxValue'):
             row['note'] += f"｜VO2max {round(float(a['vO2MaxValue']), 1):g}"   # その日のランで出たVO2max
         if kind in RUN and a.get('elevationGain'):
-            row['note'] += f"｜上り {int(round(float(a['elevationGain'])))}m"   # 走るっちの「山のぼり」判定に使う
+            row['note'] += f"｜上り {int(round(float(a['elevationGain'])))}m"   # はしるもんの「山のぼり」判定に使う
         if kind in RUN:
             row.update(run_dist=km, run_time=sec, run_pace_min=pm, run_pace_sec=ps,
                        run_hr=int(round(a.get('averageHR') or 0)), run_cal=int(round(a.get('calories') or 0)))

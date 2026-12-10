@@ -1,4 +1,4 @@
-// 走るっち：画面（庭に3人の走るっちを並べ、タップした子の様子を下に出す）
+// はしるもん：画面（庭に3人のはしるもんを並べ、タップした子の様子を下に出す）
 //   数字（距離・回数・体力の値）は洋平さんの分だけ出す。2人の分はキャラの様子だけ（12/9 グリルミーで決定）
 (function(){
 const G=window.HarucchiGame;
@@ -21,7 +21,7 @@ async function fetchAll(){
   let FL=null;try{const b=await fetch(`${SB}/rest/v1/training_logs?select=note&id=eq.900000000000000001`,{headers:H});const j=b.ok?await b.json():[];const n=(j[0]&&j[0].note)||'';if(n.startsWith('[FRIENDS]'))FL=JSON.parse(n.slice(9));}catch{}
   sv('harucchi_cache',{mine,FL});return{mine,FL};
 }
-function fromCache(){ // 通信できない時：走るっちの前回分 → みよトレの記録
+function fromCache(){ // 通信できない時：はしるもんの前回分 → みよトレの記録
   const c=ld('harucchi_cache',null);if(c)return c;
   const recs=ld('yohei_bp_cache',[]);const mine=recs.filter(r=>r&&r.cat==='run'&&r.runDist>0).map(r=>({d:r.date,km:+r.runDist,sec:+r.runTime||0,hr:+r.runHr||0,vo2:vo2Of(r.note)}));
   return{mine,FL:ld('yohei_run_friends_live',null)};
@@ -67,7 +67,7 @@ function render(){
   const p=PEOPLE.find(x=>x.key===SEL);if(!p){$('detail').innerHTML='<div class="loading">まだ誰もいません</div>';return;}
   const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind]||{name:'なぞのたまご',about:''};
   const busyOn=ld('harucchi_busy',[]).includes(G.monday(G.todayJST()));
-  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,size:96})}<div><b>${esc(p.name)}の走るっち</b><div>
+  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
       <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span></div></div></div>
     <div class="say">${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
@@ -82,7 +82,7 @@ function render(){
     <div class="note">「今週は忙しい」…今週の目安を6割・回数を1回減らします。<br>「おやすみモード」…ケガや体調不良の時に。最大2週間、おなかが減りません。</div></div>`;
   if(s.events.length)h+=`<div class="card2"><p class="h3">できごと</p>${s.events.map(e=>`<div class="ev"><span>${md(e.d)}</span><b>${esc(e.t)}</b></div>`).join('')}</div>`;
   const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch));
-  h+=`<div class="card2"><p class="h3">走るっち図鑑（${seen.size}/12）</p><div class="zukan">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);
+  h+=`<div class="card2"><p class="h3">はしるもん図鑑（${seen.size}/12）</p><div class="zukan">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);
     return `<div class="zk${k===p.kind?' on':''}"><div class="zk-top">${drawChara({kind:k,stage:2,mood:'normal',size:58})}<div><b>${c.name}</b><div class="zk-who">${esc(who.join('・'))}</div></div></div>
       <div class="zk-row">${['b','o','l'].map(b=>`<div class="zk-f${seen.has(k+b)?'':' dark'}" title="${G.BRANCHES[b]}">${drawChara({kind:k,stage:4,branch:b,mood:'normal',size:46})}<span>${seen.has(k+b)?G.BRANCHES[b].replace('育ち',''):'？'}</span></div>`).join('')}</div></div>`;}).join('')}</div>
     <div class="note">最初の2週間の走り方で生まれる子が決まり（🟡コツコツ＝走った日数／🔵スピード＝いつもより速い／🟢じっくり＝1回の距離／🟤山のぼり＝坂）、おとな・完全体は育て方で3通りに大きく変身します（ちょうどいい／走りすぎ／サボり）。まだ誰も会っていない姿は影だけ。</div></div>`;

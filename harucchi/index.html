@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>走るっち</title>
+<title>はしるもん</title>
 <meta name="theme-color" content="#bfe7ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="走るっち">
+<meta name="apple-mobile-web-app-title" content="はしるもん">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -17,6 +17,7 @@
 html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
 .hc{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .hc-top{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 8px}
+.hc-copy{font-size:11px;font-weight:700;color:#9a6b4f;margin-top:-2px;letter-spacing:.1em}
 .hc-logo{font-size:26px;font-weight:900;letter-spacing:.04em;color:#ff6a3d;text-shadow:0 2px 0 #fff}
 .hc-date{font-size:12px;color:var(--sub)}
 .garden{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(#bfe7ff 0%,#e7f6ff 55%,#9fdc7c 55%,#7ccb5c 100%);height:230px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
@@ -70,9 +71,9 @@ html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system
 </head>
 <body>
 <div class="hc">
-  <div class="hc-top"><div class="hc-logo">走るっち</div><div class="hc-date" id="hc-date"></div></div>
+  <div class="hc-top"><div><div class="hc-logo">はしるもん</div><div class="hc-copy">だって走るもん</div></div><div class="hc-date" id="hc-date"></div></div>
   <div class="garden"><div class="sun"></div><div class="cloud" style="left:22px;top:26px;width:60px"></div><div class="cloud" style="left:120px;top:48px;width:44px"></div><div class="track"></div><div class="pals" id="pals"></div></div>
-  <div id="detail"><div class="loading">走るっちを呼んでいます…</div></div>
+  <div id="detail"><div class="loading">はしるもんを呼んでいます…</div></div>
 </div>
 <script>var CUR='garden',CACHE=null;function show(){if(window.HC)HC.load(true);}</script>
 <script src="../auth.js"></script>
