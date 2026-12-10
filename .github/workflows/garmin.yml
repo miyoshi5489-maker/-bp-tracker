@@ -18,6 +18,7 @@ jobs:
       GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
       SB_EMAIL: ${{ secrets.SB_EMAIL }}
       SB_PASSWORD: ${{ secrets.SB_PASSWORD }}
+      SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}   # 12/10 友だちの取り込み用（洋平さんがGitHubに入れる）
       FORCE_DAILY: ${{ contains(github.event.head_commit.message, '[friends]') && '1' || '' }}   # コミットに [friends] と書いた時だけ、仲間とゴルフを今すぐ読む
       SYNC_DAYS: ${{ contains(github.event.head_commit.message, '[full]') && '5500' || '7' }}   # ふだんは7日分。コミットに [full] と書いた時だけさかのぼって全部読む（12/8：pushですぐ取り込めるように）
     steps:

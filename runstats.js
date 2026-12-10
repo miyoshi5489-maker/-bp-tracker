@@ -2,7 +2,7 @@
 // ラン：篠山マラソン 3時間30分切り だけを考えたページ（記録はGarminから自動）
 // ─────────────────────────────────────────────
 (function(){
-const GOAL=3.5*3600;                       // 3時間30分
+const GOAL=3.5*3600,GOAL0=GOAL;                       // 3時間30分
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`;};
 
 // 予想タイムの推移（12/8 洋平さん「予想タイムの推移をグラフでも見たい」）：その日までの記録だけで runPred をその日ごとに計算し直す
@@ -13,7 +13,7 @@ window.PRED_PTS={};window.PRED_OPEN=window.PRED_OPEN||{};window.predFriend=funct
   const g=document.getElementById('pred-tip-'+id);g.style.display='';const [ln,c,rc,t1,t2]=g.children;ln.setAttribute('x1',cx);ln.setAttribute('x2',cx);c.setAttribute('cx',cx);c.setAttribute('cy',cy);
   t1.textContent=md(p.d);t2.textContent='予想 '+fmtT(p.v)+(p.both?'':'（①だけ）');const w=Math.max(t1.getComputedTextLength(),t2.getComputedTextLength())+16;let bx=cx+8;if(bx+w>P.W-2)bx=cx-8-w;let by=cy-42;if(by<2)by=cy+10;
   rc.setAttribute('x',bx);rc.setAttribute('y',by);rc.setAttribute('width',w);t1.setAttribute('x',bx+8);t1.setAttribute('y',by+13);t2.setAttribute('x',bx+8);t2.setAttribute('y',by+28);};
-function predChart(PR,t,o){o=o||{};const id=o.id||'me',col=o.color||'var(--accent)';let span=90;try{span=+localStorage.getItem(PRED_SPAN_KEY)||90;}catch{}
+function predChart(PR,t,o){o=o||{};const GOAL=o.goal||GOAL0;const id=o.id||'me',col=o.color||'var(--accent)';let span=90;try{span=+localStorage.getItem(PRED_SPAN_KEY)||90;}catch{}
   const L=predTrend(PR,t,span);if(L.length<2)return '';
   const W=358,H=170,l=40,r=10,tp=14,b=22;const vs=L.map(p=>p.v);let lo=Math.min(...vs,GOAL),hi=Math.max(...vs);lo=Math.floor((lo-300)/600)*600;hi=Math.ceil((hi+300)/600)*600;
   const N=span,X=k=>l+k/N*(W-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);
@@ -30,7 +30,7 @@ function predChart(PR,t,o){o=o||{};const id=o.id||'me',col=o.color||'var(--accen
    <div class="${o.compact?'mt-2 rounded-2xl border border-line p-3':'card p-4'}">${o.compact?`<div class="mb-1 flex items-center justify-between"><b class="text-[12.5px]">予想タイムの推移</b><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>`:''}<div class="flex items-baseline justify-between text-[12.5px]"><span class="text-muted">${md(first.d)} ${fmtT(first.v)} → 今</span><b class="num text-[16px]" style="color:${diff<=0?'var(--accent)':'#e65100'}">${fmtT(last.v)}（${diff<=0?'':'+'}${diff}分）</b></div>
    <svg id="pred-svg-${id}" data-noswipe viewBox="0 0 ${W} ${H}" class="mt-1 w-full" style="height:auto;touch-action:pan-y;cursor:crosshair" onpointerdown="predTip(event,'${id}')" onpointermove="if(event.buttons||event.pointerType==='touch')predTip(event,'${id}')">
     ${yt.map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-4}" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--muted)">${hm(v)}</text>`).join('')}
-    <line x1="${l}" x2="${W-r}" y1="${Y(GOAL)}" y2="${Y(GOAL)}" stroke="#d32f2f" stroke-dasharray="4 3"/><text x="${W-r}" y="${Y(GOAL)-4}" font-size="10" text-anchor="end" fill="#d32f2f">目標 3:30</text>
+    <line x1="${l}" x2="${W-r}" y1="${Y(GOAL)}" y2="${Y(GOAL)}" stroke="#d32f2f" stroke-dasharray="4 3"/><text x="${W-r}" y="${Y(GOAL)-4}" font-size="10" text-anchor="end" fill="#d32f2f">目標 ${o.goalLabel||'3:30'}</text>
     ${lines}
     <circle cx="${X(last.k)}" cy="${Y(last.v)}" r="3.5" fill="${col}"/>
     ${xt}<g id="pred-tip-${id}" style="display:none;pointer-events:none"><line y1="${tp}" y2="${H-b}" stroke="var(--muted)" stroke-dasharray="2 2"/><circle r="4.5" fill="var(--surface,#fff)" stroke="var(--accent)" stroke-width="2.2"/><rect rx="6" height="34" fill="var(--surface,#fff)" stroke="var(--line)"/><text font-size="10" fill="var(--muted)"></text><text font-size="12.5" font-weight="700" fill="var(--accent)"></text></g></svg>

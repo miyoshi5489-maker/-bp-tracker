@@ -662,6 +662,12 @@ def main():
             print('送れなかった行:', bad)
     print(f'Garmin: {len(acts)}件を確認、{len(rows)}件を記録（{start}〜）')
     print('ラン・ウォーク以外で入れなかった種類:', skipped)
+    # 12/10：友だちが自分のアカウントで入れたGarminからも取り込む（SB_SECRET_KEY があるときだけ）
+    try:
+        import friend_sync
+        friend_sync.main()
+    except Exception as e:
+        print('友だちの取り込みでエラー:', type(e).__name__, str(e)[:120])
 
 
 if __name__ == '__main__':

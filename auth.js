@@ -65,7 +65,7 @@ async function setPassword(password){
 let RECOVERY=false,LINK_ERR='';
 (function(){const h=location.hash.slice(1);if(!/access_token=|error=/.test(h))return;
   const q=new URLSearchParams(h);
-  if(q.get('access_token')){save(fromToken({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:parseInt(q.get('expires_in'))||3600,user:{}}));RECOVERY=q.get('type')==='recovery';}
+  if(q.get('access_token')){save(fromToken({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:parseInt(q.get('expires_in'))||3600,user:{}}));RECOVERY=q.get('type')==='recovery'||q.get('type')==='invite';} /* 12/10 招待メールから来た友だちも、ここでパスワードを決める */
   else LINK_ERR='メールのリンクの期限が切れています。もう一度「パスワードを忘れた」を押してください';
   history.replaceState(null,'',location.pathname+'#today');})();
 function signOut(){save(null);try{['yohei_bp_cache','yohei_sleep','yohei_run_friends_live'].forEach(k=>localStorage.removeItem(k));}catch{}location.reload();}
@@ -94,7 +94,7 @@ function showGate(){
     btn.disabled=true;btn.classList.add('opacity-60');const err=await fn(e,p);btn.disabled=false;btn.classList.remove('opacity-60');
     if(err==='CONFIRM'){msg('確認メールを送りました。メールのリンクを押したあと、ここで「ログイン」を押してください。',true);return;}
     if(err){msg(err);return;}
-    document.getElementById('auth-gate').remove();try{CACHE=null;}catch{}if(typeof show==='function')show(CUR||'today');};
+    document.getElementById('auth-gate').remove();try{CACHE=null;}catch{}if(await routeFriend())return;if(window.AFTER_LOGIN){window.AFTER_LOGIN();return;}if(typeof show==='function')show(CUR||'today');};
   document.getElementById('auth-in').onclick=e=>run(e.currentTarget,signIn);
   document.getElementById('auth-up').onclick=e=>run(e.currentTarget,signUp);
   document.getElementById('auth-show').onchange=e=>{document.getElementById('auth-pass').type=e.target.checked?'text':'password';};
@@ -116,13 +116,19 @@ function showNewPass(){
     if(p.length<8){m.textContent='8文字以上にしてください';m.classList.remove('hidden');return;}
     const btn=e.currentTarget;btn.disabled=true;const err=await setPassword(p);btn.disabled=false;
     if(err){m.textContent=err;m.classList.remove('hidden');return;}
-    document.getElementById('auth-gate').remove();if(typeof show==='function')show('today');};
+    document.getElementById('auth-gate').remove();if(await routeFriend())return;if(window.AFTER_LOGIN){window.AFTER_LOGIN();return;}if(typeof show==='function')show('today');};
 }
-window.AUTH={headers,signOut,session:load,showGate,user:()=>{const s=load();return s&&s.user;}};
+// 12/10 洋平さんの指示：洋平さん以外（西田くん・大喜多くん）がログインしたら、自分のランニングページ（friend.html）へ
+const OWNER='8065f21a-74a6-45c5-bfad-3007d5c31ef4';
+async function myId(){const s=load();if(!s||!s.access_token)return null;if(s.user&&s.user.id)return s.user.id;
+  try{const r=await fetch(URL_+'/auth/v1/user',{headers:await headers()});if(!r.ok)return null;const u=await r.json();const t=load();if(t){t.user={id:u.id,email:u.email};save(t);}return u.id;}catch{return null;}}
+async function routeFriend(){const id=await myId();if(id&&id!==OWNER&&!/friend\.html/.test(location.pathname)){location.replace('/friend.html');return true;}return false;}
+window.AUTH={headers,signOut,session:load,showGate,myId,routeFriend,OWNER,user:()=>{const s=load();return s&&s.user;}};
 // 開くたび・戻ってくるたびにログインを新しくしておく（ずっとログインしたままにする）
 function keepAlive(){const s=load();if(s&&s.refresh_token&&s.expires_at-600<Date.now()/1000)refresh(s);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAlive();});
 setInterval(keepAlive,10*60*1000);keepAlive();
 if(RECOVERY)document.addEventListener('DOMContentLoaded',showNewPass);
-else if(!load())document.addEventListener('DOMContentLoaded',showGate);
+else if(!load()){if(!window.NO_GATE)document.addEventListener('DOMContentLoaded',showGate);}
+else routeFriend();
 })();
