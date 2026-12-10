@@ -110,6 +110,7 @@ async function startAccount(){try{$('fp').innerHTML='<div class="card p-4 text-[
   catch(e){$('fp').innerHTML=`<div class="card p-4 text-[13px]">${esc(e.message||'開けませんでした')}</div>`;}}
 window.AFTER_LOGIN=()=>startAccount();
 async function startFriend(){
+  if(!window.AUTH){await new Promise(r=>{const x=document.createElement('script');x.src='auth.js';x.onload=x.onerror=r;document.head.appendChild(x);});} /* 古い friend.html がスマホに残っていても動くように */
   if(!location.hash||location.hash.length<5){if(AUTH.session())return startAccount();return;} /* ログイン画面は auth.js が出す */
 
   try{FD=await openData();window.RUN_RECS=[];window.RUN_FRIENDS_LIVE={people:[{name:FD.name,me:false,runs:FD.runs||[]}]};renderFriend();}
