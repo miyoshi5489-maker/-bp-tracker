@@ -199,5 +199,52 @@
    "harucchi/candidates/mt_s1_1.png"
   ],
   "model": "gemini-3-pro-image-preview"
+ },
+ "ko_fat": {
+  "done": "2026-12-10",
+  "files": [
+   "harucchi/candidates/ko_fat_1.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "nw_sanpo": {
+  "done": "2026-12-10",
+  "files": [
+   "harucchi/candidates/nw_sanpo_1.png",
+   "harucchi/candidates/nw_sanpo_2.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "nw_yoru": {
+  "done": "2026-12-10",
+  "files": [
+   "harucchi/candidates/nw_yoru_1.png",
+   "harucchi/candidates/nw_yoru_2.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "nw_asa": {
+  "done": "2026-12-10",
+  "files": [
+   "harucchi/candidates/nw_asa_1.png",
+   "harucchi/candidates/nw_asa_2.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "nw_ame": {
+  "done": "2026-12-10",
+  "files": [
+   "harucchi/candidates/nw_ame_1.png",
+   "harucchi/candidates/nw_ame_2.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "nw_guta": {
+  "done": "2026-12-10",
+  "files": [
+   "harucchi/candidates/nw_guta_1.png",
+   "harucchi/candidates/nw_guta_2.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
  }
 }
