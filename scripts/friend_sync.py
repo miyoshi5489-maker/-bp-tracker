@@ -134,6 +134,20 @@ def _acts(api, uid, first):
     return rows
 
 
+FREC_ID = 900000000000000010   # 12/11 仲間の回復力（本人が見せると選んだ人だけ）を洋平さんの行に置く（date 2000-01-10）
+
+
+def _rec7(days):
+    """直近7日の安静時心拍・睡眠スコア・睡眠時間の平均（回復力の元）。数字はログに出さない"""
+    ks = sorted(days.keys())[-7:]
+    def av(f):
+        v = [f(days[k]) for k in ks]
+        v = [x for x in v if x]
+        return round(sum(v) / len(v), 1) if v else None
+    r = {'rhr': av(lambda d: d.get('rhr') if d.get('rhr') and 35 <= d['rhr'] <= 70 else None), 's': av(lambda d: d.get('s')), 'h': av(lambda d: (d.get('t') or 0) / 3600 or None)}
+    return r if any(r.values()) else None
+
+
 def main():
     if not os.environ.get('SB_SECRET_KEY'):
         print('友だちの取り込み：SB_SECRET_KEY がまだないので飛ばします')
@@ -146,6 +160,7 @@ def main():
     now = datetime.now(JST).strftime('%Y-%m-%d %H:%M')
     since = (date.today() - timedelta(days=400)).isoformat()
     people = [{'uid': OWNER, 'name': '洋平さん', 'goal': '3:30', 'runs': _runs(OWNER, since)}]
+    frec = []   # 12/11 回復力を仲間に見せると本人が選んだ人だけ（[GOAL] の shareRec）
     ok = ng = 0
     for u in friends:
         uid = u['id']
@@ -153,6 +168,8 @@ def main():
         N = _notes(uid)
         goal = N.get('[GOAL]') or {}
         rows = []
+        sl = None
+        gname = ''
         if N.get('[GCRED]'):
             cred = {}
             try:
@@ -171,6 +188,10 @@ def main():
                         goal['name'] = api.get_full_name() or ''
                     except Exception:
                         pass
+                try:
+                    gname = api.get_full_name() or ''
+                except Exception:
+                    gname = ''
                 rows.append(_row(uid, B + 5, '2000-01-15', '[GSTAT]' + json.dumps({'ok': True, 'at': now}, ensure_ascii=False)))
                 ok += 1
             except Exception as e:
@@ -187,13 +208,21 @@ def main():
                 G.http('POST', G.SB_URL + '/rest/v1/training_logs', rows, {**_svc(), 'Prefer': 'resolution=merge-duplicates'})
             except Exception as e:
                 print('友だちの記録を送れませんでした:', type(e).__name__)
-        people.append({'uid': uid, 'name': goal.get('name') or (u.get('email') or '').split('@')[0], 'goal': goal.get('goal') or '', 'runs': _runs(uid, since)})
+        person = {'uid': uid, 'name': goal.get('name') or (u.get('email') or '').split('@')[0], 'goal': goal.get('goal') or '', 'runs': _runs(uid, since)}
+        if goal.get('shareRec'):
+            rec = _rec7((sl or {}).get('days') or (N.get('[SLEEP]') or {}).get('days') or {})
+            if rec:
+                person['rec'] = rec
+                frec.append({'name': person['name'], 'gname': gname, 'rec': rec})
+        people.append(person)
     # 仲間の欄（走りだけ）を、友だち一人ひとりの行に入れる
     share = []
     for u in friends:
         B = base_id(u['id'])
-        body = {'at': now, 'people': [{'uid': p['uid'], 'name': p['name'], 'goal': p['goal'], 'runs': p['runs']} for p in people if p['uid'] != u['id']]}
+        body = {'at': now, 'people': [{**{'uid': p['uid'], 'name': p['name'], 'goal': p['goal'], 'runs': p['runs']}, **({'rec': p['rec']} if p.get('rec') else {})} for p in people if p['uid'] != u['id']]}
         share.append(_row(u['id'], B + 4, '2000-01-01', '[FRIENDS]' + json.dumps(body, ensure_ascii=False, separators=(',', ':'))))
+    # 洋平さんのアプリの仲間のカード用（回復力を見せると選んだ人だけ）
+    share.append(_row(OWNER, FREC_ID, '2000-01-10', '[FREC]' + json.dumps({'at': now, 'people': frec}, ensure_ascii=False, separators=(',', ':'))))
     if share:
         try:
             G.http('POST', G.SB_URL + '/rest/v1/training_logs', share, {**_svc(), 'Prefer': 'resolution=merge-duplicates'})

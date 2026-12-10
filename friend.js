@@ -35,12 +35,12 @@ async function encCred(pub,obj){const b=x=>Uint8Array.from(atob(x),c=>c.charCode
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));
   const wk=await crypto.subtle.encrypt({name:'RSA-OAEP'},pk,await crypto.subtle.exportKey('raw',k));return {v:1,k:e(wk),iv:e(iv),ct:e(ct)};}
 window.accSave=async function(){const m=$('acc-msg');const say=(t,ok)=>{m.textContent=t;m.style.color=ok?'var(--accent)':'#d32f2f';};
-  try{const name=$('acc-name').value.trim(),gs=$('acc-goal').value.trim(),em=$('acc-gem').value.trim(),pw=$('acc-gpw').value;
+  try{const name=$('acc-name').value.trim(),gs=$('acc-goal').value.trim(),shareRec=$('acc-rec').checked,em=$('acc-gem').value.trim(),pw=$('acc-gpw').value;
     if(gs&&!toSec(gs)){say('目標タイムは 3:59 のように「時間:分」で入れてください');return;}
-    await saveRow(ACC.B+2n,'2000-01-12','[GOAL]'+JSON.stringify({name,goal:gs}));
+    await saveRow(ACC.B+2n,'2000-01-12','[GOAL]'+JSON.stringify({name,goal:gs,shareRec}));
     if(em||pw){if(!em||!pw){say('Garminのメールとパスワードを両方入れてください');return;}if(!ACC.pub){say('目標は保存しました。Garminをつなぐ準備がまだです（洋平さんの設定待ち）');return;}
       await saveRow(ACC.B+1n,'2000-01-11','[GCRED]'+JSON.stringify(await encCred(ACC.pub,{email:em,password:pw})));$('acc-gpw').value='';}
-    say('保存しました。Garminの記録は、次の毎時10分ごろの取り込みから入ります',true);await loadAcc();renderAcc();}catch(e){say(e.message||'保存できませんでした');}};
+    say('保存しました。Garminの記録は、次の毎時23分ごろの取り込みから入ります',true);await loadAcc();renderAcc();}catch(e){say(e.message||'保存できませんでした');}};
 function sleepCard(S){const D=(S&&S.days)||{};const ks=Object.keys(D).sort().slice(-7);if(!ks.length)return '';const last=D[ks[ks.length-1]];
   const av=f=>{const v=ks.map(k=>f(D[k])).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
   const h=x=>x==null?'—':(x/3600).toFixed(1)+'時間';const r=x=>x==null?'—':Math.round(x);
@@ -54,13 +54,14 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
   const others=((A.fr&&A.fr.people)||[]).filter(p=>p.uid!==A.uid);
   window.FRIEND_SLEEP=A.sleep||{};window.RUN_FRIENDS_LIVE={people:[{name,me:false,self:true,runs:R},...others.map(p=>({name:p.name,me:false,runs:p.runs||[]}))]};
   const D=(A.sleep&&A.sleep.days)||{};const rk=Object.keys(D).sort().slice(-14).map(k=>D[k].rhr).filter(v=>v>=35&&v<=80);const rest=rk.length?rk.reduce((a,b)=>a+b,0)/rk.length:60;
-  const st=A.stat;const conn=A.cred?(st?(st.ok?`<span style="color:var(--accent)">Garminとつながっています（${esc(st.at)}）</span>`:`<span style="color:#d32f2f">Garminにつながりませんでした：${esc(st.msg||'')}。メールとパスワードを確かめて、もう一度保存してください</span>`):'Garminのログインを受け取りました。次の取り込み（毎時10分ごろ）を待っています'):'まだGarminとつながっていません';
+  const st=A.stat;const conn=A.cred?(st?(st.ok?`<span style="color:var(--accent)">Garminとつながっています（${esc(st.at)}）</span>`:`<span style="color:#d32f2f">Garminにつながりませんでした：${esc(st.msg||'')}。メールとパスワードを確かめて、もう一度保存してください</span>`):'Garminのログインを受け取りました。次の取り込み（毎時23分ごろ）を待っています'):'まだGarminとつながっていません';
   $('fp').innerHTML=`
   <div class="flex items-baseline justify-between"><h1 class="text-[20px] font-bold">${esc(name)}のラン</h1><button class="text-[11px] text-muted underline" onclick="AUTH.signOut()">ログアウト</button></div>
   <details class="card p-4" ${A.cred&&g?'':'open'}><summary class="cursor-pointer text-[13px] font-bold">⚙️ 目標タイムとGarmin <span class="font-normal text-[11.5px]">${conn}</span></summary>
    <div class="mt-2 grid gap-2 text-[12.5px]">
     <label>表示する名前<input id="acc-name" class="inp" value="${esc(A.goal.name||'')}" placeholder="${esc(name)}"></label>
     <label>篠山の目標タイム（例 3:59）<input id="acc-goal" class="inp" inputmode="numeric" value="${esc(A.goal.goal||'')}" placeholder="3:59"></label>
+    <label class="flex items-start gap-2 rounded-xl p-2" style="background:var(--line)"><input id="acc-rec" type="checkbox" class="mt-0.5" ${A.goal.shareRec?'checked':''}><span>ランナーカードの「回復力」を仲間に見せる<span class="block text-[10.5px] text-muted">オンにすると、回復力の点数と元の7日平均（安静時心拍・睡眠スコア・睡眠時間）が仲間にも見えます。毎日の睡眠の中身やHRVは見えません。オフなら自分だけ。</span></span></label>
     <label>Garmin Connectのメール<input id="acc-gem" class="inp" type="email" autocomplete="off" autocapitalize="none"></label>
     <label>Garmin Connectのパスワード<input id="acc-gpw" class="inp" type="password" autocomplete="off"></label>
     <div class="text-[11px] leading-relaxed text-muted">Garminのパスワードは、このスマホの中で暗号にしてから保存します。開けるのは毎時の自動の取り込みだけで、画面にも洋平さんにも出ません。2段階認証を使っていると、つながりません。</div>
@@ -78,7 +79,7 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
   <h2 class="h2">最近のラン</h2><div class="card p-4 text-[12.5px] leading-relaxed">${R.slice(0,10).map(r=>`${md(r.d)} ${km1(r.km)}km・${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')||'まだありません（Garminとつながると入ります）'}</div>
   ${others.length?`<h2 class="h2">仲間（走りだけ）</h2>${others.map(p=>{const pr=window.RUNPRED((p.runs||[]).slice().sort((a,b)=>a.d<b.d?1:-1),t);const w7=(p.runs||[]).filter(r=>r.d>addDays(t,-7)).reduce((a,r)=>a+r.km,0);const S=TSTATUS.statusAt(p.runs||[],t,{rest:60,max:190,race:PLAN.RACE});
     return `<div class="card p-4 text-[12.5px]"><div class="flex items-baseline justify-between"><b class="text-[14px]">${esc(p.name)}</b><span style="color:${TSTATUS.TS[S.key].c}">● ${TSTATUS.TS[S.key].jp}</span></div><div class="mt-1 grid grid-cols-3 gap-2 text-center"><div><div class="text-[10.5px] text-muted">フルの予想</div><div class="num font-bold">${pr.pro?FMTT(pr.pro):'—'}</div></div><div><div class="text-[10.5px] text-muted">直近7日</div><div class="num font-bold">${km1(w7)}km</div></div><div><div class="text-[10.5px] text-muted">目標</div><div class="num font-bold">${esc(p.goal||'—')}</div></div></div></div>`;}).join('')}`:''}
-  <div class="text-[11px] leading-relaxed text-muted">自分のGarminから、毎時10分ごろに自動で取り込みます。睡眠・安静時心拍・HRVは自分だけに出て、仲間には走りの記録だけが見えます。</div>`;}
+  <div class="text-[11px] leading-relaxed text-muted">自分のGarminから、毎時23分ごろに自動で取り込みます。睡眠・安静時心拍・HRVは自分だけに出て、仲間には走りの記録だけが見えます。</div>`;}
 async function startAccount(){try{$('fp').innerHTML='<div class="card p-4 text-[13px] text-muted">読み込み中…</div>';await loadAcc();if(ACC.uid===AUTH.OWNER){location.replace('/index.html');return;}renderAcc();}
   catch(e){$('fp').innerHTML=`<div class="card p-4 text-[13px]">${esc(e.message||'開けませんでした')}</div>`;}}
 window.AFTER_LOGIN=()=>startAccount();
