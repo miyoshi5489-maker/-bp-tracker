@@ -1,7 +1,9 @@
 // 仲間のランニングページ（12/10 洋平さんの指示）。リンクの # のあと「ファイル名.鍵」で、f/ファイル名.json の暗号を開く。
 // 記録はGarminのランニングチャレンジから（洋平さんの取り込みが毎日20時すぎに更新）。データはこの端末とリンクの中だけ。
 window.FRIEND_MODE=true;
-const DOW='日月火水木金土';
+const {pad,ymd,parse,addDays,diffDays,mondayOf,today}=PLAN.util;
+const DOW=['日','月','火','水','木','金','土'];
+const km1=n=>(Math.round(n*10)/10).toFixed(1);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}（${DOW[d.getDay()]}）`;};
