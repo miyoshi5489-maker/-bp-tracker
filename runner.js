@@ -8,7 +8,7 @@ const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
 const lin=(v,lo,hi)=>clamp((v-lo)/(hi-lo)*100);
 // 12/11 精度：坂の補正（上り1mを平地3m分。出発と戻りが同じコースで、下りで少し取り返す分を引いた値。ストラバのGAPの坂の重さから）
 const UPM=3;
-// ピッチは速く走るほど上がる（1km/hで約3.5歩/分）ので、時速12km（5'00"/km）に直してから比べる
+// ピッチは速く走るほど上がる（1km/hで約3歩/分）ので、時速12km（5'00"/km）に直してから比べる
 const cadAt12=(cad,kmh)=>cad+(12-Math.max(7,Math.min(18,kmh)))*3;
 const median=a=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null;};
 const avg=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((p,c)=>p+c,0)/a.length:null;};
