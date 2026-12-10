@@ -144,6 +144,7 @@ def main():
         goal = N.get('[GOAL]') or {}
         rows = []
         if N.get('[GCRED]'):
+            cred = {}
             try:
                 cred = decrypt_cred(key, N['[GCRED]'])
                 tok = os.path.join(G.TOKENS, 'f_' + uid[:8])
@@ -166,7 +167,11 @@ def main():
                 msg = 'メールかパスワードが違うか、2段階認証が入っています' if 'auth' in str(e).lower() or '401' in str(e) or 'login' in str(e).lower() else 'Garminにつながりませんでした'
                 rows.append(_row(uid, B + 5, '2000-01-15', '[GSTAT]' + json.dumps({'ok': False, 'at': now, 'msg': msg}, ensure_ascii=False)))
                 ng += 1
-                print('友だちの取り込み：1人つながりませんでした（', type(e).__name__, '）')
+                why = str(e)
+                for w in (cred.get("email") or "", cred.get("password") or ""):
+                    if w:
+                        why = why.replace(w, '***')
+                print('友だちの取り込み：1人つながりませんでした（', type(e).__name__, '）', why[:160])
         if rows:
             try:
                 G.http('POST', G.SB_URL + '/rest/v1/training_logs', rows, {**_svc(), 'Prefer': 'resolution=merge-duplicates'})
