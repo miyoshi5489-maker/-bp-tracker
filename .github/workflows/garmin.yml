@@ -5,7 +5,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ['.github/workflows/garmin.yml', 'scripts/garmin_sync.py']
+    paths: ['.github/workflows/garmin.yml', 'scripts/garmin_sync.py', 'scripts/friend_sync.py']
 concurrency: garmin
 permissions:
   contents: write   # 仲間のページのデータ（暗号）を f/ に置くため（12/10）
