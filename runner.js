@@ -42,7 +42,8 @@ function raw(R,t,me){R=R.filter(r=>r.d<=t&&r.km>0&&r.sec>0);const y=addDays(t,-3
   if(me==='self'){/* 12/10 友だちの本人のカード：自分のGarminの睡眠（[SLEEP]）とランのピッチで回復力・効率も出す */const S=(window.FRIEND_SLEEP||{}).days||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
     o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr;return x>=35&&x<=70?x:null;}));o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
     const cr=R.filter(r=>r.d>addDays(t,-42)&&r.cad>0);o.cadRaw=cr.length?avg(cr.map(r=>r.cad)):null;o.cad=cr.length?avg(cr.map(r=>cadAt12(r.cad,r.km/(r.sec/3600)))):null;const lc=cr.filter(r=>r.km>=10);o.longCad=lc.length?avg(lc.map(r=>r.cad)):null;}
-  else if(me){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
+  else if(!me){/* 12/11 仲間のカードにも効率（ランの平均ピッチ・走りのデータなので見せ合ってよい）。回復力は睡眠なので本人だけ */const cr=R.filter(r=>r.d>addDays(t,-42)&&r.cad>0);if(cr.length){o.cadRaw=avg(cr.map(r=>r.cad));o.cad=avg(cr.map(r=>cadAt12(r.cad,r.km/(r.sec/3600))));}}
+  if(me&&me!=='self'){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
     o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr??(H[d]||{}).rhr;return x>=35&&x<=70?x:null;}));/* 時計を夜つけていない日の昼の心拍（90〜130台）は外す */o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
     const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const segs=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]));const cc=c=>c<120?c*2:c;o.cadRaw=segs.length?avg(segs.map(x=>cc(x[2]))):null;o.cad=segs.length?avg(segs.map(x=>cadAt12(cc(x[2]),360/x[0]))):null;
     const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>r.s.filter(x=>x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
@@ -54,6 +55,7 @@ function score(o,s,me){const S=SC[s];const v={};
   v.steady=o.cv!=null&&o.wk>0?lin(o.cv,S.steady[0],S.steady[1]):0;
   v.cont=clamp(o.days/S.cont[0]*100);
   if(me){const parts=[];if(o.rhr)parts.push(lin(o.rhr,S.rec[0],S.rec[1]));if(o.sScore)parts.push(clamp(o.sScore));if(o.sH)parts.push(lin(o.sH,5,8));v.rec=parts.length?avg(parts):null;v._recN=parts.length;v.eff=o.cad?lin(o.cad,S.eff[0],S.eff[1]):null;}
+  if(!me&&o.cad)v.eff=lin(o.cad,S.eff[0],S.eff[1]);
   Object.keys(v).forEach(k=>{if(v[k]!=null)v[k]=Math.round(v[k]*10)/10;});v.total=Math.round(avg(AB.map(([k])=>v[k]))*10)/10;return v;}
 // 特殊能力（記録から自動で付く）
 function skills(R,t,o,me){const out=[];const add=(c,n,why)=>out.push({c,n,why});R=R.filter(r=>r.d<=t);
@@ -99,7 +101,7 @@ function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)
   const lab=keys.map(([k,n],i)=>{const [x,y]=pt(i,1.25);return `<text x="${x}" y="${y+4}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${n}</text>`;}).join('');
   return `<svg viewBox="0 0 220 200" class="mx-auto w-full" style="max-width:240px">${grid}<polygon points="${shape}" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="2"/>${lab}</svg>`;}
 const CHIP={gold:['金特','#b8860b','#fff4cc'],blue:['青特','#1e6fd9','#e3efff'],red:['赤特','#d32f2f','#fde8e8']};
-function card(p,t,s){const o=raw(p.R,t,p.me),v=score(o,s,p.me),b=score(raw(p.R,addDays(t,-7),p.me),s,p.me);const keys=p.me?[...AB,...AB_ME]:AB;const rk=rank(v.total);
+function card(p,t,s){const o=raw(p.R,t,p.me),v=score(o,s,p.me),b=score(raw(p.R,addDays(t,-7),p.me),s,p.me);const keys=p.me?[...AB,...AB_ME]:(v.eff!=null?[...AB,['eff','効率']]:AB);const rk=rank(v.total);
   const sk=skills(p.R,t,o,p.me),inj=injury(p.R,t,o,p.me),lv=level(p.R,t);const fmt=x=>x==null?'—':x.toFixed(1);
   const why={speed:o.t5?`5km換算 ${fmtT(o.t5)}（直近1年で一番速いラン）`:'3km以上のランがない',end:`週平均 ${o.wk.toFixed(1)}km・最長 ${o.long.toFixed(1)}km`,cardio:o.cardio?`1拍あたり ${o.cardio.toFixed(2)}m（6週の3km以上 ${o.cardioN}本の真ん中・${o.upKnown?'上りを補正':'上りの記録なし'}）`:'心拍のあるランがない',
     steady:o.cv!=null?`8週の週の距離の波 ${o.cv.toFixed(0)}％（増やしている流れは除く${o.zero?`・走らなかった週 ${o.zero}`:''}）`:'—',cont:`28日で ${o.days}日`,rec:`安静時心拍 ${o.rhr?Math.round(o.rhr):'—'}・睡眠スコア ${o.sScore?Math.round(o.sScore):'—'}・睡眠 ${o.sH?o.sH.toFixed(1)+'時間':'—'}（7日平均）`,eff:o.cad?`ピッチ ${Math.round(o.cadRaw)}（速さをそろえると ${Math.round(o.cad)}：5'00"/kmで走った時の見込み）`:'—'};
@@ -126,6 +128,8 @@ function criteria(p,t,s){const S=SC[s],o=raw(p.R,t,p.me),v=score(o,s,p.me);const
    ['cardio','心肺','心拍1拍で進む距離（上り1mを平地3m分に補正・6週の3km以上の真ん中）',`${S.cardio[0]}m`,`${S.cardio[1]}m`,o.cardio?o.cardio.toFixed(2)+'m':'—'],
    ['steady','安定感','8週の週の距離の波（計画どおり増やす分は除く。小さいほど良い）',`${S.steady[0]}%`,`${S.steady[1]}%`,o.cv!=null?Math.round(o.cv)+'%':'—'],
    ['cont','継続力','28日で走った日数','0日',`${S.cont[0]}日`,`${o.days}日`]];
+  const effRow=['eff','効率','ピッチを5\'00"/kmの速さにそろえた値（1km/hで3歩/分）',`${S.eff[0]}`,`${S.eff[1]}`,o.cad?`${Math.round(o.cad)}（実際${Math.round(o.cadRaw)}）`:'—'];
+  if(!p.me&&o.cad)rows.push(effRow);
   if(p.me)rows.push(['rec','回復力','安静時心拍・睡眠スコア・睡眠時間（7日平均）の平均',`心拍${S.rec[0]}・スコア0・5時間`,`心拍${S.rec[1]}・スコア100・8時間`,`心拍${o.rhr?Math.round(o.rhr):'—'}・${o.sScore?Math.round(o.sScore):'—'}・${o.sH?o.sH.toFixed(1)+'時間':'—'}`],
    ['eff','効率','ピッチを5\'00"/kmの速さにそろえた値（1km/hで3歩/分）',`${S.eff[0]}`,`${S.eff[1]}`,o.cad?`${Math.round(o.cad)}（実際${Math.round(o.cadRaw)}）`:'—']);
   return `<details class="card p-3" open><summary class="cursor-pointer text-[13px] font-bold">📏 各項目の基準（${S.label}）</summary>

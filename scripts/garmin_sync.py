@@ -95,7 +95,8 @@ def friends(api, my_name, my_full=''):
                         continue
                     person['runs'].append({'d': (a.get('startTimeLocal') or '')[:10], 'km': km, 'sec': sec,
                                            'hr': int(round(a.get('averageHR') or 0)), 'vo2': a.get('vO2MaxValue') or 0,
-                                           'up': int(round(a.get('elevationGain') or 0))})
+                                           'up': int(round(a.get('elevationGain') or 0)),
+                                           'cad': int(round(a.get('averageRunningCadenceInStepsPerMinute') or 0))})   # 12/11 仲間のカードにも効率を出す
             except Exception as e:
                 print('仲間のランを読めませんでした:', str(e)[:120])
         out['people'].append(person)
