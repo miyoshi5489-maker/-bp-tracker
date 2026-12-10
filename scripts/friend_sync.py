@@ -94,7 +94,14 @@ def _runs(uid, since):
     for r in rows:
         import re
         m = re.search(r'VO2max\s*(\d+(?:\.\d+)?)', r.get('note') or '')
-        out.append({'d': r['date'][:10], 'km': float(r['run_dist']), 'sec': int(r['run_time'] or 0), 'hr': int(r['run_hr'] or 0), 'vo2': float(m.group(1)) if m else 0})
+        u = re.search(r'上り\s*(\d+)m', r.get('note') or '')
+        c = re.search(r'ピッチ\s*(\d+)', r.get('note') or '')
+        x = {'d': r['date'][:10], 'km': float(r['run_dist']), 'sec': int(r['run_time'] or 0), 'hr': int(r['run_hr'] or 0), 'vo2': float(m.group(1)) if m else 0}
+        if u:
+            x['up'] = int(u.group(1))   # 12/11 心肺の坂の補正
+        if c:
+            x['cad'] = int(c.group(1))
+        out.append(x)
     return out
 
 

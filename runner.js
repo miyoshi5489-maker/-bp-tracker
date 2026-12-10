@@ -6,12 +6,17 @@
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const P=n=>String(n).padStart(2,'0');return h?`${h}:${P(m)}:${P(x)}`:`${m}:${P(x)}`;};
 const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
 const lin=(v,lo,hi)=>clamp((v-lo)/(hi-lo)*100);
+// 12/11 精度：坂の補正（上り1mを平地3m分。出発と戻りが同じコースで、下りで少し取り返す分を引いた値。ストラバのGAPの坂の重さから）
+const UPM=3;
+// ピッチは速く走るほど上がる（1km/hで約3.5歩/分）ので、時速12km（5'00"/km）に直してから比べる
+const cadAt12=(cad,kmh)=>cad+(12-Math.max(7,Math.min(18,kmh)))*3.5;
+const median=a=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null;};
 const avg=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((p,c)=>p+c,0)/a.length:null;};
 const SCALE_KEY='yohei_runner_scale';
 // 物差し（S＝100点の所と0点の所）。プロ基準はプロランナーが上端、市民基準はサブスリー〜サブフォーの市民ランナーが上端。
 const SC={
- pro:{label:'プロ基準',speed:[40*60,13*60+30],end:[160,35],cardio:[0.7,1.9],cont:[26],steady:[60,8],rec:[75,40],eff:[150,182]},
- cit:{label:'市民ランナー基準',speed:[40*60,18*60],end:[60,30],cardio:[0.7,1.45],cont:[20],steady:[60,15],rec:[75,48],eff:[150,176]}};
+ pro:{label:'プロ基準',speed:[40*60,13*60+30],end:[160,35],cardio:[0.7,1.9],cont:[26],steady:[60,8],rec:[75,40],eff:[155,188]},
+ cit:{label:'市民ランナー基準',speed:[40*60,18*60],end:[60,30],cardio:[0.7,1.45],cont:[20],steady:[60,15],rec:[75,48],eff:[152,180]}};
 const RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#8bc34a'],[40,'E','#9c6ade'],[30,'F','#90a4ae'],[0,'G','#90a4ae']];
 const rank=v=>RANKS.find(r=>v>=r[0]);
 const AB=[['speed','スピード'],['end','持久力'],['cardio','心肺'],['steady','安定感'],['cont','継続力']];
@@ -25,18 +30,21 @@ function raw(R,t,me){R=R.filter(r=>r.d<=t&&r.km>0&&r.sec>0);const y=addDays(t,-3
   // 持久力：直近4週の週平均km＋直近6週の一番長いラン
   const wk=kmIn(R,addDays(t,-28),t)/4;const long=Math.max(0,...R.filter(r=>r.d>addDays(t,-42)).map(r=>r.km));
   // 心肺：直近6週の3km以上のランの「心拍1拍あたりに進む距離（m）」の中央値
-  const mb=R.filter(r=>r.d>addDays(t,-42)&&r.km>=3&&r.hr>60).map(r=>(r.km*1000/(r.sec/60))/r.hr).sort((a,b)=>a-b);const cardio=mb.length?mb[Math.floor(mb.length/2)]:null;
+  const mb=R.filter(r=>r.d>addDays(t,-42)&&r.km>=3&&r.hr>90).map(r=>((r.km*1000+(r.up||0)*UPM)/(r.sec/60))/r.hr);const cardio=median(mb);const cardioN=mb.length;const upKnown=R.filter(r=>r.d>addDays(t,-42)&&r.km>=3&&r.up!=null).length;
   // 安定感：直近8週の週ごとの距離のばらつき（変動係数％、小さいほど良い）
-  const wks=[...Array(8)].map((_,i)=>kmIn(R,addDays(t,-7*(i+1)),addDays(t,-7*i)));const m=avg(wks);const sd=m?Math.sqrt(avg(wks.map(x=>(x-m)**2))):null;const cv=m>0?sd/m*100:null;
+  const wks=[...Array(8)].map((_,i)=>kmIn(R,addDays(t,-7*(i+1)),addDays(t,-7*i)));const m=avg(wks);
+  // 12/11 精度：計画どおり少しずつ増やしている分はブレに数えない（8週の流れの直線を引いて、そこからのずれだけを見る）。0kmの週はそのまま大きなブレになる
+  const ch=wks.slice().reverse(),xm=3.5,b1=ch.reduce((a,y,i)=>a+(i-xm)*(y-m),0)/ch.reduce((a,_,i)=>a+(i-xm)**2,0);const res=ch.map((y,i)=>y-(m+b1*(i-xm)));
+  const sd=m?Math.sqrt(res.reduce((a,x)=>a+x*x,0)/res.length):null;const cv=m>0?sd/m*100:null;const zero=wks.filter(x=>x<1).length;
   // 継続力：直近28日で走った日数
   const days=daysIn(R,addDays(t,-28),t);
-  const o={t5,wk,long,cardio,cv,days,wks};
+  const o={t5,wk,long,cardio,cardioN,upKnown,cv,zero,trend:b1,days,wks};
   if(me==='self'){/* 12/10 友だちの本人のカード：自分のGarminの睡眠（[SLEEP]）とランのピッチで回復力・効率も出す */const S=(window.FRIEND_SLEEP||{}).days||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
     o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr;return x>=35&&x<=70?x:null;}));o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
-    const cr=R.filter(r=>r.d>addDays(t,-42)&&r.cad>0);o.cad=cr.length?avg(cr.map(r=>r.cad)):null;const lc=cr.filter(r=>r.km>=10);o.longCad=lc.length?avg(lc.map(r=>r.cad)):null;}
+    const cr=R.filter(r=>r.d>addDays(t,-42)&&r.cad>0);o.cadRaw=cr.length?avg(cr.map(r=>r.cad)):null;o.cad=cr.length?avg(cr.map(r=>cadAt12(r.cad,r.km/(r.sec/3600)))):null;const lc=cr.filter(r=>r.km>=10);o.longCad=lc.length?avg(lc.map(r=>r.cad)):null;}
   else if(me){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
     o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr??(H[d]||{}).rhr;return x>=35&&x<=70?x:null;}));/* 時計を夜つけていない日の昼の心拍（90〜130台）は外す */o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
-    const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const cads=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]).map(x=>x[2]<120?x[2]*2:x[2]));o.cad=cads.length?avg(cads):null;
+    const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const segs=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]));const cc=c=>c<120?c*2:c;o.cadRaw=segs.length?avg(segs.map(x=>cc(x[2]))):null;o.cad=segs.length?avg(segs.map(x=>cadAt12(cc(x[2]),360/x[0]))):null;
     const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>r.s.filter(x=>x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
   return o;}
 function score(o,s,me){const S=SC[s];const v={};
@@ -80,9 +88,10 @@ function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
   return P.map(p=>{const now=score(raw(p.R,t,p.me),s,p.me),before=score(raw(p.R,prev,p.me),s,p.me);const up=AB.reduce((x,[k])=>x+Math.max(0,now[k]-before[k]),0);
     const days=daysIn(p.R,addDays(mon,-1),t);const upOk=days>0?up:0;/* 走っていない週は伸びを数えない */const {acwr}=riskBase(p.R,t);const pen=(acwr>1.3?10:0)+(noRest(p.R,t)>=7?5:0);
     return {name:p.name,up:Math.round(upOk*10)/10,days,pen,pt:Math.round((upOk+days*3-pen)*10)/10};}).sort((a,b)=>b.pt-a.pt);}
-function people(){const me={key:'me',name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0}))};
+function people(){const upOf=n=>{const m=String(n||'').match(/上り\s*(\d+)m/);return m?+m[1]:null;};
+  const me={key:'me',name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0,up:upOf(r.note)}))};
   const FL=window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
-  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,me:p.self?'self':false,R:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,cad:+r.cad||0}))})):[];
+  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,me:p.self?'self':false,R:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,cad:+r.cad||0,up:r.up!=null?+r.up:null}))})):[];
   return window.FRIEND_MODE?fr:[me,...fr];} /* 仲間のページ（friend.html）では本人だけ */
 function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};
   const grid=[.33,.66,1].map(s=>`<polygon points="${keys.map((_,i)=>pt(i,s).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`).join('');
@@ -92,8 +101,8 @@ function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)
 const CHIP={gold:['金特','#b8860b','#fff4cc'],blue:['青特','#1e6fd9','#e3efff'],red:['赤特','#d32f2f','#fde8e8']};
 function card(p,t,s){const o=raw(p.R,t,p.me),v=score(o,s,p.me),b=score(raw(p.R,addDays(t,-7),p.me),s,p.me);const keys=p.me?[...AB,...AB_ME]:AB;const rk=rank(v.total);
   const sk=skills(p.R,t,o,p.me),inj=injury(p.R,t,o,p.me),lv=level(p.R,t);const fmt=x=>x==null?'—':x.toFixed(1);
-  const why={speed:o.t5?`5km換算 ${fmtT(o.t5)}（直近1年で一番速いラン）`:'3km以上のランがない',end:`週平均 ${o.wk.toFixed(1)}km・最長 ${o.long.toFixed(1)}km`,cardio:o.cardio?`1拍あたり ${o.cardio.toFixed(2)}m`:'心拍のあるランがない',
-    steady:o.cv!=null?`週の距離のブレ ${o.cv.toFixed(0)}％`:'—',cont:`28日で ${o.days}日`,rec:`安静時心拍 ${o.rhr?Math.round(o.rhr):'—'}・睡眠スコア ${o.sScore?Math.round(o.sScore):'—'}・睡眠 ${o.sH?o.sH.toFixed(1)+'時間':'—'}（7日平均）`,eff:o.cad?`ピッチ平均 ${Math.round(o.cad)}`:'—'};
+  const why={speed:o.t5?`5km換算 ${fmtT(o.t5)}（直近1年で一番速いラン）`:'3km以上のランがない',end:`週平均 ${o.wk.toFixed(1)}km・最長 ${o.long.toFixed(1)}km`,cardio:o.cardio?`1拍あたり ${o.cardio.toFixed(2)}m（6週の3km以上 ${o.cardioN}本の真ん中・${o.upKnown?'上りを補正':'上りの記録なし'}）`:'心拍のあるランがない',
+    steady:o.cv!=null?`8週の週の距離の波 ${o.cv.toFixed(0)}％（増やしている流れは除く${o.zero?`・走らなかった週 ${o.zero}`:''}）`:'—',cont:`28日で ${o.days}日`,rec:`安静時心拍 ${o.rhr?Math.round(o.rhr):'—'}・睡眠スコア ${o.sScore?Math.round(o.sScore):'—'}・睡眠 ${o.sH?o.sH.toFixed(1)+'時間':'—'}（7日平均）`,eff:o.cad?`ピッチ ${Math.round(o.cadRaw)}（速さをそろえると ${Math.round(o.cad)}：5'00"/kmで走った時の見込み）`:'—'};
   return `<div class="card p-4"><div class="flex items-start justify-between gap-2"><div><div class="text-[10.5px] tracking-widest text-muted">RUNNER CARD</div><b class="text-[18px]">${esc(p.name)}</b>
      <div class="mt-0.5 text-[12px]"><b>Lv.${lv.lv}</b> ${lv.title} <span class="text-muted">（次まで${lv.next.toFixed(0)}km）</span></div></div>
      <div class="text-right"><div class="text-[10.5px] text-muted">総合</div><b class="num" style="font-size:34px;color:${rk[2]}">${rk[1]}</b><b class="num text-[20px]"> ${fmt(v.total)}</b></div></div>
@@ -119,6 +128,6 @@ function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if
     <table class="mt-1 w-full text-[12px]"><tr class="text-[10.5px] text-muted"><td></td><td class="text-right">伸び</td><td class="text-right">走った日</td><td class="text-right">減点</td><td class="text-right">pt</td></tr>
     ${B.map((x,i)=>`<tr class="border-t border-line ${x.name===p.name?'font-bold':''}"><td class="py-1">${['🥇','🥈','🥉'][i]||''} ${esc(x.name)}</td><td class="num text-right">▲${x.up.toFixed(1)}</td><td class="num text-right">${x.days}日</td><td class="num text-right" style="color:${x.pen?'#d32f2f':'inherit'}">${x.pen?'−'+x.pen:'0'}</td><td class="num text-right">${x.pt.toFixed(1)}</td></tr>`).join('')}</table>
     <div class="mt-1 text-[10.5px] text-muted">ポイント＝能力の伸び（共通5つの先週からの▲の合計。その週に走った人だけ）＋走った日数×3。走る量が急に増えた（7日の距離が4週平均の1.3倍超）と−10、休みなし7日以上で−5。</div></div>
-   <div class="text-[10.5px] text-muted">${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離、安定感＝8週の週の距離のブレ、継続力＝28日で走った日数。${p.me==='self'?'回復力（安静時心拍・睡眠）と効率（ピッチ）は自分のカードだけ（仲間には出ません）。':p.me?'回復力（安静時心拍・睡眠）と効率（ピッチ）は洋平さんだけ。':''}3人とも同級生（31歳）なので年齢の補正はなし。</div></div>`;}
+   <div class="text-[10.5px] text-muted">${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離（上り1mを平地3m分として補正）、安定感＝8週の週の距離の波（計画どおり増やしている分は除く）、継続力＝28日で走った日数。${p.me==='self'?'回復力（安静時心拍・睡眠）と効率（ピッチを5\'00"/kmの速さにそろえた値）は自分のカードだけ（仲間には出ません）。':p.me?'回復力（安静時心拍・睡眠）と効率（ピッチを5\'00"/kmの速さにそろえた値）は洋平さんだけ。':''}3人とも同級生（31歳）なので年齢の補正はなし。</div></div>`;}
 window.runnerCardFor=runnerCardFor;
 })();

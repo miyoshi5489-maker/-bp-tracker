@@ -22,7 +22,7 @@ async function myRows(){const H=await AUTH.headers();let out=[];for(let off=0;of
 const tag=(L,t)=>{const r=L.find(x=>String(x.note||'').startsWith(t));if(!r)return null;try{return JSON.parse(r.note.slice(t.length));}catch{return null;}};
 let ACC=null;
 async function loadAcc(){const uid=await AUTH.myId();const L=await myRows();const B=await baseId(uid);
-  const runs=L.filter(r=>+r.run_dist>0&&+r.run_time>0).map(r=>{const m=String(r.note||'').match(/VO2max\s*(\d+(?:\.\d+)?)/),c=String(r.note||'').match(/ピッチ\s*(\d+)/);return {d:r.date,km:+r.run_dist,sec:+r.run_time,hr:+r.run_hr||0,vo2:m?+m[1]:0,cad:c?+c[1]:0};});
+  const runs=L.filter(r=>+r.run_dist>0&&+r.run_time>0).map(r=>{const m=String(r.note||'').match(/VO2max\s*(\d+(?:\.\d+)?)/),c=String(r.note||'').match(/ピッチ\s*(\d+)/),u=String(r.note||'').match(/上り\s*(\d+)m/);return {d:r.date,km:+r.run_dist,sec:+r.run_time,hr:+r.run_hr||0,vo2:m?+m[1]:0,cad:c?+c[1]:0,up:u?+u[1]:null};});
   const goal=tag(L,'[GOAL]')||{};const stat=tag(L,'[GSTAT]');const sleep=tag(L,'[SLEEP]');const fr=tag(L,'[FRIENDS]');const cred=L.some(x=>String(x.note||'').startsWith('[GCRED]'));
   let pub=null;try{const r=await fetch('f/pub.json?'+Date.now());if(r.ok)pub=(await r.json()).pub;}catch{}
   ACC={uid,B,runs,goal,stat,sleep,fr,cred,pub,email:(AUTH.user()||{}).email||''};}
