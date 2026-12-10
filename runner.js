@@ -31,7 +31,10 @@ function raw(R,t,me){R=R.filter(r=>r.d<=t&&r.km>0&&r.sec>0);const y=addDays(t,-3
   // 継続力：直近28日で走った日数
   const days=daysIn(R,addDays(t,-28),t);
   const o={t5,wk,long,cardio,cv,days,wks};
-  if(me){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
+  if(me==='self'){/* 12/10 友だちの本人のカード：自分のGarminの睡眠（[SLEEP]）とランのピッチで回復力・効率も出す */const S=(window.FRIEND_SLEEP||{}).days||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
+    o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr;return x>=35&&x<=70?x:null;}));o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
+    const cr=R.filter(r=>r.d>addDays(t,-42)&&r.cad>0);o.cad=cr.length?avg(cr.map(r=>r.cad)):null;const lc=cr.filter(r=>r.km>=10);o.longCad=lc.length?avg(lc.map(r=>r.cad)):null;}
+  else if(me){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
     o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr??(H[d]||{}).rhr;return x>=35&&x<=70?x:null;}));/* 時計を夜つけていない日の昼の心拍（90〜130台）は外す */o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
     const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const cads=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]).map(x=>x[2]<120?x[2]*2:x[2]));o.cad=cads.length?avg(cads):null;
     const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>r.s.filter(x=>x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
@@ -79,7 +82,7 @@ function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
     return {name:p.name,up:Math.round(upOk*10)/10,days,pen,pt:Math.round((upOk+days*3-pen)*10)/10};}).sort((a,b)=>b.pt-a.pt);}
 function people(){const me={key:'me',name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0}))};
   const FL=window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
-  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,R:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0}))})):[];
+  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,me:p.self?'self':false,R:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,cad:+r.cad||0}))})):[];
   return window.FRIEND_MODE?fr:[me,...fr];} /* 仲間のページ（friend.html）では本人だけ */
 function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};
   const grid=[.33,.66,1].map(s=>`<polygon points="${keys.map((_,i)=>pt(i,s).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`).join('');
@@ -116,6 +119,6 @@ function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if
     <table class="mt-1 w-full text-[12px]"><tr class="text-[10.5px] text-muted"><td></td><td class="text-right">伸び</td><td class="text-right">走った日</td><td class="text-right">減点</td><td class="text-right">pt</td></tr>
     ${B.map((x,i)=>`<tr class="border-t border-line ${x.name===p.name?'font-bold':''}"><td class="py-1">${['🥇','🥈','🥉'][i]||''} ${esc(x.name)}</td><td class="num text-right">▲${x.up.toFixed(1)}</td><td class="num text-right">${x.days}日</td><td class="num text-right" style="color:${x.pen?'#d32f2f':'inherit'}">${x.pen?'−'+x.pen:'0'}</td><td class="num text-right">${x.pt.toFixed(1)}</td></tr>`).join('')}</table>
     <div class="mt-1 text-[10.5px] text-muted">ポイント＝能力の伸び（共通5つの先週からの▲の合計。その週に走った人だけ）＋走った日数×3。走る量が急に増えた（7日の距離が4週平均の1.3倍超）と−10、休みなし7日以上で−5。</div></div>
-   <div class="text-[10.5px] text-muted">${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離、安定感＝8週の週の距離のブレ、継続力＝28日で走った日数。${p.me?'回復力（安静時心拍・睡眠）と効率（ピッチ）は洋平さんだけ。':''}3人とも同級生（31歳）なので年齢の補正はなし。</div></div>`;}
+   <div class="text-[10.5px] text-muted">${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離、安定感＝8週の週の距離のブレ、継続力＝28日で走った日数。${p.me==='self'?'回復力（安静時心拍・睡眠）と効率（ピッチ）は自分のカードだけ（仲間には出ません）。':p.me?'回復力（安静時心拍・睡眠）と効率（ピッチ）は洋平さんだけ。':''}3人とも同級生（31歳）なので年齢の補正はなし。</div></div>`;}
 window.runnerCardFor=runnerCardFor;
 })();

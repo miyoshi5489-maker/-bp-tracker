@@ -50,7 +50,7 @@ async function myRows(){const H=await AUTH.headers();let out=[];for(let off=0;of
 const tag=(L,t)=>{const r=L.find(x=>String(x.note||'').startsWith(t));if(!r)return null;try{return JSON.parse(r.note.slice(t.length));}catch{return null;}};
 let ACC=null;
 async function loadAcc(){const uid=await AUTH.myId();const L=await myRows();const B=await baseId(uid);
-  const runs=L.filter(r=>+r.run_dist>0&&+r.run_time>0).map(r=>{const m=String(r.note||'').match(/VO2max\s*(\d+(?:\.\d+)?)/);return {d:r.date,km:+r.run_dist,sec:+r.run_time,hr:+r.run_hr||0,vo2:m?+m[1]:0};});
+  const runs=L.filter(r=>+r.run_dist>0&&+r.run_time>0).map(r=>{const m=String(r.note||'').match(/VO2max\s*(\d+(?:\.\d+)?)/),c=String(r.note||'').match(/ピッチ\s*(\d+)/);return {d:r.date,km:+r.run_dist,sec:+r.run_time,hr:+r.run_hr||0,vo2:m?+m[1]:0,cad:c?+c[1]:0};});
   const goal=tag(L,'[GOAL]')||{};const stat=tag(L,'[GSTAT]');const sleep=tag(L,'[SLEEP]');const fr=tag(L,'[FRIENDS]');const cred=L.some(x=>String(x.note||'').startsWith('[GCRED]'));
   let pub=null;try{const r=await fetch('f/pub.json?'+Date.now());if(r.ok)pub=(await r.json()).pub;}catch{}
   ACC={uid,B,runs,goal,stat,sleep,fr,cred,pub,email:(AUTH.user()||{}).email||''};}
@@ -80,7 +80,7 @@ function sleepCard(S){const D=(S&&S.days)||{};const ks=Object.keys(D).sort().sli
 function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.d<b.d?1:-1);const name=A.goal.name||(A.email.split('@')[0]);
   const g=toSec(A.goal.goal);const x=window.RUNPRED(R,t);
   const others=((A.fr&&A.fr.people)||[]).filter(p=>p.uid!==A.uid);
-  window.RUN_FRIENDS_LIVE={people:[{name,me:false,runs:R},...others.map(p=>({name:p.name,me:false,runs:p.runs||[]}))]};
+  window.FRIEND_SLEEP=A.sleep||{};window.RUN_FRIENDS_LIVE={people:[{name,me:false,self:true,runs:R},...others.map(p=>({name:p.name,me:false,runs:p.runs||[]}))]};
   const D=(A.sleep&&A.sleep.days)||{};const rk=Object.keys(D).sort().slice(-14).map(k=>D[k].rhr).filter(v=>v>=35&&v<=80);const rest=rk.length?rk.reduce((a,b)=>a+b,0)/rk.length:60;
   const st=A.stat;const conn=A.cred?(st?(st.ok?`<span style="color:var(--accent)">Garminとつながっています（${esc(st.at)}）</span>`:`<span style="color:#d32f2f">Garminにつながりませんでした：${esc(st.msg||'')}。メールとパスワードを確かめて、もう一度保存してください</span>`):'Garminのログインを受け取りました。次の取り込み（毎時10分ごろ）を待っています'):'まだGarminとつながっていません';
   $('fp').innerHTML=`

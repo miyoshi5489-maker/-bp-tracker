@@ -100,7 +100,7 @@ def _runs(uid, since):
 
 def _acts(api, uid, first):
     end = date.today() + timedelta(days=1)
-    start = end - timedelta(days=400 if first else 7)
+    start = end - timedelta(days=400 if first else 45)  # 12/10 ピッチを足したので、直近45日は毎回入れ直す
     acts = api.get_activities_by_date(start.isoformat(), end.isoformat())
     rows = []
     for a in acts:
@@ -116,6 +116,9 @@ def _acts(api, uid, first):
         r = _row(uid, int(a['activityId']), d, 'Garmin自動：' + (a.get('activityName') or kind))
         if a.get('vO2MaxValue'):
             r['note'] += f"｜VO2max {round(float(a['vO2MaxValue']), 1):g}"
+        cad = a.get('averageRunningCadenceInStepsPerMinute')
+        if cad:
+            r['note'] += f"｜ピッチ {int(round(float(cad)))}"
         if a.get('elevationGain'):
             r['note'] += f"｜上り {int(round(float(a['elevationGain'])))}m"
         r.update(run_dist=km, run_time=sec, run_pace_min=pm, run_pace_sec=ps,
