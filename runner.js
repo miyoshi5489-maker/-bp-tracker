@@ -9,7 +9,7 @@ const lin=(v,lo,hi)=>clamp((v-lo)/(hi-lo)*100);
 // 12/11 精度：坂の補正（上り1mを平地3m分。出発と戻りが同じコースで、下りで少し取り返す分を引いた値。ストラバのGAPの坂の重さから）
 const UPM=3;
 // ピッチは速く走るほど上がる（1km/hで約3.5歩/分）ので、時速12km（5'00"/km）に直してから比べる
-const cadAt12=(cad,kmh)=>cad+(12-Math.max(7,Math.min(18,kmh)))*3.5;
+const cadAt12=(cad,kmh)=>cad+(12-Math.max(7,Math.min(18,kmh)))*3;
 const median=a=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null;};
 const avg=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((p,c)=>p+c,0)/a.length:null;};
 const SCALE_KEY='yohei_runner_scale';
@@ -66,7 +66,7 @@ function skills(R,t,o,me){const out=[];const add=(c,n,why)=>out.push({c,n,why});
   if(o.long>=20&&o.long<30)add('blue','ロング巧者','6週以内に20km以上を走った');
   if(o.cv!=null&&o.cv<15&&o.wk>=15)add('blue','安定走','8週の週の距離のブレが15％未満');
   const w=o.wks;if(w[0]>w[1]&&w[1]>w[2]&&w[2]>w[3]&&w[0]<=avg(w.slice(1,5))*1.3)add('blue','積み上げ型','4週続けて週の距離が少しずつ増えた');
-  if(me&&o.cad>=175)add('blue','回転型','ピッチ平均175以上');
+  if(me&&o.cadRaw>=175)add('blue','回転型','ピッチ平均175以上');
   if(me){const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t).sort((a,b)=>a.d<b.d?1:-1)[0];if(D&&D.s.length>=40){const h=Math.floor(D.s.length/2);const a=D.s.slice(0,h).reduce((s,x)=>s+x[0],0),b=D.s.slice(h,h*2).reduce((s,x)=>s+x[0],0);if(b<a)add('blue','後半型','最新のランで後半の方が速い');}}
   const acwr=riskBase(R,t).acwr;if(acwr>1.3)add('red','急増注意','直近7日の距離が4週平均の1.3倍を超えた');
   if(noRest(R,t)>=7)add('red','休みなし',`${noRest(R,t)}日続けて走っている`);
