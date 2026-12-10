@@ -110,6 +110,7 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
 async function startAccount(){try{$('fp').innerHTML='<div class="card p-4 text-[13px] text-muted">読み込み中…</div>';await loadAcc();if(ACC.uid===AUTH.OWNER){location.replace('/index.html');return;}renderAcc();}
   catch(e){$('fp').innerHTML=`<div class="card p-4 text-[13px]">${esc(e.message||'開けませんでした')}</div>`;}}
 window.AFTER_LOGIN=()=>startAccount();
+window.RUNNER_RERENDER=()=>{const y=scrollY;if(ACC&&ACC.uid)renderAcc();else if(typeof renderFriend==='function')renderFriend();scrollTo(0,y);}; /* 12/10 物差しの切り替えボタンが友だちのページで動かなかった */
 async function startFriend(){
   if(!window.AUTH){await new Promise(r=>{const x=document.createElement('script');x.src='auth.js';x.onload=x.onerror=r;document.head.appendChild(x);});} /* 古い friend.html がスマホに残っていても動くように */
   if(!location.hash||location.hash.length<5){if(AUTH.session())return startAccount();return;} /* ログイン画面は auth.js が出す */

@@ -103,7 +103,7 @@ function card(p,t,s){const o=raw(p.R,t,p.me),v=score(o,s,p.me),b=score(raw(p.R,a
       return `<div class="flex items-center gap-2"><b class="w-5 text-center text-[17px]" style="color:${r[2]}">${r[1]}</b><div class="flex-1"><div class="flex justify-between text-[13px]"><b>${n}</b><span class="num">${fmt(v[k])}${d?` <span style="color:${d>0?'var(--accent)':'#d32f2f'};font-size:11px">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`:''}</span></div>
        <div class="h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full" style="width:${v[k]}%;background:#9acd32"></div></div><div class="text-[10.5px] text-muted">${why[k]}</div></div></div>`;}).join('')}</div>
     <div class="mt-3"><div class="text-[12px] font-bold">特殊能力</div>${sk.length?`<div class="mt-1 flex flex-wrap gap-1.5">${sk.map(x=>{const c=CHIP[x.c];return `<span class="rounded-full px-2.5 py-1 text-[12px] font-bold" style="color:${c[1]};background:${c[2]};border:1.5px solid ${c[1]}" title="${x.why}"><span class="text-[10px]">${c[0]}</span> ${x.n}</span>`;}).join('')}</div><div class="mt-1 grid gap-0.5 text-[10.5px] text-muted">${sk.map(x=>`<div>${x.n}：${x.why}</div>`).join('')}</div>`:'<div class="text-[11px] text-muted">まだありません</div>'}</div></div>`;}
-function getScale(){let s='pro';try{s=localStorage.getItem(SCALE_KEY)||'pro';}catch{}return s;}
+function getScale(){let s='pro';try{s=localStorage.getItem(SCALE_KEY)||'cit';}catch{}return s;}
 /* 仲間のカードの中に、押したら出す（12/8 洋平さんの指示） */
 window.RCARD_OPEN=window.RCARD_OPEN||{};
 window.runnerToggle=function(k){RCARD_OPEN[k]=!RCARD_OPEN[k];renderRunStats();};
@@ -112,8 +112,8 @@ window.runnerButton=function(key,t){const P=people();const p=P.find(x=>x.key===k
   return `<button class="mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[12.5px]" style="background:color-mix(in srgb,#9acd32 14%,transparent);border:1px solid #9acd32" onclick="runnerToggle('${esc(key)}')"><span>🎮 <b>ランナーカード</b> <b style="color:${rk[2]}">${rk[1]}</b> ${v.total.toFixed(1)}・Lv.${lv.lv}・対決${pl}位</span><span class="text-muted">${open?'▲閉じる':'▼タップ'}</span></button>${open?runnerCardFor(key,t):''}`;};
 function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if(!p)return '';const s=getScale();
   const B=battle(P,t,s);const mvp=battle(P,addDays(mondayOf(t),-1),s)[0];
-  const btn=k=>`<button class="rounded-full px-3 py-1 text-[12px] ${k===s?'font-bold text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};renderRunStats()">${SC[k].label}</button>`;
-  return `<div class="mt-2 grid gap-2"><div class="flex items-center justify-between"><span class="text-[11px] text-muted">物差し</span><div class="flex gap-1">${btn('pro')}${btn('cit')}</div></div>
+  const btn=k=>`<button class="rounded-full px-3 py-1 text-[12px] ${k===s?'font-bold text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};(window.RUNNER_RERENDER||window.renderRunStats)()">${SC[k].label}</button>`;
+  return `<div class="mt-2 grid gap-2"><div class="flex items-center justify-between"><span class="text-[11px] text-muted">物差し</span><div class="flex gap-1">${btn('cit')}${btn('pro')}</div></div>
    ${card(p,t,s)}
    <div class="card p-3"><div class="flex items-baseline justify-between"><b class="text-[13px]">⚔️ 今週の対決（${md(mondayOf(t))}〜）</b>${mvp?`<span class="text-[11px] text-muted">先週のMVP：${esc(mvp.name)}</span>`:''}</div>
     <table class="mt-1 w-full text-[12px]"><tr class="text-[10.5px] text-muted"><td></td><td class="text-right">伸び</td><td class="text-right">走った日</td><td class="text-right">減点</td><td class="text-right">pt</td></tr>
