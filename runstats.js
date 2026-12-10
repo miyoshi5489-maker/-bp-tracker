@@ -154,7 +154,7 @@ window.renderRunStats=async function(){
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
-  ${predChart(MEPR,t)}
+  ${predChart(MEPR,t)}${window.tstatusMe?tstatusMe(t):''}
   
   ${window.runDetailCard?runDetailCard():''}
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
@@ -190,7 +190,7 @@ window.renderRunStats=async function(){
       const dn=run.map(r=>`<div class="text-[12.5px]"><span class="text-accent font-bold">走った</span> <span class="num">${km1(r.runDist)}km・${paceStr(r.runTime/r.runDist)}/km${r.runHr?'・心拍'+Math.round(r.runHr):''}</span></div>`).join('');
       const rest=!pl&&!dn?`<div class="text-[12px] text-muted">${d.blocked?'ゴルフの日（走らない）':d.status==='past'?'—':'ランはお休み'}</div>`:'';
       return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-[4.6rem] shrink-0 whitespace-nowrap num text-[13px] font-bold">${md(d.d)}</div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
-    return `${window.tstatusMe?tstatusMe(t):''}<div class="grid gap-2"><div class="flex items-baseline justify-between"><h2 class="h2">今週のラン（毎日）</h2><span class="num text-[13px] text-muted"><b class="text-fg">${km1(sc.doneKm)}</b> / ${sc.target} km（${pct}%）</span></div>
+    return `<div class="grid gap-2"><div class="flex items-baseline justify-between"><h2 class="h2">今週のラン（毎日）</h2><span class="num text-[13px] text-muted"><b class="text-fg">${km1(sc.doneKm)}</b> / ${sc.target} km（${pct}%）</span></div>
     <div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 font-bold text-[15px]">${esc(curW.title)}</div>
       ${bar(sc.doneKm,sc.target)}
       <div class="mt-2">${sc.days.map(row).join('')}</div>
