@@ -41,6 +41,32 @@ function build(D){
 function eggOf(s){return s.stage?'':(s.hatchIn===0?'egg3':s.hatchIn<=3?'egg2':'egg');}
 function icons(v,ch){const n=Math.round(v/20);return Array.from({length:5},(_,i)=>`<span class="${i<n?'':'dim'}">${ch}</span>`).join('');}
 function restLeft(){const r=ld('harucchi_rest',[]);const x=r[r.length-1];if(!x||x.to)return 0;const end=G.addDays(x.from,G.REST_MAX-1);const t=G.todayJST();return t<=end?G.diff(t,end)+1:0;}
+
+// 「〜もん」のセリフ（12/10 洋平さん「だって走るもん・やっぱり走るもん・ついつい走るもん…いろいろ入れて」）
+//   その日・その子で1つに決まり、吹き出しをタップすると次のセリフ。
+const MON={
+  egg:['……コロコロ','からの中でも走りたいもん','まだ生まれないもん','あったかいもん…zzz','早く外に出たいもん','走ってくれたら割れるもん'],
+  ran:['走ったもん！えらいもん！','ほらね、だって走るもん','やっぱり走るもん！','今日も走っちゃったもん','汗かいたもん。気持ちいいもん','もんもんもんもん♪（ごきげん）'],
+  happy:['だって走るもん！','やっぱり走るもん！','ついつい走っちゃうもん','走るの、好きだもん','もんもんもんもん♪','明日も走るもん！','止まらないもん！'],
+  normal:['走らなきゃいけないもん','やらなきゃいけないもん','今日は走るもん？','くつ、はいてもいいもん？','ちょっとだけでも走るもん','走ったら、ごきげんになるもん','だって走るもん'],
+  fat:['おなかがぷにぷにだもん…','走らなきゃいけないもん…わかってるもん','あしたは走るもん（たぶん）','おやつ食べすぎたもん…','もんもん…（ごろごろ）','ズボンがきついもん…'],
+  sleep:['もう動けないもん…','走ってくれたら起きるもん…','おふとんから出られないもん…','さみしいもん…','……もん……'],
+  tired:['走りすぎたもん…','今日は休むもん。休むのも練習だもん','脚がじんじんするもん','がんばりすぎたもん…ちょっと寝るもん'],
+  rest:['おやすみだもん','ゆっくり治すもん','おなかは減らないもん。安心だもん'],
+  ko:['今日もちょっとだけ走るもん','コツコツが一番だもん','毎日えらいもん'],
+  sp:['はやく走りたいもん！','待ちきれないもん！','ころんでも走るもん！'],
+  me:['ゆっくり行くもん…','のんびりでも遠くまで行くもん','あわてないもん'],
+  mt:['坂があるなら登るもん','べ、べつに泣いてないもん','てっぺんまで行くもん'],
+  b:['ちょうどいいのが一番だもん','走って、休んで、また走るもん'],
+  o:['もっと走るもん！止まらないもん！','休むってなにもん？'],
+  l:['明日から本気出すもん','ソファがあったかいもん…']};
+function monList(p){const s=p.s;
+  if(s.rest)return MON.rest;if(s.stage===0)return MON.egg;
+  if(s.mood==='sleep')return MON.sleep;if(s.mood==='fat')return MON.fat;if(s.mood==='tired')return MON.tired;
+  const base=s.lastRun===G.todayJST()?MON.ran:s.mood==='happy'?MON.happy:MON.normal;
+  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[])];}
+const MON_TAP={};
+function monLine(p){const L=monList(p);let h=0;const k=G.todayJST()+p.key;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return L[(h+(MON_TAP[p.key]||0))%L.length];}
 function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
   if(s.rest)return `おやすみ中だよ。おなかは減らないから、ゆっくり治してね。${num?`（あと${restLeft()}日）`:''}`;
   if(s.stage===0){if(s.hatchIn>0)return `あと<b>${s.hatchIn}日</b>で生まれるよ。最初の2週間の走り方で、どの子が生まれるか決まる！`;
@@ -62,14 +88,14 @@ function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ
 
 function render(){
   $('hc-date').textContent=`${md(G.todayJST())}（${'日月火水木金土'[new Date(G.todayJST()+'T00:00:00Z').getUTCDay()]}）`;
-  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span></button>`).join('');
-  document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;sv('harucchi_sel',SEL);render();});
+  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
+  document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{if(SEL===b.dataset.k)MON_TAP[SEL]=(MON_TAP[SEL]||0)+1;SEL=b.dataset.k;sv('harucchi_sel',SEL);render();});
   const p=PEOPLE.find(x=>x.key===SEL);if(!p){$('detail').innerHTML='<div class="loading">まだ誰もいません</div>';return;}
   const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind]||{name:'なぞのたまご',about:''};
   const busyOn=ld('harucchi_busy',[]).includes(G.monday(G.todayJST()));
   let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
       <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span></div></div></div>
-    <div class="say">${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
+    <div class="say"><div class="monq" id="monq">「${esc(monLine(p))}」</div>${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
     <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後のラン ${md(s.lastRun)}`:''}</span></div>
     <div class="meter"><b>ごきげん</b><span class="icons">${icons(s.gokigen,'❤️')}</span><span class="num">${p.me?`今週 ${w.km}/${tg.km}km<br>${w.n}/${tg.n}回`:''}</span></div>
@@ -94,7 +120,7 @@ function render(){
     🔀 <b>3つの育ち</b>：こどもからおとなになる時、生まれてからの日のうち、つかれ顔の日が2割以上なら「走りすぎ育ち」、2日以上走らない日やぽっちゃりの日が2割以上なら「サボり育ち」、どちらでもなければ「ちょうどいい育ち」に変身します。<br>
     😵 <b>つかれ顔</b>：急に走る量を増やした時や、7日続けて走った時に止めてくれます。<br>
     3人のたまごは12/1にやってきました。${AT?`仲間の記録は ${esc(AT.slice(5).replace('-','/'))} に取り込み（1日1回・20時すぎ）。`:''}</div></div>`;
-  $('detail').innerHTML=h;
+  $('detail').innerHTML=h;const mq=$('monq');if(mq)mq.onclick=()=>{MON_TAP[p.key]=(MON_TAP[p.key]||0)+1;render();};
   const bb=$('b-busy');if(bb)bb.onclick=()=>{const m=G.monday(G.todayJST());let a=ld('harucchi_busy',[]);a=a.includes(m)?a.filter(x=>x!==m):[...a,m];sv('harucchi_busy',a);HC.load(false);};
   const br=$('b-rest');if(br)br.onclick=()=>{const t=G.todayJST();const r=ld('harucchi_rest',[]);const x=r[r.length-1];
     if(s.rest&&x&&!x.to){x.to=t;}else r.push({from:t});sv('harucchi_rest',r);HC.load(false);};
