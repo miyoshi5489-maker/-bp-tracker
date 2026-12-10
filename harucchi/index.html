@@ -25,6 +25,7 @@ html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system
 .cloud{position:absolute;background:#fff;border-radius:20px;height:16px;opacity:.9}
 .track{position:absolute;left:-10%;right:-10%;bottom:20px;height:28px;border-radius:50%;background:#d98c5f;opacity:.55}
 .pals{position:absolute;inset:auto 0 26px 0;display:flex;justify-content:space-around;align-items:flex-end}
+.together{position:absolute;left:8px;top:6px;right:58px;height:66px;pointer-events:none}.together img{height:100%;max-width:100%;object-fit:contain;object-position:left center;animation:hc-run 6s linear infinite}@keyframes hc-run{0%{transform:translateX(-6px)}50%{transform:translateX(6px)}100%{transform:translateX(-6px)}}
 .pal{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pal{position:relative}
 .pal .mon{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:5px 10px;font-size:12px;font-weight:800;color:#e8590c;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12);animation:hc-pop .35s ease-out;z-index:3}
@@ -77,7 +78,7 @@ html,body{margin:0;background:#eef6fb;color:var(--ink);font-family:-apple-system
 <body>
 <div class="hc">
   <div class="hc-top"><div><div class="hc-logo">はしるもん</div><div class="hc-copy">だって走るもん</div></div><div class="hc-date" id="hc-date"></div></div>
-  <div class="garden"><div class="sun"></div><div class="cloud" style="left:22px;top:26px;width:60px"></div><div class="cloud" style="left:120px;top:48px;width:44px"></div><div class="track"></div><div class="pals" id="pals"></div></div>
+  <div class="garden"><div class="sun"></div><div class="cloud" style="left:22px;top:26px;width:60px"></div><div class="cloud" style="left:120px;top:48px;width:44px"></div><div class="track"></div><div class="together" id="together"></div><div class="pals" id="pals"></div></div>
   <div id="detail"><div class="loading">はしるもんを呼んでいます…</div></div>
 </div>
 <script>var CUR='garden',CACHE=null;function show(){if(window.HC)HC.load(true);}</script>

@@ -8,7 +8,8 @@ const RUN_FREE=1;          // 走らない日が1日ならおなかは減らな�
 const BELLY_DOWN=14;       // 走らない日のおなかの減り（1日あたり）
 const BELLY_PER_KM=7;      // 1kmで増えるおなか
 const FAT=40,SICK=15;      // おなか40未満＝ぽっちゃり、15未満＝寝込む
-const REST_MAX=14;         // おやすみモードは最大2週間
+const REST_MAX=14;
+const ZOMBIE_DAYS=3,ZOMBIE_KM=10;   // ひみつ：寝込みが3日続くとゾンビに。合計10km走るまで戻らない（こども以降）         // おやすみモードは最大2週間
 const HATCH_DAYS=14;       // たまごは2週間あたためる（この間の走り方で、生まれる子が決まる）
 // 進化の条件（合計距離と体力の伸び。完全体はフル完走）
 const GATES=[{km:15,fit:null},{km:60,fit:1},{km:150,fit:2},{full:true}];
@@ -81,6 +82,8 @@ function typeOf(runs,to,walk){
     mt:`1kmあたり${Math.round(upPerKm)}mも上った`}[type];
   return{type,why,sc};
 }
+// 病み上がり：おやすみモードが明けてから3日間（12/11）
+function healing(rest,d){return(rest||[]).some(x=>{const end=x.to?(x.to<addDays(x.from,REST_MAX-1)?x.to:addDays(x.from,REST_MAX-1)):addDays(x.from,REST_MAX-1);return d>end&&diff(end,d)<=3;})&&!resting(rest,d);}
 function resting(rest,d){return(rest||[]).some(x=>d>=x.from&&d<=(x.to||addDays(x.from,REST_MAX-1))&&d<=addDays(x.from,REST_MAX-1));}
 
 function simulate(p,today,opt){
@@ -88,7 +91,7 @@ function simulate(p,today,opt){
   const runs=(p.runs||[]).filter(r=>r.d&&r.km>0).sort((a,b)=>a.d<b.d?-1:1);
   const C=courseOf(p),walk=p.course==='walk',G3=C.gates;
   const base=fitBase(runs);base.w=walk?walkBase(runs):0;const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
-  let branch='',cnt={days:0,tired:0,lazy:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
+  let zombie=false,zKm=0,zEver=false,sickRun=0,branch='',cnt={days:0,tired:0,lazy:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
   for(let d=START;d<=today;d=addDays(d,1)){
     const km=(byDay[d]||[]).reduce((a,r)=>a+r.km,0);
     if(km>=C.active){belly=Math.min(100,belly+km*C.perKm);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
@@ -107,6 +110,10 @@ function simulate(p,today,opt){
     const st=resting(opt.rest,d)?'ok':belly<SICK?'sick':belly<FAT?'fat':'ok';
     if(st!==cond&&stage>0)ev.push({d,t:st==='sick'?'寝込んでしまった':st==='fat'?'ごろごろして、ぽっちゃりしてきた':'元気になった！'});
     cond=st;
+    // ゾンビ（ひみつの姿）：寝込みが3日続いたら。なってからの合計10kmで元に戻る
+    sickRun=st==='sick'&&stage>0?sickRun+1:0;
+    if(zombie){zKm+=km;if(zKm>=ZOMBIE_KM){zombie=false;ev.push({d,t:'ゾンビから元に戻った！'});}}
+    else if(stage>=2&&sickRun>=ZOMBIE_DAYS){zombie=true;zEver=true;zKm=0;ev.push({d,t:'寝込みが続いて、ゾンビになっちゃった…'});}
   }
   const fit=fitPts(runs,base,today,walk);
   const ty=typeOf(runs,hatched||today,walk);
@@ -130,9 +137,9 @@ function simulate(p,today,opt){
     pct:Math.round((g.fit==null?clamp(total/g.km,0,1):(clamp(total/g.km,0,1)+clamp(fit.pts/g.fit,0,1))/2)*100)};} // 距離と体力の半分ずつ
   else if(stage===3)next=C.final.long?{full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)}:{finalKm:C.final.total,kmLeft:Math.max(0,r1(C.final.total-total)),pct:Math.round(clamp(total/C.final.total,0,1)*100)};
   const past=runs.filter(r=>r.d<=today&&r.km>=C.active);const lastRun=past.length?past[past.length-1].d:'';
-  return{branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
+  return{heal:healing(opt.rest,today),zombie,zombieKm:zombie?r1(Math.max(0,ZOMBIE_KM-zKm)):0,zombieEver:zEver,branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
     needKm:(mood==='fat'||mood==='sleep')?Math.ceil((FAT-belly)/C.perKm):0,course:p.course||'run'};
 }
-const API={COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
+const API={COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK,ZOMBIE_DAYS,ZOMBIE_KM};
 root.HarucchiGame=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

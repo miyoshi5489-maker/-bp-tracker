@@ -81,7 +81,9 @@ function pomImg(o){
   let file,extra='',cls='hc-bob',tf='';
   if(st===0){file=o.egg||'egg';cls=file==='egg'?'hc-bob':'hc-wobble';}
   else{file=st>=3?`${t}_${o.branch||'b'}${st}`:t+'_s'+st;
-    if(m==='sleep'){file=t+'_sleep';cls='';}
+    if(o.zombie&&st>=2){file=t+'_zombie';cls='hc-slow';}   // ひみつ：寝込みが3日続いた
+    else if(m==='sleep'){file=t+'_sleep';cls='';}
+    else if(o.heal&&st>=2){file=t+'_heal';cls='hc-bob';}   // 病み上がり：おやすみモード明けの3日間
     else if(st===2&&['happy','fat','tired'].includes(m)){file=t+'_'+m;cls=m==='happy'?'hc-jump':m==='tired'?'hc-slow':'hc-bob';}
     else if(m==='fat'){tf='transform:scale(1.22,.96);transform-origin:50% 100%;';}
     else if(m==='tired'){cls='hc-slow';extra='<span class="hc-fx" style="right:4%;top:8%">💦</span>';}

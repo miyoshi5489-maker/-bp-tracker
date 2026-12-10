@@ -59,6 +59,8 @@ const MON={
   happy:['だって走るもん！','やっぱり走るもん！','ついつい走っちゃうもん','走るの、好きだもん','もんもんもんもん♪','明日も走るもん！','止まらないもん！'],
   normal:['走らなきゃいけないもん','やらなきゃいけないもん','今日は走るもん？','くつ、はいてもいいもん？','ちょっとだけでも走るもん','走ったら、ごきげんになるもん','だって走るもん'],
   fat:['おなかがぷにぷにだもん…','走らなきゃいけないもん…わかってるもん','あしたは走るもん（たぶん）','おやつ食べすぎたもん…','もんもん…（ごろごろ）','ズボンがきついもん…'],
+  heal:['やっと外に出られたもん！','ゆっくりでいいもん、また一緒に走るもん','包帯はもうすぐ取れるもん','おかえりなさいだもん'],
+  zombie:['うう…走るもん…','つぎはぎだけど、まだ走れるもん…','10km走ったら元に戻れるもん…','おなか…すいたもん…','ゾンビでも友だちだもん…？'],
   sleep:['もう動けないもん…','走ってくれたら起きるもん…','おふとんから出られないもん…','さみしいもん…','……もん……'],
   tired:['走りすぎたもん…','今日は休むもん。休むのも練習だもん','脚がじんじんするもん','がんばりすぎたもん…ちょっと寝るもん'],
   rest:['おやすみだもん','ゆっくり治すもん','おなかは減らないもん。安心だもん'],
@@ -81,6 +83,8 @@ function monExtra(p){const t=G.todayJST(),m=+t.slice(5,7),d=+t.slice(8,10),w=new
   return L;}
 function monList(p){const s=p.s;
   if(s.rest)return MON.rest;if(s.stage===0)return MON.egg;
+  if(s.zombie)return MON.zombie;
+  if(s.heal&&s.mood!=='sleep')return MON.heal;
   if(s.mood==='sleep')return MON.sleep;if(s.mood==='fat')return MON.fat;if(s.mood==='tired')return MON.tired;
   const base=s.lastRun===G.todayJST()?(isWalk(p)?MON.walked:MON.ran):s.mood==='happy'?MON.happy:MON.normal;
   return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[]),...monExtra(p)];}
@@ -90,6 +94,8 @@ function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
   if(s.rest)return `おやすみ中だよ。おなかは減らないから、ゆっくり治してね。${num?`（あと${restLeft()}日）`:''}`;
   if(s.stage===0){if(s.hatchIn>0)return `あと<b>${s.hatchIn}日</b>で生まれるよ。最初の2週間の走り方で、どの子が生まれるか決まる！`;
     return num?`もうすぐ生まれる！あと<b>${U(p,s.next.kmLeft)}</b>${V(p)}いたら、からが割れるよ`.replace('走いた','走った'):'もうすぐ生まれる！あと少し走ったら、からが割れるよ';}
+  if(s.heal&&!s.zombie&&s.mood!=='sleep')return 'おやすみ明け、おかえり！まだ病み上がりだから、最初の3日はゆっくり短めにね';
+  if(s.zombie)return num?`寝込みが続いて、ゾンビになっちゃった…。あと<b>${U(p,s.zombieKm)}</b>${isWalk(p)?'歩いたら':'走ったら'}元に戻るよ`:'寝込みが続いて、ゾンビになっちゃった…。たくさん走ったら元に戻るよ';
   if(s.mood==='sleep')return num?`${isWalk(p)?'歩かない':'走らない'}日が続いて、寝込んじゃった…。<b>${U(p,s.needKm)}</b>${isWalk(p)?'歩いて':'走って'}くれたら元気になるよ`:'走らない日が続いて、寝込んじゃった…';
   if(s.mood==='fat')return num?`ごろごろしすぎて、ぽっちゃりしてきた…。<b>${U(p,s.needKm)}</b>${isWalk(p)?'歩いたら':'走ったら'}元に戻るよ`:'ごろごろしすぎて、ぽっちゃりしてきた…';
   if(s.mood==='tired')return s.tired==='急に増やしすぎ'?'ちょっと走りすぎかも。急に増やすとケガのもと。今日は軽めか、お休みにしよう':'7日続けて走ったね。1日休むと、もっと強くなれるよ';
@@ -108,13 +114,15 @@ function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ
 
 function render(){
   $('hc-date').textContent=`${md(G.todayJST())}（${'日月火水木金土'[new Date(G.todayJST()+'T00:00:00Z').getUTCDay()]}）`;
-  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
+  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,zombie:p.s.zombie,heal:p.s.heal,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
+  // なかよしの日：3人とも今日走った時だけ、4タイプが一緒に走る絵を庭に出す（12/11）
+  const tgEl=$('together');if(tgEl){const t=G.todayJST(),all=PEOPLE.length>=3&&PEOPLE.every(x=>x.s.lastRun===t);tgEl.innerHTML=all?'<img src="img/together.png" alt="なかよしの日">':'';}
   document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{if(SEL===b.dataset.k)MON_TAP[SEL]=(MON_TAP[SEL]||0)+1;SEL=b.dataset.k;sv('harucchi_sel',SEL);render();});
   const p=PEOPLE.find(x=>x.key===SEL);if(!p){$('detail').innerHTML='<div class="loading">まだ誰もいません</div>';return;}
   const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind]||{name:'なぞのたまご',about:''};
   const busyOn=ld('harucchi_busy',[]).includes(G.monday(G.todayJST()));
-  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
-      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span></div></div></div>
+  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,zombie:s.zombie,heal:s.heal,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
+      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span>${s.zombie?'<span class="pill" style="background:#e3e8e3;color:#4a5a4a">ゾンビ</span>':''}</div></div></div>
     <div class="say"><div class="monq" id="monq">「${esc(monLine(p))}」</div>${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
     <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後の${isWalk(p)?'ウォーキング':'ラン'} ${md(s.lastRun)}`:''}</span></div>
@@ -132,10 +140,11 @@ function render(){
     <div class="btns"><button class="btn${busyOn?' on':''}" id="b-busy">${busyOn?'忙しい週：ON':'今週は忙しい'}</button><button class="btn${s.rest?' on':''}" id="b-rest">${s.rest?'おやすみ：ON':'おやすみモード'}</button></div>
     <div class="note">「今週は忙しい」…今週の目安を6割・回数を1回減らします。<br>「おやすみモード」…ケガや体調不良の時に。最大2週間、おなかが減りません。</div></div>`;
   if(s.events.length)h+=`<div class="card2"><p class="h3">できごと</p>${s.events.map(e=>`<div class="ev"><span>${md(e.d)}</span><b>${esc(e.t)}</b></div>`).join('')}</div>`;
-  const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch));
+  const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch)),zSeen=new Set(PEOPLE.filter(x=>x.s.zombieEver).map(x=>x.kind));
   h+=`<div class="card2"><p class="h3">はしるもん図鑑（${seen.size}/12）</p><div class="zukan">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);
     return `<div class="zk${k===p.kind?' on':''}"><div class="zk-top">${drawChara({kind:k,stage:2,mood:'normal',size:58})}<div><b>${c.name}</b><div class="zk-who">${esc(who.join('・'))}</div></div></div>
       <div class="zk-row">${['b','o','l'].map(b=>`<div class="zk-f${seen.has(k+b)?'':' dark'}" title="${G.BRANCHES[b]}">${drawChara({kind:k,stage:4,branch:b,mood:'normal',size:46})}<span>${seen.has(k+b)?G.BRANCHES[b].replace('育ち',''):'？'}</span></div>`).join('')}</div></div>`;}).join('')}</div>
+    <p class="h3" style="margin-top:12px">ひみつ（${zSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${zSeen.has(k)?'':' dark'}" title="ひみつ">${drawChara({kind:k,stage:2,zombie:true,mood:'normal',size:46})}<span>${zSeen.has(k)?'ゾンビ':'？'}</span></div>`).join('')}</div>
     <div class="note">最初の2週間の走り方で生まれる子が決まり（🟡コツコツ＝走った日数／🔵スピード＝いつもより速い／🟢じっくり＝1回の距離／🟤山のぼり＝坂）、おとな・完全体は育て方で3通りに大きく変身します（ちょうどいい／走りすぎ／サボり）。まだ誰も会っていない姿は影だけ。</div></div>`;
   h+=`<div class="card2"><p class="h3">育ち方のきまり</p><div class="note" style="margin-top:0;font-size:12.5px">
     🍙 <b>おなか</b>：走った距離で増えます。走らない日が2日目に入ると減りはじめ、減るとぽっちゃり→寝込みます。走れば戻ります。<br>
