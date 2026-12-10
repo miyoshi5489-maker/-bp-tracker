@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="友だちのランニングページのしくみ（決まったこと）">
+  <meta property="og:description" content="みよトレの入り口を全員同じアドレスにし、ログインで自分のページに振り分けるしくみと、招待から使い始めるまでの流れ">
+  <meta property="og:type" content="article">
+  <title>友だちのランニングページのしくみ（決まったこと）</title>
+  <meta name="claude:search" content="ランニング記録アプリを友だちが自分のアカウントで使うしくみの図解。全員同じアドレスでログインし本人のページに振り分ける形、決まったこと、管理者が招待メールを送る手順、友だちが招待メールからパスワードを決めて自分の時計とつなぐまでの画面の流れ、誰に何が見えるかを説明する。">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFFFFF'/><rect x='8' y='8' width='84' height='84' rx='14' fill='none' stroke='%233B82F6' stroke-width='4'/><circle cx='32' cy='40' r='10' fill='%233B82F6' opacity='0.8'/><circle cx='68' cy='40' r='10' fill='%2360A5FA' opacity='0.8'/><rect x='25' y='62' width='50' height='6' rx='3' fill='%2394A3B8' opacity='0.6'/><rect x='30' y='74' width='40' height='6' rx='3' fill='%2394A3B8' opacity='0.3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              hover: '#F1F5F9',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              text: '#1E293B',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              negative: '#EF4444',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; }
+      .rounded-xl { break-inside: avoid; }
+      .md\:flex-row { flex-direction: row !important; }
+      .md\:hidden { display: none !important; }
+      .hidden.md\:block { display: block !important; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .md\:mb-20 { margin-bottom: 5rem !important; }
+      .md\:py-16 { padding-top: 4rem !important; padding-bottom: 4rem !important; }
+      .bg-clip-text.text-transparent {
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        color: #2563EB !important;
+        -webkit-text-fill-color: #2563EB !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-2 flex justify-end">
+    <button onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      PDF
+    </button>
+  </div>
+  <main class="max-w-3xl m
+<div class="text-center mb-8 md:mb-10">
+  <div class="inline-flex items-center gap-2 bg-ads-accent/10 text-ads-accent-light px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+    <i data-lucide="smartphone" class="w-4 h-4"></i>アプリのしくみ
+  </div>
+  <h1 class="text-3xl md:text-5xl font-black text-slate-900 tracking-tight mb-6">
+    <span class="bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent">友だちのランニングページ</span>のしくみ
+  </h1>
+  <p class="text-lg text-ads-muted max-w-xl mx-auto leading-relaxed">
+    西田くん・大喜多くんが、自分のGarminとつながった自分のページを使う形。12/10までに決まったことをまとめました。<br>ひとことで言うと ──
+  </p>
+</div>
+
+<div class="bg-ads-surface border border-ads-border rounded-2xl p-6 md:p-10 mb-6">
+  <div class="text-center mb-8">
+    <p class="text-xl md:text-2xl font-black text-slate-900 mb-2">入り口は<span class="text-ads-accent-light">全員同じアドレス</span>。ログインした人で、出るページが変わる</p>
+    <p class="text-sm text-ads-muted">マンションの共通の玄関のように、入り口は1つ。自分のかぎ（メールとパスワード）で、自分の部屋に入る</p>
+  </div>
+  <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-0 mb-8">
+    <div class="flex flex-col items-center w-40 p-3">
+      <div class="w-14 h-14 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-2.5"><i data-lucide="globe" class="w-7 h-7 text-blue-600"></i></div>
+      <div class="font-bold text-slate-900 text-sm">同じアドレス</div>
+      <div class="text-[11px] text-blue-600/70 mt-0.5 break-all">bp-tracker-xi.vercel.app</div>
+    </div>
+    <div class="flex items-center justify-center md:w-12 py-1"><i data-lucide="arrow-right" class="w-5 h-5 text-ads-accent hidden md:block"></i><i data-lucide="arrow-down" class="w-5 h-5 text-ads-accent md:hidden"></i></div>
+    <div class="flex flex-col items-center w-40 p-4 bg-ads-accent/5 border-2 border-ads-accent/20 rounded-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-ads-accent/15 border-2 border-ads-accent/30 flex items-center justify-center mb-2.5"><i data-lucide="log-in" class="w-8 h-8 text-ads-accent-light"></i></div>
+      <div class="font-bold text-ads-accent-light text-base">ログイン</div>
+      <div class="text-[11px] text-ads-muted mt-0.5">誰が来たかを見分ける</div>
+    </div>
+    <div class="flex items-center justify-center md:w-12 py-1"><i data-lucide="arrow-right" class="w-5 h-5 text-ads-accent hidden md:block"></i><i data-lucide="arrow-down" class="w-5 h-5 text-ads-accent md:hidden"></i></div>
+    <div class="grid gap-2 w-48">
+      <div class="flex items-center gap-2 bg-white border border-ads-border rounded-lg px-3 py-2 text-xs"><i data-lucide="user" class="w-4 h-4 text-blue-500"></i><span><b class="text-slate-900">洋平さん</b> → いつものみよトレ</span></div>
+      <div class="flex items-center gap-2 bg-white border border-ads-border rounded-lg px-3 py-2 text-xs"><i data-lucide="user" class="w-4 h-4 text-purple-500"></i><span><b class="text-slate-900">西田くん</b> → 自分のラン</span></div>
+      <div class="flex items-center gap-2 bg-white border border-ads-border rounded-lg px-3 py-2 text-xs"><i data-lucide="user" class="w-4 h-4 text-orange-500"></i><span><b class="text-slate-900">大喜多くん</b> → 自分のラン</span></div>
+    </div>
+  </div>
+  <div class="flex items-center gap-4 mb-6"><div class="flex-1 border-t border-ads-border/50"></div><div class="text-[11px] text-ads-dim font-medium">そのために必要なこと</div><div class="flex-1 border-t border-ads-border/50"></div></div>
+  <div class="flex flex-wrap justify-center gap-2">
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700"><i data-lucide="mail" class="w-3.5 h-3.5 text-blue-500"></i>洋平さんが招待メールを送る</div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700"><i data-lucide="key-round" class="w-3.5 h-3.5 text-emerald-500"></i>友だちがパスワードを決める</div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700"><i data-lucide="watch" class="w-3.5 h-3.5 text-orange-500"></i>友だちが自分のGarminとつなぐ</div>
+  </div>
+</div>
+<p class="text-center text-ads-muted mb-16 md:mb-20">ここから、決まったこと、洋平さんがやること、友だちの画面の流れを順に見ていきます。</p>
+
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-500/10 flex-shrink-0"><i data-lucide="list-checks" class="w-5 h-5 text-emerald-600"></i></div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">決まったこと（6つ）</h2>
+  </div>
+  <div class="grid md:grid-cols-2 gap-3">
+    <div class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4"><div class="w-7 h-7 rounded-full bg-blue-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">1</div><div><div class="font-bold text-slate-900">入り口は同じアドレス1本</div><p class="text-sm">友だちごとのリンクは要らない。ログインで振り分ける。</p></div></div>
+    <div class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4"><div class="w-7 h-7 rounded-full bg-blue-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">2</div><div><div class="font-bold text-slate-900">友だちも自分のアカウントを持つ</div><p class="text-sm">メールとパスワードでログイン。どのスマホからでも同じページ。</p></div></div>
+    <div class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4"><div class="w-7 h-7 rounded-full bg-emerald-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">3</div><div><div class="font-bold text-slate-900">自分のGarminとつなぐ</div><p class="text-sm">本人がページでGarminのログインを入れる。睡眠・安静時心拍も入る。</p></div></div>
+    <div class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4"><div class="w-7 h-7 rounded-full bg-emerald-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">4</div><div><div class="font-bold text-slate-900">目標タイムは自分で決める</div><p class="text-sm">Garminのログインと同じ所で入れて保存。予想との差とグラフの線に出る。</p></div></div>
+    <div class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4"><div class="w-7 h-7 rounded-full bg-purple-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">5</div><div><div class="font-bold text-slate-900">仲間に見せるのは走りだけ</div><p class="text-sm">自分が一番上、仲間はその下。睡眠・心拍・HRVは本人だけ。</p></div></div>
+    <div class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4"><div class="w-7 h-7 rounded-full bg-purple-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">6</div><div><div class="font-bold text-slate-900">友だちにはラン画面だけ</div><p class="text-sm">ゴルフ・からだ・筋トレのタブは出さない。</p></div></div>
+  </div>
+  <p class="text-sm mt-4">今の「本人用のページのリンクをコピー」は、2人がGarminとつながるまでのつなぎとして残し、つながったら外します。</p>
+</section>
+
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-500/10 flex-shrink-0"><i data-lucide="mail-plus" class="w-5 h-5 text-blue-600"></i></div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">洋平さんがやること：Supabaseから招待を送る</h2>
+  </div>
+  <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
+    <div class="font-bold text-blue-700 mb-1">Supabase（スパベース）とは</div>
+    <p class="text-sm">みよトレの<b class="text-slate-900">会員名簿と記録の倉庫</b>になっているサービス。洋平さんがログインに使っているメールとパスワードも、ここに入っています。みよトレは今、勝手に会員登録できない設定なので、洋平さんがここで2人を「招待」すると、2人の名簿ができて招待メールが届きます。</p>
+  </div>
+  <div class="rounded-xl border border-ads-border overflow-hidden mb-4">
+    <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-2"><span class="w-2.5 h-2.5 rounded-full bg-red-400"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="ml-3 bg-white rounded px-2 py-0.5 text-[11px] text-slate-500">supabase.com/dashboard</span></div>
+    <div class="flex bg-white">
+      <div class="w-32 md:w-40 border-r border-ads-border p-3 text-[11px] grid gap-1.5 content-start">
+        <div class="text-ads-dim">bp-tracker</div>
+        <div class="text-slate-500">テーブル</div>
+        <div class="bg-blue-100 text-blue-700 font-bold rounded px-1.5 py-0.5">① 認証</div>
+        <div class="text-slate-500">ストレージ</div>
+      </div>
+      <div class="flex-1 p-3 text-[11px]">
+        <div class="flex items-center justify-between mb-2"><span class="font-bold text-slate-900">② ユーザー</span><span class="bg-emerald-600 text-white rounded px-2 py-1 font-bold">③ ユーザーを追加 ▾</span></div>
+        <div class="ml-auto w-40 border border-ads-border rounded shadow-sm bg-white mb-2"><div class="px-2 py-1 bg-emerald-50 text-emerald-700 font-bold">④ 招待状を送る</div><div class="px-2 py-1 text-slate-400">新規ユーザーを作成する</div></div>
+        <div class="border border-ads-border rounded p-2 bg-slate-50"><div class="text-slate-500 mb-1">ユーザーメールアドレス</div><div class="bg-white border border-ads-border rounded px-2 py-1 text-slate-400 mb-2">⑤ 西田くんのメール</div><div class="text-right"><span class="bg-emerald-600 text-white rounded px-2 py-1 font-bold">⑥ ユーザーを招待する</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid gap-2 mb-4 text-sm">
+    <div class="flex gap-3"><span class="font-bold text-blue-600 w-12 flex-shrink-0">①②</span><span>左の「認証」→「ユーザー」を開く</span></div>
+    <div class="flex gap-3"><span class="font-bold text-blue-600 w-12 flex-shrink-0">③④</span><span>右上の「ユーザーを追加」→「招待状を送る」を選ぶ（「新規ユーザーを作成する」ではない）</span></div>
+    <div class="flex gap-3"><span class="font-bold text-blue-600 w-12 flex-shrink-0">⑤⑥</span><span>友だちのメールアドレスを入れて「ユーザーを招待する」。大喜多くんの分も同じように</span></div>
+  </div>
+  <p class="text-xs text-ads-dim mb-6"><a href="https://supabase.com/docs/guides/auth/users" class="underline">出典: Supabase公式ドキュメント（Users／Inviting users）</a></p>
+  <div class="rounded-xl border border-amber-200 overflow-hidden mb-6">
+    <div class="bg-amber-500 text-white text-sm font-bold px-4 py-2">送る前に2人へ一言</div>
+    <ul class="p-4 text-sm grid gap-1.5">
+      <li>・招待メールのリンクは<b class="text-slate-900">1時間で切れる</b>（Supabaseの初期設定）。届いたらすぐ押してもらう。切れたら招待を送り直す。</li>
+      <li>・送れるメールは<b class="text-slate-900">1時間に2通まで</b>（この設定のまま）。2人に送るとその1時間は送り直せない。</li>
+      <li>・メールは英語で届く（件名「You have been invited」）。中の「Accept the invite」を押すだけ。迷惑メールに入ることもある。</li>
+    </ul>
+  </div>
+  <div class="bg-ads-surface border border-ads-border rounded-xl p-5">
+    <div class="font-bold text-slate-900 mb-2">もう1つ：Garminの自動取り込みを動かす合いかぎ（1回だけ）</div>
+    <div class="grid gap-1.5 text-sm">
+      <div>1. Supabaseの左下の歯車（設定）の中の「API Keys」の画面で <b class="text-slate-900">Secret key</b> をコピー</div>
+      <div>2. GitHubのリポジトリの「Settings」→「Secrets and variables」→「Actions」→「New repository secret」</div>
+      <div>3. 名前 <code class="bg-slate-100 px-1 rounded">SB_SECRET_KEY</code>、中身に貼り付けて保存</div>
+    </div>
+    <p class="text-xs text-ads-muted mt-2">これがあると、毎時10分の取り込みが2人の名簿を読み、それぞれのGarminにつなげます。このかぎは誰にも見せない・チャットにも貼らない。</p>
+  </div>
+</section>
+
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-amber-500/10 flex-shrink-0"><i data-lucide="smartphone" class="w-5 h-5 text-amber-600"></i></div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">友だちのスマホではこう見える</h2>
+  </div>
+  <div class="grid sm:grid-cols-3 gap-4 mb-6">
+    <div>
+      <div class="text-center text-xs font-bold text-blue-600 mb-2">1. 招待メール</div>
+      <div class="rounded-[1.5rem] border-[6px] border-slate-800 bg-white overflow-hidden text-[11px]">
+        <div class="bg-slate-50 px-3 py-2 border-b border-ads-border"><div class="text-ads-dim">Supabase Auth</div><div class="font-bold text-slate-900">You have been invited</div></div>
+        <div class="p-3 grid gap-2"><p class="text-slate-500">You have been invited to create a user on bp-tracker-xi.vercel.app. Follow this link to accept the invite:</p><div class="text-blue-600 underline font-bold">Accept the invite</div><p class="text-[10px] text-amber-600">↑ ここを押す（1時間以内）</p></div>
+      </div>
+    </div>
+    <div>
+      <div class="text-center text-xs font-bold text-emerald-600 mb-2">2. パスワードを決める</div>
+      <div class="rounded-[1.5rem] border-[6px] border-slate-800 bg-white overflow-hidden text-[11px]">
+        <div class="bg-slate-50 px-3 py-2 border-b border-ads-border font-bold text-slate-900">みよトレ</div>
+        <div class="p-3 grid gap-2"><div class="font-bold text-slate-900">新しいパスワード</div><p class="text-slate-500">これから使うパスワードを決めてください（8文字以上）。</p><div class="border border-ads-border rounded px-2 py-1.5 text-slate-300">••••••••</div><div class="bg-orange-500 text-white text-center rounded py-1.5 font-bold">このパスワードにする</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="text-center text-xs font-bold text-orange-600 mb-2">3. 名前・目標・Garmin</div>
+      <div class="rounded-[1.5rem] border-[6px] border-slate-800 bg-white overflow-hidden text-[11px]">
+        <div class="bg-slate-50 px-3 py-2 border-b border-ads-border font-bold text-slate-900">西田くんのラン</div>
+        <div class="p-3 grid gap-1.5"><div class="font-bold text-slate-900">目標タイムとGarmin</div><div class="text-slate-500">表示する名前</div><div class="border border-ads-border rounded px-2 py-1">西田</div><div class="text-slate-500">篠山の目標タイム</div><div class="border border-ads-border rounded px-2 py-1">3:59</div><div class="text-slate-500">Garminのメール・パスワード</div><div class="border border-ads-border rounded px-2 py-1 text-slate-300">••••••</div><div class="bg-orange-500 text-white text-center rounded py-1 font-bold">保存</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid sm:grid-cols-2 gap-4 mb-6">
+    <div>
+      <div class="text-center text-xs font-bold text-purple-600 mb-2">4. 次の毎時10分の取り込みのあと</div>
+      <div class="rounded-[1.5rem] border-[6px] border-slate-800 bg-white overflow-hidden text-[11px]">
+        <div class="bg-slate-50 px-3 py-2 border-b border-ads-border"><div class="font-bold text-slate-900">西田くんのラン</div><div class="text-emerald-600">Garmin：つながっています</div></div>
+        <div class="p-3 grid gap-2">
+          <div class="rounded border border-ads-border p-2"><div class="text-ads-dim text-[10px]">フルの予想</div><div class="font-black text-lg text-orange-600">4:09:00</div><div class="text-[10px]">目標 3:59 まで あと10分</div></div>
+          <div class="rounded border border-ads-border p-2"><div class="text-ads-dim text-[10px]">トレーニングステータス</div><div class="font-bold text-amber-500">キープ</div></div>
+          <div class="rounded border border-ads-border p-2"><div class="text-ads-dim text-[10px]">睡眠（自分だけ）</div><div>7.2時間・スコア 78</div></div>
+          <div class="rounded border border-dashed border-ads-border p-2"><div class="text-ads-dim text-[10px]">仲間（走りだけ）</div><div>洋平さん・大喜多くん</div></div>
+        </div>
+      </div>
+      <p class="text-[10px] text-ads-dim mt-1 text-center">数字は見本</p>
+    </div>
+    <div class="grid gap-3 content-start text-sm">
+      <div class="bg-ads-surface border border-ads-border rounded-xl p-4"><div class="font-bold text-slate-900 mb-1">保存してすぐ</div><p>「取り込み（毎時10分ごろ）を待っています」と出る。初回はGarminの400日分をさかのぼって入れる。</p></div>
+      <div class="bg-ads-surface border border-ads-border rounded-xl p-4"><div class="font-bold text-slate-900 mb-1">次の日から</div><p>ホーム画面のアイコンか同じアドレスを開くだけ。ログインしたままなので、そのまま自分のページが出る。</p></div>
+      <div class="bg-ads-surface border border-ads-border rounded-xl p-4"><div class="font-bold text-slate-900 mb-1">つながらない時</div><p>「つながりませんでした」と理由が出る。Garminのパスワードの打ち間違いが多い。入れ直して保存。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-12">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-purple-500/10 flex-shrink-0"><i data-lucide="eye" class="w-5 h-5 text-purple-600"></i></div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">誰に何が見えるか</h2>
+  </div>
+  <div class="rounded-xl border border-ads-border overflow-hidden text-sm">
+    <div class="grid grid-cols-4 bg-slate-100 font-bold text-slate-900 text-xs"><div class="p-2"></div><div class="p-2 text-center">本人</div><div class="p-2 text-center">仲間</div><div class="p-2 text-center">洋平さん</div></div>
+    <div class="grid grid-cols-4 border-t border-ads-border"><div class="p-2 text-xs">予想・推移・ランナーカード・週の距離・ステータス</div><div class="p-2 text-center text-emerald-600 font-bold">✓</div><div class="p-2 text-center text-emerald-600 font-bold">✓</div><div class="p-2 text-center text-emerald-600 font-bold">✓</div></div>
+    <div class="grid grid-cols-4 border-t border-ads-border"><div class="p-2 text-xs">睡眠・安静時心拍・HRV</div><div class="p-2 text-center text-emerald-600 font-bold">✓</div><div class="p-2 text-center text-red-500 font-bold">✗</div><div class="p-2 text-center text-red-500 font-bold">✗</div></div>
+    <div class="grid grid-cols-4 border-t border-ads-border"><div class="p-2 text-xs">Garminのパスワード</div><div class="p-2 text-center text-xs text-slate-500">入れるだけ</div><div class="p-2 text-center text-red-500 font-bold">✗</div><div class="p-2 text-center text-red-500 font-bold">✗</div></div>
+  </div>
+  <p class="text-sm mt-4">Garminのパスワードは本人のスマホの中で暗号にしてから保存し、開けるのは毎時の自動の取り込みだけです。Garminの2段階認証を使っているとつながりませんが、2人は使っていない見込みです。</p>
+</section>
+
+ムとカードだけか、睡眠なども見せるか。</p></div>
+  </div>
+</section>
+
+<!-- CONTENT_END -->
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-6 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
