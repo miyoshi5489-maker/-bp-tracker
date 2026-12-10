@@ -72,9 +72,11 @@ function typeOf(runs,to,walk){
   const days=new Set(w.map(r=>r.d)).size,km=w.reduce((a,r)=>a+r.km,0),avgKm=km/days;
   const pace=paceOf(w),base=paceOf(pre);
   const upR=w.filter(r=>r.up>0),upPerKm=upR.length?upR.reduce((a,r)=>a+r.up,0)/upR.reduce((a,r)=>a+r.km,0):0;
-  const sc=walk?{ko:w.filter(r=>r.km>=COURSES.walk.active).length/10,me:avgKm/7,sp:0,mt:0}:{ko:days/6,me:avgKm/10,sp:base&&pace?0.8+(base/pace-1)*6.67:(pace&&pace<300?1:0.6),mt:upPerKm/15};
+  // ウォーキングの4タイプ（12/10）：コツコツ＝歩いた日数／じっくり＝1日の平均歩数／スピード＝一気にたくさん歩く日がある（いちばん多い日÷平均）／山のぼり＝後半の週ほど増やした（2週目÷1週目）
+  const half=addDays(START,6),w1=w.filter(r=>r.d<=half).reduce((a,r)=>a+r.km,0),w2=w.filter(r=>r.d>half).reduce((a,r)=>a+r.km,0),mx=Math.max(...w.map(r=>r.km));
+  const sc=walk?{ko:w.filter(r=>r.km>=COURSES.walk.active).length/10,me:avgKm/7,sp:avgKm?mx/avgKm/2:0,mt:w1&&w2?(w2/w1)/1.25:0}:{ko:days/6,me:avgKm/10,sp:base&&pace?0.8+(base/pace-1)*6.67:(pace&&pace<300?1:0.6),mt:upPerKm/15};
   const type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
-  const why=walk?{ko:'毎日コツコツ歩いた',me:`1日平均${Math.round(avgKm/STEP_KM).toLocaleString()}歩とたくさん歩いた`}[type]:{ko:`${days}日も走った`,me:`1回あたり平均${r1(avgKm)}kmと長めに走った`,
+  const why=walk?{ko:'毎日コツコツ歩いた',me:`1日平均${Math.round(avgKm/STEP_KM).toLocaleString()}歩とたくさん歩いた`,sp:`1日で${Math.round(mx/STEP_KM).toLocaleString()}歩も一気に歩いた日があった`,mt:`2週目に1週目より${Math.round((w2/w1-1)*100)}%多く歩いた`}[type]:{ko:`${days}日も走った`,me:`1回あたり平均${r1(avgKm)}kmと長めに走った`,
     sp:base?`いつもより${Math.abs(Math.round((base/pace-1)*100))}%${pace<=base?'速い':'ゆっくりな'}ペースで走った`:'速いペースで走った',
     mt:`1kmあたり${Math.round(upPerKm)}mも上った`}[type];
   return{type,why,sc};

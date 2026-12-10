@@ -69,11 +69,21 @@ const MON={
   b:['ちょうどいいのが一番だもん','走って、休んで、また走るもん'],
   o:['もっと走るもん！止まらないもん！','休むってなにもん？'],
   l:['明日から本気出すもん','ソファがあったかいもん…']};
+// 日・季節・仲間で変わるセリフ（12/10：1週間で同じにならないように）
+function monExtra(p){const t=G.todayJST(),m=+t.slice(5,7),d=+t.slice(8,10),w=new Date(t+'T00:00:00Z').getUTCDay(),h=new Date(Date.now()+9*3600e3).getUTCHours(),L=[];
+  const go=isWalk(p)?'歩く':'走る';
+  if(w===1)L.push(`月曜日も${go}もん`,'週のはじまりだもん！');if(w===5)L.push('金曜日だもん、あとちょっとだもん');if(w===0||w===6)L.push(`お休みの日こそ${go}もん`,'今日はのんびりでもいいもん？');
+  if(h<9)L.push('おはようだもん','朝の空気、つめたいもん');else if(h>=21)L.push('もう寝るもん…','夜ふかしはだめだもん');
+  if(m===12||m<=2)L.push(`さむいけど${go}もん`,'手袋ほしいもん','こたつから出られないもん…');
+  if(m>=3&&m<=5)L.push(`さくらを見ながら${go}もん`);if(m>=6&&m<=8)L.push('あついもん…水を飲むもん');if(m>=9&&m<=11)L.push(`秋は${go}のにちょうどいいもん`);
+  if(m===12&&(d===24||d===25))L.push(`サンタさんより先に${go}もん`);if(m===12&&d>=29)L.push('今年もいっぱいがんばったもん');if(m===1&&d<=3)L.push('あけましておめでとうだもん','今年も一緒に走るもん');
+  const pals=PEOPLE.filter(x=>x.key!==p.key&&x.s.lastRun===t);if(pals.length)L.push(`${pals[0].name.replace('さん','').replace('くん','')}の子も今日がんばったもん`,'なかまも走ってたもん、負けないもん');
+  return L;}
 function monList(p){const s=p.s;
   if(s.rest)return MON.rest;if(s.stage===0)return MON.egg;
   if(s.mood==='sleep')return MON.sleep;if(s.mood==='fat')return MON.fat;if(s.mood==='tired')return MON.tired;
   const base=s.lastRun===G.todayJST()?(isWalk(p)?MON.walked:MON.ran):s.mood==='happy'?MON.happy:MON.normal;
-  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[])];}
+  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[]),...monExtra(p)];}
 const MON_TAP={};
 function monLine(p){const L=monList(p);let h=0;const k=G.todayJST()+p.key;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return L[(h+(MON_TAP[p.key]||0))%L.length];}
 function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
