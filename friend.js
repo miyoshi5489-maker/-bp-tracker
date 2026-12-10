@@ -98,6 +98,7 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
    ${g&&x.pro?`<div class="text-[13px] font-bold">${x.pro>g?`目標 ${esc(A.goal.goal)} まで あと ${Math.round((x.pro-g)/60)} 分`:`目標 ${esc(A.goal.goal)} に届いています`}</div>`:''}
    <div class="mt-1 text-[11.5px] leading-relaxed text-muted">${x.pro?(a=>Array.isArray(a)?a.filter(Boolean).join('<br>'):String(a))(PROWHY(x)):'5km以上のランが入ると出ます'}</div></div>
   ${PREDCHART(R,t,{id:'acc',color:'var(--accent)',goal:g||undefined,goalLabel:g?A.goal.goal:undefined})}
+  ${window.FPLAN&&(g||x.pro)?FPLAN.card(R,t,g||x.pro,PLAN.RACE,{fromPred:!g}):''}
   ${window.TSTATUS?TSTATUS.card(R,t,{rest,max:190,race:PLAN.RACE},'friend'):''}
   ${sleepCard(A.sleep)}
   ${window.runnerCardFor&&R.length?`<h2 class="h2">ランナーカード</h2>${runnerCardFor(name,t)}`:''}
