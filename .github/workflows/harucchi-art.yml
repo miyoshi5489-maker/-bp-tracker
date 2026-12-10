@@ -23,5 +23,5 @@ jobs:
       - name: できた候補を保存
         run: |
           git config user.name "harucchi-art"; git config user.email "actions@users.noreply.github.com"
-          git add harucchi/candidates harucchi/art_queue.json harucchi/PROMPTS.md
-          git diff --cached --quiet || (git commit -m "はしるもん：Geminiで候補の絵 [skip ci]" && git pull --rebase && git push)
+          git add harucchi/candidates harucchi/art_done.json harucchi/PROMPTS.md
+          git diff --cached --quiet || (git commit -m "はしるもん：Geminiで候補の絵 [skip ci]" && git pull --rebase -X theirs && git push)

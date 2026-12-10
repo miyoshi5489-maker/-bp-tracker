@@ -11,6 +11,7 @@ API = 'https://generativelanguage.googleapis.com/v1beta'
 KEY = os.environ.get('GEMINI_API_KEY', '')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 Q = os.path.join(ROOT, 'harucchi', 'art_queue.json')
+D = os.path.join(ROOT, 'harucchi', 'art_done.json')   # できた仕事はこちらに記録（仕事の表と分けて、同時に直してもぶつからない）
 MAX = int(os.environ.get('MAX_IMAGES', '12'))
 
 def call(path, body=None):
@@ -44,11 +45,13 @@ def gen(model, prompt, refs):
 def main():
     if not KEY: print('GEMINI_API_KEY がないので何もしません'); return
     q = json.load(open(Q, encoding='utf-8'))
+    done = json.load(open(D, encoding='utf-8')) if os.path.exists(D) else {}
     model = pick_model(); print('使うモデル:', model)
     made, log = 0, []
     for job in q['jobs']:
-        if job.get('done') or made >= MAX: continue
+        if job['id'] in done or made >= MAX: continue
         n = min(job.get('n', 3), MAX - made); files = []
+        k0 = 0
         for k in range(1, n + 1):
             try: img = gen(model, q['style'] + '\n\n' + job['prompt'], job.get('refs', []))
             except urllib.error.HTTPError as e: print('失敗', job['id'], e.code); img = None
@@ -56,10 +59,10 @@ def main():
             rel = f"harucchi/candidates/{job['id']}_{k}.png"
             open(os.path.join(ROOT, rel), 'wb').write(img); files.append(rel); made += 1
         if files:
-            job['done'] = datetime.date.today().isoformat(); job['files'] = files; job['model'] = model
-            log.append(f"- {job['done']}｜Gemini API（{model}・有料）｜{', '.join(os.path.basename(f) for f in files)}｜{job['prompt'][:60]}…｜{len(files)}枚の候補｜まだ（洋平さんが選ぶ）")
+            day = datetime.date.today().isoformat(); done[job['id']] = {'done': day, 'files': files, 'model': model}
+            log.append(f"- {day}｜Gemini API（{model}・有料）｜{', '.join(os.path.basename(f) for f in files)}｜{job['prompt'][:60]}…｜{len(files)}枚の候補｜まだ（洋平さんが選ぶ）")
         print('できた', job['id'], len(files), '枚')
-    json.dump(q, open(Q, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(done, open(D, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if log:
         with open(os.path.join(ROOT, 'harucchi', 'PROMPTS.md'), 'a', encoding='utf-8') as f: f.write('\n'.join(log) + '\n')
     print('合計', made, '枚')
