@@ -12,6 +12,15 @@ const REST_MAX=14;         // おやすみモードは最大2週間
 const HATCH_DAYS=14;       // たまごは2週間あたためる（この間の走り方で、生まれる子が決まる）
 // 進化の条件（合計距離と体力の伸び。完全体はフル完走）
 const GATES=[{km:15,fit:null},{km:60,fit:1},{km:150,fit:2},{full:true}];
+// コース（12/10 洋平さん「ウォーキングも入れて2タイプ。ランはプロか市民ランナーか。最初から良い状態の人でも、自分の日常からどれだけ伸びたかで育つように」）
+//   どのコースも体力の点は「始めた時の自分」との差。距離の条件はコースごとの重さ。
+//   active＝その日「やった」と数える量（ウォーキングは1日5,000歩＝約3.75km）
+const STEP_KM=0.00075;     // 1歩＝75cm
+const COURSES={
+  run:{name:'ランニング（市民ランナー）',short:'ラン',gates:[15,60,150],fit:[null,1,2],final:{long:42},perKm:7,active:0.5,streakTired:true},
+  pro:{name:'ランニング（上級・プロ）',short:'ラン',gates:[60,250,600],fit:[null,0.5,1],final:{total:1500},perKm:2.5,active:3,streakTired:true},
+  walk:{name:'ウォーキング',short:'ウォーキング',gates:[30,120,300],fit:[null,1,2],final:{total:800},perKm:2.5,active:5000*STEP_KM,streakTired:false}};
+function courseOf(p){return COURSES[p.course]||COURSES.run;}
 
 const addDays=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const diff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
@@ -20,12 +29,13 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const r1=x=>Math.round(x*10)/10;
 function todayJST(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
 
-function kmBetween(runs,a,b){let km=0;const days=new Set();for(const r of runs)if(r.d>=a&&r.d<=b){km+=r.km;days.add(r.d);}return{km,n:days.size};}
+function kmBetween(runs,a,b,min){let km=0;const by={};for(const r of runs)if(r.d>=a&&r.d<=b){km+=r.km;by[r.d]=(by[r.d]||0)+r.km;}return{km,n:Object.values(by).filter(x=>x>=(min||0)).length};}
 // 予定：洋平さんは篠山の計画、2人は直近4週の平均（無理のない目安）。忙しい週は6割・回数-1
 function target(p,mon,opt){
   let km,n,src;const mm=addDays(mon,3).slice(0,7);
-  if(p.me&&MY_MONTH_KM[mm]){const [y,m]=mm.split('-').map(Number);const dim=new Date(Date.UTC(y,m,0)).getUTCDate();km=Math.round(MY_MONTH_KM[mm]/dim*7);n=4;src='篠山の計画';}
-  else{const w=kmBetween(p.runs,addDays(mon,-28),addDays(mon,-1));km=Math.max(10,Math.round(w.km/4));n=clamp(Math.round(w.n/4),2,6);src='直近4週の平均';}
+  const C=courseOf(p);
+  if(p.me&&(p.course||'run')==='run'&&MY_MONTH_KM[mm]){const [y,m]=mm.split('-').map(Number);const dim=new Date(Date.UTC(y,m,0)).getUTCDate();km=Math.round(MY_MONTH_KM[mm]/dim*7);n=4;src='篠山の計画';}
+  else{const w=kmBetween(p.runs,addDays(mon,-28),addDays(mon,-1),C.active);km=Math.max(p.course==='walk'?26:10,Math.round(w.km/4));n=clamp(Math.round(w.n/4),2,p.course==='walk'?7:6);src='直近4週の平均';}
   if(opt&&opt.busy&&opt.busy.includes(mon)){km=Math.round(km*.6);n=Math.max(1,n-1);src+='（忙しい週）';}
   return{km,n,src};
 }
@@ -38,7 +48,11 @@ function fitBase(runs){
   let e=effAt(runs,addDays(START,-1));if(!e){const f=runs.filter(r=>r.d>=START&&effOf(r)).slice(0,6).map(effOf);e=f.length>=3?f.reduce((a,b)=>a+b,0)/f.length:0;}
   return{v,e};
 }
-function fitPts(runs,base,day){
+// ウォーキングの体力：1日の歩数の平均（直近14日）が、始める前の14日（なければ最初の14日）より+10%で1点
+function walkAvg(runs,a,b){const k=kmBetween(runs,a,b).km;return k/(diff(a,b)+1);}
+function walkBase(runs){const pre=runs.filter(r=>r.d<START&&r.d>=addDays(START,-14));return pre.length>=7?walkAvg(runs,addDays(START,-14),addDays(START,-1)):walkAvg(runs,START,addDays(START,13));}
+function fitPts(runs,base,day,walk){
+  if(walk){const b=base.w,n=diff(START,day)>=13?walkAvg(runs,addDays(day,-13),day):0;return b&&n?{pts:(n/b-1)*10,how:'walk',now:n/STEP_KM,base:b/STEP_KM}:{pts:0,how:'none'};}
   const v=vo2At(runs,day);if(base.v&&v)return{pts:v-base.v,how:'vo2',now:v,base:base.v};
   const e=effAt(runs,day);if(base.e&&e)return{pts:(e/base.e-1)*100/3,how:'eff',now:e,base:base.e};
   return{pts:0,how:'none'};
@@ -52,15 +66,15 @@ const BRANCHES={b:'ちょうどいい育ち',o:'走りすぎ育ち',l:'サボり
 const BR_SHARE=0.2;   // 生まれてからの日のうち2割以上で分かれる
 function branchOf(c){if(!c.days)return 'b';const o=c.tired/c.days,l=c.lazy/c.days;if(o>=BR_SHARE&&o>=l)return 'o';if(l>=BR_SHARE)return 'l';return 'b';}
 const paceOf=rs=>{const km=rs.reduce((a,r)=>a+r.km,0),sec=rs.reduce((a,r)=>a+(r.sec||0),0);return km&&sec?sec/km:0;};
-function typeOf(runs,to){
+function typeOf(runs,to,walk){
   const w=runs.filter(r=>r.d>=START&&r.d<=to),pre=runs.filter(r=>r.d<START&&r.d>=addDays(START,-60));
   if(!w.length)return{type:'ko',why:'まだ走っていないので、まずはコツコツの子'};
   const days=new Set(w.map(r=>r.d)).size,km=w.reduce((a,r)=>a+r.km,0),avgKm=km/days;
   const pace=paceOf(w),base=paceOf(pre);
   const upR=w.filter(r=>r.up>0),upPerKm=upR.length?upR.reduce((a,r)=>a+r.up,0)/upR.reduce((a,r)=>a+r.km,0):0;
-  const sc={ko:days/6,me:avgKm/10,sp:base&&pace?0.8+(base/pace-1)*6.67:(pace&&pace<300?1:0.6),mt:upPerKm/15};
+  const sc=walk?{ko:w.filter(r=>r.km>=COURSES.walk.active).length/10,me:avgKm/7,sp:0,mt:0}:{ko:days/6,me:avgKm/10,sp:base&&pace?0.8+(base/pace-1)*6.67:(pace&&pace<300?1:0.6),mt:upPerKm/15};
   const type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
-  const why={ko:`${days}日も走った`,me:`1回あたり平均${r1(avgKm)}kmと長めに走った`,
+  const why=walk?{ko:'毎日コツコツ歩いた',me:`1日平均${Math.round(avgKm/STEP_KM).toLocaleString()}歩とたくさん歩いた`}[type]:{ko:`${days}日も走った`,me:`1回あたり平均${r1(avgKm)}kmと長めに走った`,
     sp:base?`いつもより${Math.abs(Math.round((base/pace-1)*100))}%${pace<=base?'速い':'ゆっくりな'}ペースで走った`:'速いペースで走った',
     mt:`1kmあたり${Math.round(upPerKm)}mも上った`}[type];
   return{type,why,sc};
@@ -70,51 +84,53 @@ function resting(rest,d){return(rest||[]).some(x=>d>=x.from&&d<=(x.to||addDays(x
 function simulate(p,today,opt){
   opt=opt||{};today=today||todayJST();
   const runs=(p.runs||[]).filter(r=>r.d&&r.km>0).sort((a,b)=>a.d<b.d?-1:1);
-  const base=fitBase(runs);const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
+  const C=courseOf(p),walk=p.course==='walk',G3=C.gates;
+  const base=fitBase(runs);base.w=walk?walkBase(runs):0;const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
   let branch='',cnt={days:0,tired:0,lazy:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
   for(let d=START;d<=today;d=addDays(d,1)){
     const km=(byDay[d]||[]).reduce((a,r)=>a+r.km,0);
-    if(km>0){belly=Math.min(100,belly+km*BELLY_PER_KM);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
+    if(km>=C.active){belly=Math.min(100,belly+km*C.perKm);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
+    else if(km>0){belly=Math.min(100,belly+km*C.perKm);total+=km;streak=0;}
     else{streak=0;if(stage>0&&!resting(opt.rest,d)&&diff(last,d)>RUN_FREE)belly=Math.max(0,belly-BELLY_DOWN);}
     if(stage>=1){const k7=kmBetween(runs,addDays(d,-6),d).km,k28=kmBetween(runs,addDays(d,-34),addDays(d,-7)).km/4;
-      cnt.days++;if((k28>5&&k7>k28*1.3&&k7>15)||streak>=7)cnt.tired++;if((belly<FAT||diff(last,d)>=3)&&!resting(opt.rest,d))cnt.lazy++;}   // サボり＝2日以上空いた日・ぽっちゃりの日
-    const f=fitPts(runs,base,d).pts;const was=stage;
-    if(stage===0&&total>=GATES[0].km&&diff(START,d)>=HATCH_DAYS-1){stage=1;hatched=d;}
-    else if(stage===1&&total>=GATES[1].km&&f>=GATES[1].fit)stage=2;
-    else if(stage===2&&total>=GATES[2].km&&f>=GATES[2].fit){stage=3;branch=branchOf(cnt);}
-    else if(stage===3&&maxRun>=42)stage=4;
+      cnt.days++;if((k28>5&&k7>k28*1.3&&k7>15&&!walk)||(C.streakTired&&streak>=7))cnt.tired++;if((belly<FAT||diff(last,d)>=3)&&!resting(opt.rest,d))cnt.lazy++;}   // サボり＝2日以上空いた日・ぽっちゃりの日
+    const f=fitPts(runs,base,d,walk).pts;const was=stage;
+    if(stage===0&&total>=G3[0]&&diff(START,d)>=HATCH_DAYS-1){stage=1;hatched=d;}
+    else if(stage===1&&total>=G3[1]&&f>=C.fit[1])stage=2;
+    else if(stage===2&&total>=G3[2]&&f>=C.fit[2]){stage=3;branch=branchOf(cnt);}
+    else if(stage===3&&(C.final.long?maxRun>=C.final.long:total>=C.final.total))stage=4;
     // 体力が本当に落ちた時だけ1段階戻る（その段階の条件より2点下）
-    if(stage===3&&f<=GATES[2].fit-2)stage=2;else if(stage===2&&f<=GATES[1].fit-2)stage=1;
-    if(stage!==was)ev.push({d,t:stage>was?(stage===1?`うまれた！（${TYPES[typeOf(runs,d).type]}の子）`:(stage===3?`おとなに進化！（${BRANCHES[branch]}）`:`${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に進化！`)):`体力が落ちて${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に戻った`});
+    if(stage===3&&f<=C.fit[2]-2)stage=2;else if(stage===2&&f<=C.fit[1]-2)stage=1;
+    if(stage!==was)ev.push({d,t:stage>was?(stage===1?`うまれた！（${TYPES[typeOf(runs,d,walk).type]}の子）`:(stage===3?`おとなに進化！（${BRANCHES[branch]}）`:`${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に進化！`)):`体力が落ちて${root.STAGE_NAMES?root.STAGE_NAMES[stage]:stage}に戻った`});
     const st=resting(opt.rest,d)?'ok':belly<SICK?'sick':belly<FAT?'fat':'ok';
     if(st!==cond&&stage>0)ev.push({d,t:st==='sick'?'寝込んでしまった':st==='fat'?'ごろごろして、ぽっちゃりしてきた':'元気になった！'});
     cond=st;
   }
-  const fit=fitPts(runs,base,today);
-  const ty=typeOf(runs,hatched||today);
+  const fit=fitPts(runs,base,today,walk);
+  const ty=typeOf(runs,hatched||today,walk);
   const hatchIn=stage===0?Math.max(0,HATCH_DAYS-1-diff(START,today)):0;
-  const mon=monday(today),wk=kmBetween(runs,mon,today),tg=target({...p,runs},mon,opt);
+  const mon=monday(today),wk=kmBetween(runs,mon,today,C.active),tg=target({...p,runs},mon,opt);
   // ごきげん：週の進み具合を、その日までに来ていてほしい分と比べる（2日の余裕あり）
   const expect=Math.max(0,(diff(mon,today)+1-2)/7);
   const ach=Math.min(1.2,wk.km/tg.km)*.6+Math.min(1.2,wk.n/tg.n)*.4;
   const gokigen=Math.round(clamp(expect?ach/expect:1,0,1)*100);
   // つかれ：直近7日が、その前の4週の平均の1.3倍をこえた（急な増やしすぎ）か、7日続けて走った
   const k7=kmBetween(runs,addDays(today,-6),today).km,k28=kmBetween(runs,addDays(today,-34),addDays(today,-7)).km/4;
-  const tired=(k28>5&&k7>k28*1.3&&k7>15)?'急に増やしすぎ':(streak>=7?'7日続けて走った':'');
+  const tired=(!walk&&k28>5&&k7>k28*1.3&&k7>15)?'急に増やしすぎ':(C.streakTired&&streak>=7?'7日続けて走った':'');
   const rest=resting(opt.rest,today);
   let mood='normal';
-  if(stage===0)mood=(hatchIn<=3||total>=GATES[0].km*.6)?'happy':'normal';
+  if(stage===0)mood=(hatchIn<=3||total>=G3[0]*.6)?'happy':'normal';
   else if(belly<SICK&&!rest)mood='sleep';else if(belly<FAT&&!rest)mood='fat';else if(tired)mood='tired';else if(gokigen>=80&&belly>=70)mood='happy';
   // 次の進化まで
   let next=null;
-  if(stage===0){const dd=clamp((diff(START,today)+1)/HATCH_DAYS,0,1),kk=clamp(total/GATES[0].km,0,1);next={kmLeft:Math.max(0,r1(GATES[0].km-total)),days:hatchIn,pct:Math.round((dd+kk)/2*100)};}
-  else if(stage<3){const g=GATES[stage];next={kmLeft:Math.max(0,r1(g.km-total)),fitNeed:g.fit,fitNow:r1(fit.pts),
+  if(stage===0){const dd=clamp((diff(START,today)+1)/HATCH_DAYS,0,1),kk=clamp(total/G3[0],0,1);next={kmLeft:Math.max(0,r1(G3[0]-total)),days:hatchIn,pct:Math.round((dd+kk)/2*100)};}
+  else if(stage<3){const g={km:G3[stage],fit:C.fit[stage]};next={kmLeft:Math.max(0,r1(g.km-total)),fitNeed:g.fit,fitNow:r1(fit.pts),
     pct:Math.round((g.fit==null?clamp(total/g.km,0,1):(clamp(total/g.km,0,1)+clamp(fit.pts/g.fit,0,1))/2)*100)};} // 距離と体力の半分ずつ
-  else if(stage===3)next={full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)};
-  const past=runs.filter(r=>r.d<=today);const lastRun=past.length?past[past.length-1].d:'';
+  else if(stage===3)next=C.final.long?{full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)}:{finalKm:C.final.total,kmLeft:Math.max(0,r1(C.final.total-total)),pct:Math.round(clamp(total/C.final.total,0,1)*100)};
+  const past=runs.filter(r=>r.d<=today&&r.km>=C.active);const lastRun=past.length?past[past.length-1].d:'';
   return{branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
-    needKm:mood==='fat'?Math.ceil((FAT-belly)/BELLY_PER_KM):mood==='sleep'?Math.ceil((FAT-belly)/BELLY_PER_KM):0};
+    needKm:(mood==='fat'||mood==='sleep')?Math.ceil((FAT-belly)/C.perKm):0,course:p.course||'run'};
 }
-const API={BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
+const API={COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK};
 root.HarucchiGame=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -19,7 +19,10 @@ async function fetchAll(){
   if(!a.ok)throw new Error(a.status);
   const mine=fromRows(await a.json());
   let FL=null;try{const b=await fetch(`${SB}/rest/v1/training_logs?select=note&id=eq.900000000000000001`,{headers:H});const j=b.ok?await b.json():[];const n=(j[0]&&j[0].note)||'';if(n.startsWith('[FRIENDS]'))FL=JSON.parse(n.slice(9));}catch{}
-  sv('harucchi_cache',{mine,FL});return{mine,FL};
+  // ウォーキング用：Garminの1日の歩数（[WELL] の hist）。1歩75cmで距離にする
+  let steps=[];try{const c=await fetch(`${SB}/rest/v1/training_logs?select=note&id=eq.900000000000000007`,{headers:H});const j=c.ok?await c.json():[];const n=(j[0]&&j[0].note)||'';
+    if(n.startsWith('[WELL]')){const h=JSON.parse(n.slice(6)).hist||{};steps=Object.keys(h).sort().filter(d=>+h[d].steps>0).map(d=>({d,km:+h[d].steps*G.STEP_KM,steps:+h[d].steps}));}}catch{}
+  sv('harucchi_cache',{mine,FL,steps});return{mine,FL,steps};
 }
 function fromCache(){ // 通信できない時：はしるもんの前回分 → みよトレの記録
   const c=ld('harucchi_cache',null);if(c)return c;
@@ -27,7 +30,8 @@ function fromCache(){ // 通信できない時：はしるもんの前回分 →
   return{mine,FL:ld('yohei_run_friends_live',null)};
 }
 function build(D){
-  const me={key:'me',name:'洋平さん',me:true,runs:D.mine};
+  const course=ld('harucchi_course','run');
+  const me={key:'me',name:'洋平さん',me:true,course,runs:course==='walk'?(D.steps||[]):D.mine};
   const fr=D.FL&&D.FL.people?D.FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,runs:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,vo2:+r.vo2||0}))})):[];
   AT=D.FL&&D.FL.at||'';
   const today=G.todayJST();
@@ -38,6 +42,10 @@ function build(D){
   if(!PEOPLE.some(p=>p.key===SEL))SEL='me';
 }
 
+// 単位：ウォーキングは歩数、ランはkm（12/10 洋平さん「ウォーキングも」）
+const isWalk=p=>p.course==='walk';
+const U=(p,km)=>isWalk(p)?`${Math.round(km/G.STEP_KM).toLocaleString()}歩`:`${Math.round(km*10)/10}km`;
+const V=p=>isWalk(p)?'歩':'走';
 function eggOf(s){return s.stage?'':(s.hatchIn===0?'egg3':s.hatchIn<=3?'egg2':'egg');}
 function icons(v,ch){const n=Math.round(v/20);return Array.from({length:5},(_,i)=>`<span class="${i<n?'':'dim'}">${ch}</span>`).join('');}
 function restLeft(){const r=ld('harucchi_rest',[]);const x=r[r.length-1];if(!x||x.to)return 0;const end=G.addDays(x.from,G.REST_MAX-1);const t=G.todayJST();return t<=end?G.diff(t,end)+1:0;}
@@ -46,6 +54,7 @@ function restLeft(){const r=ld('harucchi_rest',[]);const x=r[r.length-1];if(!x||
 //   その日・その子で1つに決まり、吹き出しをタップすると次のセリフ。
 const MON={
   egg:['……コロコロ','からの中でも走りたいもん','まだ生まれないもん','あったかいもん…zzz','早く外に出たいもん','走ってくれたら割れるもん'],
+  walked:['歩いたもん！えらいもん！','てくてく歩いたもん','だって歩くのも好きだもん','今日もいっぱい歩いたもん','明日はちょっと走ってみるもん？'],
   ran:['走ったもん！えらいもん！','ほらね、だって走るもん','やっぱり走るもん！','今日も走っちゃったもん','汗かいたもん。気持ちいいもん','もんもんもんもん♪（ごきげん）'],
   happy:['だって走るもん！','やっぱり走るもん！','ついつい走っちゃうもん','走るの、好きだもん','もんもんもんもん♪','明日も走るもん！','止まらないもん！'],
   normal:['走らなきゃいけないもん','やらなきゃいけないもん','今日は走るもん？','くつ、はいてもいいもん？','ちょっとだけでも走るもん','走ったら、ごきげんになるもん','だって走るもん'],
@@ -63,27 +72,28 @@ const MON={
 function monList(p){const s=p.s;
   if(s.rest)return MON.rest;if(s.stage===0)return MON.egg;
   if(s.mood==='sleep')return MON.sleep;if(s.mood==='fat')return MON.fat;if(s.mood==='tired')return MON.tired;
-  const base=s.lastRun===G.todayJST()?MON.ran:s.mood==='happy'?MON.happy:MON.normal;
+  const base=s.lastRun===G.todayJST()?(isWalk(p)?MON.walked:MON.ran):s.mood==='happy'?MON.happy:MON.normal;
   return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[])];}
 const MON_TAP={};
 function monLine(p){const L=monList(p);let h=0;const k=G.todayJST()+p.key;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return L[(h+(MON_TAP[p.key]||0))%L.length];}
 function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
   if(s.rest)return `おやすみ中だよ。おなかは減らないから、ゆっくり治してね。${num?`（あと${restLeft()}日）`:''}`;
   if(s.stage===0){if(s.hatchIn>0)return `あと<b>${s.hatchIn}日</b>で生まれるよ。最初の2週間の走り方で、どの子が生まれるか決まる！`;
-    return num?`もうすぐ生まれる！あと<b>${s.next.kmLeft}km</b>走ったら、からが割れるよ`:'もうすぐ生まれる！あと少し走ったら、からが割れるよ';}
-  if(s.mood==='sleep')return num?`走らない日が続いて、寝込んじゃった…。<b>${s.needKm}km</b>走ってくれたら元気になるよ`:'走らない日が続いて、寝込んじゃった…';
-  if(s.mood==='fat')return num?`ごろごろしすぎて、ぽっちゃりしてきた…。<b>${s.needKm}km</b>走ったら元に戻るよ`:'ごろごろしすぎて、ぽっちゃりしてきた…';
+    return num?`もうすぐ生まれる！あと<b>${U(p,s.next.kmLeft)}</b>${V(p)}いたら、からが割れるよ`.replace('走いた','走った'):'もうすぐ生まれる！あと少し走ったら、からが割れるよ';}
+  if(s.mood==='sleep')return num?`${isWalk(p)?'歩かない':'走らない'}日が続いて、寝込んじゃった…。<b>${U(p,s.needKm)}</b>${isWalk(p)?'歩いて':'走って'}くれたら元気になるよ`:'走らない日が続いて、寝込んじゃった…';
+  if(s.mood==='fat')return num?`ごろごろしすぎて、ぽっちゃりしてきた…。<b>${U(p,s.needKm)}</b>${isWalk(p)?'歩いたら':'走ったら'}元に戻るよ`:'ごろごろしすぎて、ぽっちゃりしてきた…';
   if(s.mood==='tired')return s.tired==='急に増やしすぎ'?'ちょっと走りすぎかも。急に増やすとケガのもと。今日は軽めか、お休みにしよう':'7日続けて走ったね。1日休むと、もっと強くなれるよ';
   if(s.mood==='happy')return '今週もいい調子！このままいこう';
-  if(num&&(w.km<tg.km||w.n<tg.n))return `今週はあと<b>${Math.max(0,Math.round((tg.km-w.km)*10)/10)}km</b>・<b>${Math.max(0,tg.n-w.n)}回</b>で予定どおりだよ`;
+  if(num&&(w.km<tg.km||w.n<tg.n))return `今週はあと<b>${U(p,Math.max(0,tg.km-w.km))}</b>・<b>${Math.max(0,tg.n-w.n)}${isWalk(p)?'日':'回'}</b>で予定どおりだよ`;
   return 'いい感じ。次のランも待ってるね';}
-function fitText(s){const f=s.fit;if(f.how==='vo2')return `VO2max ${f.now}（はじめ ${f.base}）`;if(f.how==='eff')return `心拍1拍で ${f.now.toFixed(2)}m（${f.pts>=0?'+':''}${(f.pts*3).toFixed(1)}％）`;return '心拍のあるランがまだ足りない';}
+function fitText(s){const f=s.fit;if(f.how==='walk')return `1日平均 ${Math.round(f.now).toLocaleString()}歩（はじめ ${Math.round(f.base).toLocaleString()}歩）`;if(f.how==='vo2')return `VO2max ${f.now}（はじめ ${f.base}）`;if(f.how==='eff')return `心拍1拍で ${f.now.toFixed(2)}m（${f.pts>=0?'+':''}${(f.pts*3).toFixed(1)}％）`;return '心拍のあるランがまだ足りない';}
 function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ！（フル完走）';
-  if(s.stage===0){const a=[];if(n.days>0)a.push(`あと${n.days}日`);if(n.kmLeft>0)a.push(p.me?`あと${n.kmLeft}km`:'もう少し走る');return `生まれるまで：${a.join('・')||'もうすぐ'}`;}
+  if(s.stage===0){const a=[];if(n.days>0)a.push(`あと${n.days}日`);if(n.kmLeft>0)a.push(p.me?`あと${U(p,n.kmLeft)}`:'もう少し走る');return `生まれるまで：${a.join('・')||'もうすぐ'}`;}
+  if(n.finalKm)return p.me?`完全体まで：生まれてからの合計 ${U(p,n.finalKm)}（あと${U(p,n.kmLeft)}）`:'完全体まで：もう少し';
   if(n.full)return p.me?`完全体まで：フルマラソンを完走する（今までの最長 ${n.longest}km）`:'完全体まで：フルマラソンを完走する';
   const lean=s.stage===2?`。おとなは育て方で3通りに分かれる（今は「${G.BRANCHES[s.lean]}」に向かっている）`:'';
   if(!p.me)return `次の進化（${STAGE_NAMES[s.stage+1]}）まで ${n.pct}％${lean}`;
-  const parts=[];if(n.kmLeft>0)parts.push(`あと${n.kmLeft}km`);if(n.fitNeed!=null&&n.fitNow<n.fitNeed)parts.push(`体力 +${n.fitNeed}（今 ${n.fitNow>=0?'+':''}${n.fitNow}）`);
+  const parts=[];if(n.kmLeft>0)parts.push(`あと${U(p,n.kmLeft)}`);if(n.fitNeed!=null&&n.fitNow<n.fitNeed)parts.push(`体力 +${n.fitNeed}（今 ${n.fitNow>=0?'+':''}${n.fitNow}）`);
   return `次の進化（${STAGE_NAMES[s.stage+1]}）まで：${parts.join('・')||'もうすぐ'}${lean}`;}
 
 function render(){
@@ -97,13 +107,18 @@ function render(){
       <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span></div></div></div>
     <div class="say"><div class="monq" id="monq">「${esc(monLine(p))}」</div>${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
-    <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後のラン ${md(s.lastRun)}`:''}</span></div>
-    <div class="meter"><b>ごきげん</b><span class="icons">${icons(s.gokigen,'❤️')}</span><span class="num">${p.me?`今週 ${w.km}/${tg.km}km<br>${w.n}/${tg.n}回`:''}</span></div>
+    <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後の${isWalk(p)?'ウォーキング':'ラン'} ${md(s.lastRun)}`:''}</span></div>
+    <div class="meter"><b>ごきげん</b><span class="icons">${icons(s.gokigen,'❤️')}</span><span class="num">${p.me?`今週 ${U(p,w.km)}/${U(p,tg.km)}<br>${w.n}/${tg.n}${isWalk(p)?'日':'回'}`:''}</span></div>
     <div class="meter"><b>進化</b><div><div class="bar"><i style="width:${s.next?s.next.pct:100}%"></i></div></div><span class="num">${s.next?s.next.pct:100}％</span></div>
-    <div class="note">${esc(nextText(p))}${p.me?`<br>体力：${esc(fitText(s))}・生まれてからの合計 ${s.total}km`:''}</div>
+    <div class="note">${esc(nextText(p))}${p.me?`<br>体力：${esc(fitText(s))}・生まれてからの合計 ${U(p,s.total)}`:''}</div>
     ${p.me?'':'<div class="note">距離や回数などの数字は、本人だけが見られます。</div>'}</div>`;
+  if(p.me){const C=G.COURSES;h+=`<div class="card2"><p class="h3">コース</p>
+    <div class="btns">${Object.keys(C).map(k=>`<button class="btn${(p.course||'run')===k?' on':''}" data-course="${k}">${C[k].name}</button>`).join('')}</div>
+    <div class="note">育ち方は「始めた時の自分」からどれだけ伸びたかで決まります。もともと走れる人は「上級・プロ」、運動をこれから始める人は「ウォーキング」がおすすめ。変えると、12/1からの記録で計算し直します。<br>
+    ウォーキング：Garminの歩数（1歩75cm）。たまご30km・こども120km・おとな300km、体力＝1日の歩数の平均が始める前より+10%で1点、完全体は合計800km。<br>
+    上級・プロ：たまご60km・こども250km・おとな600km、体力＝VO2max+0.5で1点、完全体は合計1,500km。</div></div>`;}
   if(p.me)h+=`<div class="card2"><p class="h3">今週の予定（${esc(tg.src)}）</p>
-    <div style="font-size:15px"><b>${tg.n}回・${tg.km}km</b> を目安に走ると、ごきげんが上がります。</div>
+    <div style="font-size:15px"><b>${tg.n}${isWalk(p)?'日':'回'}・${U(p,tg.km)}</b> を目安に${isWalk(p)?'歩く':'走る'}と、ごきげんが上がります。${isWalk(p)?'（1日5,000歩以上で「歩いた日」）':''}</div>
     <div class="btns"><button class="btn${busyOn?' on':''}" id="b-busy">${busyOn?'忙しい週：ON':'今週は忙しい'}</button><button class="btn${s.rest?' on':''}" id="b-rest">${s.rest?'おやすみ：ON':'おやすみモード'}</button></div>
     <div class="note">「今週は忙しい」…今週の目安を6割・回数を1回減らします。<br>「おやすみモード」…ケガや体調不良の時に。最大2週間、おなかが減りません。</div></div>`;
   if(s.events.length)h+=`<div class="card2"><p class="h3">できごと</p>${s.events.map(e=>`<div class="ev"><span>${md(e.d)}</span><b>${esc(e.t)}</b></div>`).join('')}</div>`;
@@ -121,6 +136,7 @@ function render(){
     😵 <b>つかれ顔</b>：急に走る量を増やした時や、7日続けて走った時に止めてくれます。<br>
     3人のたまごは12/1にやってきました。${AT?`仲間の記録は ${esc(AT.slice(5).replace('-','/'))} に取り込み（1日1回・20時すぎ）。`:''}</div></div>`;
   $('detail').innerHTML=h;const mq=$('monq');if(mq)mq.onclick=()=>{MON_TAP[p.key]=(MON_TAP[p.key]||0)+1;render();};
+  document.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{sv('harucchi_course',b.dataset.course);DATA&&build(DATA);render();});
   const bb=$('b-busy');if(bb)bb.onclick=()=>{const m=G.monday(G.todayJST());let a=ld('harucchi_busy',[]);a=a.includes(m)?a.filter(x=>x!==m):[...a,m];sv('harucchi_busy',a);HC.load(false);};
   const br=$('b-rest');if(br)br.onclick=()=>{const t=G.todayJST();const r=ld('harucchi_rest',[]);const x=r[r.length-1];
     if(s.rest&&x&&!x.to){x.to=t;}else r.push({from:t});sv('harucchi_rest',r);HC.load(false);};
