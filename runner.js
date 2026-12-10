@@ -119,11 +119,25 @@ window.runnerToggle=function(k){RCARD_OPEN[k]=!RCARD_OPEN[k];renderRunStats();};
 window.runnerButton=function(key,t){const P=people();const p=P.find(x=>x.key===key);if(!p||!p.R.length)return '';const s=getScale();
   const v=score(raw(p.R,t,p.me),s,p.me),rk=rank(v.total),lv=level(p.R,t);const B=battle(P,t,s);const pl=B.findIndex(x=>x.name===p.name)+1;const open=RCARD_OPEN[key];
   return `<button class="mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[12.5px]" style="background:color-mix(in srgb,#9acd32 14%,transparent);border:1px solid #9acd32" onclick="runnerToggle('${esc(key)}')"><span>🎮 <b>ランナーカード</b> <b style="color:${rk[2]}">${rk[1]}</b> ${v.total.toFixed(1)}・Lv.${lv.lv}・対決${pl}位</span><span class="text-muted">${open?'▲閉じる':'▼タップ'}</span></button>${open?runnerCardFor(key,t):''}`;};
+// 12/11 洋平さん「各項目の基準をカードを開いた時に見えるように」：今の物差しの0点と100点（S）、今の値を表で出す
+function criteria(p,t,s){const S=SC[s],o=raw(p.R,t,p.me),v=score(o,s,p.me);const mm=x=>fmtT(x);const r1=x=>x==null?'—':(Math.round(x*10)/10).toString();
+  const rows=[['speed','スピード','直近1年で3km以上の一番速いランを、5kmのタイムに直す',mm(S.speed[0]),mm(S.speed[1]),o.t5?mm(o.t5):'—'],
+   ['end','持久力','直近4週の週平均km（6割）＋6週で一番長いラン（4割）','0km',`週${S.end[0]}km・最長${S.end[1]}km`,`週${r1(o.wk)}km・最長${r1(o.long)}km`],
+   ['cardio','心肺','心拍1拍で進む距離（上り1mを平地3m分に補正・6週の3km以上の真ん中）',`${S.cardio[0]}m`,`${S.cardio[1]}m`,o.cardio?o.cardio.toFixed(2)+'m':'—'],
+   ['steady','安定感','8週の週の距離の波（計画どおり増やす分は除く。小さいほど良い）',`${S.steady[0]}%`,`${S.steady[1]}%`,o.cv!=null?Math.round(o.cv)+'%':'—'],
+   ['cont','継続力','28日で走った日数','0日',`${S.cont[0]}日`,`${o.days}日`]];
+  if(p.me)rows.push(['rec','回復力','安静時心拍・睡眠スコア・睡眠時間（7日平均）の平均',`心拍${S.rec[0]}・スコア0・5時間`,`心拍${S.rec[1]}・スコア100・8時間`,`心拍${o.rhr?Math.round(o.rhr):'—'}・${o.sScore?Math.round(o.sScore):'—'}・${o.sH?o.sH.toFixed(1)+'時間':'—'}`],
+   ['eff','効率','ピッチを5\'00"/kmの速さにそろえた値（1km/hで3歩/分）',`${S.eff[0]}`,`${S.eff[1]}`,o.cad?`${Math.round(o.cad)}（実際${Math.round(o.cadRaw)}）`:'—']);
+  return `<details class="card p-3" open><summary class="cursor-pointer text-[13px] font-bold">📏 各項目の基準（${S.label}）</summary>
+   <table class="mt-1 w-full text-[11.5px] leading-snug"><tr class="text-[10.5px] text-muted"><td class="py-1">項目</td><td class="text-right">0点</td><td class="text-right">100点（S）</td><td class="text-right">今</td></tr>
+   ${rows.filter(r=>v[r[0]]!=null||r[0]==='rec').map(r=>`<tr class="border-t border-line align-top"><td class="py-1 pr-1"><b>${r[1]}</b><div class="text-[10px] text-muted">${r[2]}</div></td><td class="num py-1 text-right">${r[3]}</td><td class="num py-1 text-right">${r[4]}</td><td class="num py-1 text-right font-bold">${r[5]}</td></tr>`).join('')}</table>
+   <div class="mt-1 text-[10.5px] text-muted">0点と100点の間を、そのまま点数にしています。90点以上S・80点A・70点B・60点C・50点D・40点E・30点F・それ未満G。総合は共通の5項目（スピード〜継続力）の平均（3人を同じ条件で比べるため）。</div></details>`;}
 function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if(!p)return '';const s=getScale();
   const B=battle(P,t,s);const mvp=battle(P,addDays(mondayOf(t),-1),s)[0];
   const btn=k=>`<button class="rounded-full px-3 py-1 text-[12px] ${k===s?'font-bold text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};(window.RUNNER_RERENDER||window.renderRunStats)()">${SC[k].label}</button>`;
   return `<div class="mt-2 grid gap-2"><div class="flex items-center justify-between"><span class="text-[11px] text-muted">物差し</span><div class="flex gap-1">${btn('cit')}${btn('pro')}</div></div>
    ${card(p,t,s)}
+   ${criteria(p,t,s)}
    <div class="card p-3"><div class="flex items-baseline justify-between"><b class="text-[13px]">⚔️ 今週の対決（${md(mondayOf(t))}〜）</b>${mvp?`<span class="text-[11px] text-muted">先週のMVP：${esc(mvp.name)}</span>`:''}</div>
     <table class="mt-1 w-full text-[12px]"><tr class="text-[10.5px] text-muted"><td></td><td class="text-right">伸び</td><td class="text-right">走った日</td><td class="text-right">減点</td><td class="text-right">pt</td></tr>
     ${B.map((x,i)=>`<tr class="border-t border-line ${x.name===p.name?'font-bold':''}"><td class="py-1">${['🥇','🥈','🥉'][i]||''} ${esc(x.name)}</td><td class="num text-right">▲${x.up.toFixed(1)}</td><td class="num text-right">${x.days}日</td><td class="num text-right" style="color:${x.pen?'#d32f2f':'inherit'}">${x.pen?'−'+x.pen:'0'}</td><td class="num text-right">${x.pt.toFixed(1)}</td></tr>`).join('')}</table>
