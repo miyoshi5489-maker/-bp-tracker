@@ -26,6 +26,8 @@ const TS={
     run:'2〜3日はお休みか30分以内のゆっくりだけ。ポイント練習は1回飛ばす。ケガが一番出やすい状態。',life:['食事：量をしっかり（特に炭水化物）。体重が減っていたら食べ足りていない','睡眠：8時間を目標に。昼寝もOK','お風呂：38〜40℃でゆっくり。お酒の後の入浴はやめる','日常：痛み・違和感がある所は無理をしない。ストレッチより休養']},
   none:{jp:'ステータスなし',c:'#6E6E6E',why:'判定に必要な記録（直近4週間の心拍つきのラン）がまだ足りない。',run:'まずは週3回以上、心拍を測りながら走る。',life:[]}
 };
+// 12/10 洋平さん「どの色がどういう時か、小さくでいいので見やすく」：カードの帯の下に全部の説明（この4週間に出た色は太字）
+const LEGEND=[['over','負荷が28日の週平均の1.5倍を超えたとき'],['peak','負荷を落としていて、大会まで3週間以内、VO2maxが下がっていないとき'],['prod','負荷がちょうどよく、VO2maxが上がっているとき'],['main','負荷がちょうどよく、VO2maxが横ばいのとき'],['rec','負荷が軽めのとき'],['strained','安静時心拍かHRVがふだんより悪いとき'],['unprod','負荷はちょうどいいのに、VO2maxが下がっているとき'],['detr','練習がかなり少ない状態が続き、VO2maxが下がっているとき']];
 const ad=(s,n)=>window.PLAN.util.addDays(s,n);
 function trimp(r,rest,max){const min=r.sec/60;if(!r.hr||r.hr<=rest)return min*0.6;const x=Math.min(1,(r.hr-rest)/(max-rest));return min*x*0.64*Math.exp(1.92*x);}
 function sumLoad(R,a,b,rest,max){return R.filter(r=>r.d>=a&&r.d<=b).reduce((s,r)=>s+trimp(r,rest,max),0);}
@@ -57,7 +59,7 @@ function card(R,t,o,who){const S=statusAt(R,t,o);const V0=who==='me'&&window.con
    <div class="mt-1 text-[24px] font-bold" style="color:${T.c}">${T.jp}</div>
    <div class="text-[12.5px] leading-relaxed">${T.why}</div>
    ${S.key!=='none'?`<div class="mt-1 text-[11px] text-muted">負荷の比（7日÷28日の週平均）${S.ratio.toFixed(2)}・VO2max ${S.vNow?S.vNow.toFixed(0):'—'}${S.dv!=null?`（${S.dv>=0?'+':''}${S.dv.toFixed(1)}）`:''}${S.daysTo>=0&&S.daysTo<200?`・篠山まで${S.daysTo}日`:''}</div>`:''}
-   <div class="mt-2 flex" style="gap:1px">${bar}</div><div class="mt-0.5 flex justify-between text-[10.5px] text-muted"><span>${md(H[0].d)}</span><span id="${id}">過去4週間（1日ずつ・押すとその日）</span><span>今日</span></div><div class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10.5px]">${used.map(k=>`<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TS[k].c}"></span> ${TS[k].jp}</span>`).join('')}</div>
+   <div class="mt-2 flex" style="gap:1px">${bar}</div><div class="mt-0.5 flex justify-between text-[10.5px] text-muted"><span>${md(H[0].d)}</span><span id="${id}">過去4週間（1日ずつ・押すとその日）</span><span>今日</span></div><div class="mt-2 grid gap-0.5 rounded-lg p-2 text-[10.5px] leading-snug" style="background:var(--line)">${LEGEND.map(([k,t])=>`<div${used.includes(k)?' style="font-weight:700"':''}><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TS[k].c}"></span> ${TS[k].jp}：${t}</div>`).join('')}</div>
    <div class="mt-2 text-[12.5px] leading-relaxed"><b>🏃 メニュー</b>：${T.run}</div>
    ${T.life.length?`<div class="mt-1 grid gap-0.5 text-[12px] leading-relaxed">${T.life.map(x=>`<div>・${x}</div>`).join('')}</div>`:''}${cond}
    <div class="mt-2 text-[10.5px] leading-relaxed text-muted">Garminの「トレーニングステータス」と同じ考え方（直近7日と28日の負荷の比＋VO2maxの上がり下がり）で、ランの心拍と時間から計算した目安です。色はGarmin Connectと同じ。</div></div>`;}
