@@ -28,7 +28,7 @@ function csv(){const L=rows();const head=['日付','安静時心拍','安静時�
   const ks=['d','rhr','rhr7','hrv','bbHi','bbLo','bbWake','st','steps','im','kcal','sScore','sH','deep','rem','nap','km'];
   const body=L.map(x=>ks.map(k=>x[k]==null?'':typeof x[k]==='number'?Math.round(x[k]*100)/100:x[k]).join(',')).join('\n');
   const b=new Blob(['﻿'+head.join(',')+'\n'+body],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`garmin_${today()}.csv`;document.body.appendChild(a);a.click();a.remove();}
-window.condCsv=csv;
+window.condCsv=csv;window.condVerdict=()=>{try{return verdict(rows(),today());}catch(e){return null;}};
 window.renderCond=async function(){const el=$('p-cond');if(!el)return;await getRecs();const t=today();const span=window.COND_SPAN||30;
   const all=rows();const L=all.filter(x=>x.d>addDays(t,-span)&&x.d<=t);const V=verdict(all.filter(x=>x.d<=t),t);
   const wk=[];const m0=mondayOf(t);for(let i=0;i<8;i++){const b=addDays(m0,-i*7),e=addDays(b,6);const w=all.filter(x=>x.d>=b&&x.d<=e);if(!w.length)continue;wk.push({b,e,rhr:avg(w.map(x=>x.rhr)),hrv:avg(w.map(x=>x.hrv)),bb:avg(w.map(x=>x.bbHi)),sH:avg(w.map(x=>x.sH)),st:avg(w.map(x=>x.st)),im:w.reduce((p,x)=>p+(x.im||0),0),km:w.reduce((p,x)=>p+(x.km||0),0)});}
