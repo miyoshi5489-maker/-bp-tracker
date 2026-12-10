@@ -32,7 +32,7 @@ function renderFriend(){
   <div class="flex items-baseline justify-between"><h1 class="text-[20px] font-bold">${esc(nm)}のラン</h1><span class="text-[11px] text-muted">更新 ${esc(FD.at||'')}</span></div>
   <div class="card p-4"><div class="text-[12px] text-muted">フルマラソンの予想タイム</div>
    <div class="num text-[34px] font-bold" style="color:var(--accent)">${x.pro?FMTT(x.pro):'—'}</div>
-   <div class="mt-1 text-[11.5px] leading-relaxed text-muted">${x.pro?PROWHY(x).filter(Boolean).join('<br>'):'5km以上のランが入ると出ます'}</div></div>
+   <div class="mt-1 text-[11.5px] leading-relaxed text-muted">${x.pro?(a=>Array.isArray(a)?a.filter(Boolean).join('<br>'):String(a))(PROWHY(x)):'5km以上のランが入ると出ます'}</div></div>
   ${PREDCHART(R,t,{id:'friend',color:'var(--accent)'})}
   ${window.runnerCardFor?`<h2 class="h2">ランナーカード</h2>${runnerCardFor(FD.name,t)}`:''}
   <h2 class="h2">週の距離（8週）</h2><div class="card p-4">${bars(weekKm(R,t),k=>md(k).replace(/（.*）/,'〜'))}<div class="mt-2 text-[11.5px] text-muted">直近7日 ${km1(last7)}km</div></div>
