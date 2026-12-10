@@ -46,13 +46,6 @@
   ],
   "model": "gemini-3-pro-image-preview"
  },
- "me_s1": {
-  "done": "2026-12-10",
-  "files": [
-   "harucchi/candidates/me_s1_1.png"
-  ],
-  "model": "gemini-3-pro-image-preview"
- },
  "mt_s2": {
   "done": "2026-12-10",
   "files": [
@@ -64,13 +57,6 @@
   "done": "2026-12-10",
   "files": [
    "harucchi/candidates/mt_fat_1.png"
-  ],
-  "model": "gemini-3-pro-image-preview"
- },
- "mt_s1": {
-  "done": "2026-12-10",
-  "files": [
-   "harucchi/candidates/mt_s1_1.png"
   ],
   "model": "gemini-3-pro-image-preview"
  },
@@ -149,13 +135,6 @@
   ],
   "model": "gemini-3-pro-image-preview"
  },
- "ko_s1": {
-  "done": "2026-12-10",
-  "files": [
-   "harucchi/candidates/ko_s1_1.png"
-  ],
-  "model": "gemini-3-pro-image-preview"
- },
  "sp_s2": {
   "done": "2026-12-10",
   "files": [
@@ -191,13 +170,6 @@
   ],
   "model": "gemini-3-pro-image-preview"
  },
- "sp_s1": {
-  "done": "2026-12-10",
-  "files": [
-   "harucchi/candidates/sp_s1_1.png"
-  ],
-  "model": "gemini-3-pro-image-preview"
- },
  "me_s2": {
   "done": "2026-12-10",
   "files": [
@@ -209,13 +181,6 @@
   "done": "2026-12-10",
   "files": [
    "harucchi/candidates/me_happy_1.png"
-  ],
-  "model": "gemini-3-pro-image-preview"
- },
- "me_fat": {
-  "done": "2026-12-10",
-  "files": [
-   "harucchi/candidates/me_fat_1.png"
   ],
   "model": "gemini-3-pro-image-preview"
  },
