@@ -80,7 +80,7 @@ function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
 function people(){const me={key:'me',name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0}))};
   const FL=window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
   const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,R:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0}))})):[];
-  return [me,...fr];}
+  return window.FRIEND_MODE?fr:[me,...fr];} /* 仲間のページ（friend.html）では本人だけ */
 function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};
   const grid=[.33,.66,1].map(s=>`<polygon points="${keys.map((_,i)=>pt(i,s).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`).join('');
   const shape=keys.map(([k],i)=>pt(i,Math.max(.03,(v[k]||0)/100)).join(',')).join(' ');

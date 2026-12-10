@@ -237,6 +237,42 @@ def sleep(api, prev):
 
 
 BODY_ID = 900000000000000004    # からだ（Garminのフィットネス年齢・VO2max）を入れる行（date 2000-01-04）
+FKEYS_ID = 900000000000000008   # 仲間それぞれのページ（friend.html）の鍵（date 2000-01-08・洋平さんのログインでしか読めない）
+
+
+def friend_pages(auth, fr):
+    """12/10 洋平さんの指示：仲間が自分のランニングページを見られるように、1人ずつのデータを暗号にして f/ に置く。
+    鍵は洋平さんのログインでしか読めない行に入れ、洋平さんのアプリが「本人用のリンク」（#ファイル名.鍵）を作る。
+    公開リポジトリなので、ファイルの中身は鍵がないと読めない。ログには人数だけ出す。"""
+    import base64, secrets
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except Exception:
+        print('暗号のライブラリがありません'); return None
+    b64u = lambda x: base64.urlsafe_b64encode(x).decode().rstrip('=')
+    keys = _get_note(auth, FKEYS_ID, '[FKEYS]') or {}
+    new = False
+    os.makedirs('f', exist_ok=True)
+    n = 0
+    for p in fr.get('people') or []:
+        if p.get('me') or not p.get('name'):
+            continue
+        k = keys.get(p['name'])
+        if not k:
+            k = keys[p['name']] = {'s': b64u(secrets.token_bytes(9)), 'k': b64u(secrets.token_bytes(32))}
+            new = True
+        key = base64.urlsafe_b64decode(k['k'] + '=' * (-len(k['k']) % 4))
+        body = json.dumps({'name': p['name'], 'at': fr.get('at'), 'challenge': fr.get('challenge'), 'runs': p.get('runs') or [],
+                           'from': p.get('from'), 'full': p.get('full')}, ensure_ascii=False, separators=(',', ':')).encode()
+        iv = secrets.token_bytes(12)
+        ct = AESGCM(key).encrypt(iv, body, None)
+        with open(f"f/{k['s']}.json", 'w') as fh:
+            json.dump({'v': 1, 'iv': base64.b64encode(iv).decode(), 'ct': base64.b64encode(ct).decode()}, fh)
+        n += 1
+    print('仲間のページ:', n, '人分を暗号にしました')
+    return _row(FKEYS_ID, '2000-01-08', '[FKEYS]' + json.dumps(keys, ensure_ascii=False, separators=(',', ':'))) if new else None
+
+
 KEY_ID = 900000000000000005     # 人間ドック・InBodyの暗号を解く鍵（date 2000-01-05・洋平さんのログインでしか読めない）
 
 
@@ -559,6 +595,12 @@ def main():
             rows.append({'id': FRIENDS_ID, 'date': '2000-01-01', 'cat': 'run', 'exercises': [], 'run_dist': 0, 'run_time': 0,
                          'run_pace_min': 0, 'run_pace_sec': 0, 'run_hr': 0, 'run_cal': 0, 'walk_dist': 0, 'walk_time': 0,
                          'note': '[FRIENDS]' + json.dumps(fr, ensure_ascii=False)})
+            try:
+                fk = friend_pages(auth, fr)
+                if fk:
+                    rows.append(fk)
+            except Exception as e:
+                print('仲間のページでエラー:', str(e)[:160])
     except Exception as e:
         print('仲間の記録でエラー:', str(e)[:160])
     try:

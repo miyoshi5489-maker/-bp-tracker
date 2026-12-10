@@ -8,7 +8,7 @@ on:
     paths: ['.github/workflows/garmin.yml', 'scripts/garmin_sync.py']
 concurrency: garmin
 permissions:
-  contents: read
+  contents: write   # 仲間のページのデータ（暗号）を f/ に置くため（12/10）
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -18,6 +18,7 @@ jobs:
       GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
       SB_EMAIL: ${{ secrets.SB_EMAIL }}
       SB_PASSWORD: ${{ secrets.SB_PASSWORD }}
+      FORCE_DAILY: ${{ contains(github.event.head_commit.message, '[friends]') && '1' || '' }}   # コミットに [friends] と書いた時だけ、仲間とゴルフを今すぐ読む
       SYNC_DAYS: ${{ contains(github.event.head_commit.message, '[full]') && '5500' || '7' }}   # ふだんは7日分。コミットに [full] と書いた時だけさかのぼって全部読む（12/8：pushですぐ取り込めるように）
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +37,13 @@ jobs:
             openssl enc -d -aes-256-cbc -pbkdf2 -pass env:GARMIN_PASSWORD -in garmin.enc | tar xz -C ~ || true
           fi
       - run: python scripts/garmin_sync.py
+      - name: 仲間のページのデータ（暗号）を置く
+        run: |
+          if [ -d f ] && [ -n "$(git status --porcelain f)" ]; then
+            git config user.name 'garmin-sync'; git config user.email 'actions@users.noreply.github.com'
+            git add f && git commit -q -m '仲間のページのデータを更新（暗号）'
+            for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          fi
       - name: ログイン情報を暗号化
         if: always()
         run: |
