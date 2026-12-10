@@ -18,7 +18,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
-          MAX_IMAGES: ${{ github.event.inputs.max_images || '12' }}
+          MAX_IMAGES: ${{ github.event.inputs.max_images || '24' }}
         run: python3 scripts/harucchi_gen.py
       - name: できた候補を保存
         run: |
