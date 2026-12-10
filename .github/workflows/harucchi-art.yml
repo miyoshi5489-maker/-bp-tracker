@@ -1,11 +1,9 @@
-# はしるもんの絵をGeminiのAPIで作る（12/10）。鍵 GEMINI_API_KEY を Secrets に入れると動く。
+# はしるもんの絵をGeminiのAPIで作る（12/10）。お金がかかるので、洋平さんが頼んだ時だけ手で動かす（12/10 洋平さん「なるべくお金をかけない。無料の時間でやって」）。push では動かない。
 name: harucchi-art
 on:
   workflow_dispatch:
     inputs:
       max_images: {description: '1回に作る枚数の上限', default: '12'}
-  push:
-    paths: ['harucchi/art_queue.json']
 permissions:
   contents: write
 concurrency: {group: harucchi-art, cancel-in-progress: false}
