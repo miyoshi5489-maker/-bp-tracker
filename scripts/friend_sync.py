@@ -190,3 +190,11 @@ def main():
         except Exception as e:
             print('仲間の欄を送れませんでした:', type(e).__name__)
     print('友だちの取り込み：つながった', ok, '人・つながらない', ng, '人')
+    if os.environ.get('FRIEND_DIAG') == '1':
+        # 12/10：GitHubのサーバーからパスワードで新しくログインできるかを、洋平さんのアカウントで確かめる（保存しない）
+        import tempfile
+        try:
+            Garmin(os.environ['GARMIN_EMAIL'], os.environ['GARMIN_PASSWORD']).login(tempfile.mkdtemp())
+            print('確認：このサーバーからパスワードでの新しいログインはできる')
+        except Exception as e:
+            print('確認：このサーバーからパスワードでの新しいログインもできない（', type(e).__name__, '）', str(e).replace(os.environ['GARMIN_EMAIL'], '***')[:160])
