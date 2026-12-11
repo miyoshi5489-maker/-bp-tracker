@@ -171,10 +171,14 @@ const groupOf=p=>Object.keys(GROUPS).find(g=>GROUPS[g].some(([k])=>k===p))||'tod
 const LAST_IN={};
 let CUR='today';
 // 横にスワイプで、上の切り替え（今日／カレンダー／睡眠／体調／からだ）を移動する（12/6 洋平さん）
-(function(){let x0=0,y0=0,t0=0,ok=false;
+(function(){window.__swipeMain=1;let x0=0,y0=0,t0=0,ok=false;
   const blocked=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.tagName)||(e.dataset&&e.dataset.noswipe!=null))return true;const cs=getComputedStyle(e);if(cs.position==='fixed')return true;if(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+4)return true;}return false;};
   document.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return;}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();ok=!blocked(e.target)&&x0>24&&x0<innerWidth-24;},{passive:true});
   document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Date.now()-t0>600||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;
+    // 12/12 洋平さん「ここらへんもスワイプで左右に」：①カードの中（data-swgroup）は、その中の切り替えボタン（data-swbtns）を左右に ②ゴルフの中のページは上の小さい切り替え（飛距離／スイング／300y など）を左右に ③ほかは今までどおり上の切り替え
+    const step=dx<0?1:-1;const nb=bs=>{const i=bs.findIndex(b=>b.dataset.on!=null||b.classList.contains('on'));const j=i+step;if(i<0||j<0||j>=bs.length)return false;bs[j].click();return true;};
+    const grp=e.target.closest&&e.target.closest('[data-swgroup]');if(grp){const bx=grp.querySelector('[data-swbtns]');if(bx&&nb([...bx.querySelectorAll('button')]))return;}
+    if(CUR==='golf'&&typeof GOLF_R!=='undefined'&&GOLF_R!=='home'){const gs=document.getElementById('golf-sub');if(gs&&!gs.classList.contains('hidden')){nb([...gs.querySelectorAll('button')]);return;}}
     const g=Object.values(GROUPS).find(a=>a.some(([k])=>k===CUR));if(!g||g.length<2)return;const i=g.findIndex(([k])=>k===CUR),j=i+(dx<0?1:-1);if(j<0||j>=g.length)return;show(g[j][0]);},{passive:true});})();
 function show(p,opt){
   if(!PAGES.includes(p))p='today';CUR=p;const g=groupOf(p);LAST_IN[g]=p;

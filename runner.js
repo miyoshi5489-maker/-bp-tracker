@@ -141,8 +141,8 @@ function criteria(p,t,s){const S=SC[s],o=raw(p.R,t,p.me),v=score(o,s,p.me);const
    <div class="mt-1 text-[10.5px] text-muted">0点と100点の間を、そのまま点数にしています。90点以上S・80点A・70点B・60点C・50点D・40点E・30点F・それ未満G。総合は共通の5項目（スピード〜継続力）の平均（3人を同じ条件で比べるため）。</div></details>`;}
 function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if(!p)return '';const s=getScale();
   const B=battle(P,t,s);const mvp=battle(P,addDays(mondayOf(t),-1),s)[0];
-  const btn=k=>`<button class="rounded-full px-3 py-1 text-[12px] ${k===s?'font-bold text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};(window.RUNNER_RERENDER||window.renderRunStats)()">${SC[k].label}</button>`;
-  return `<div class="mt-2 grid gap-2"><div class="flex items-center justify-between"><span class="text-[11px] text-muted">物差し</span><div class="flex gap-1">${btn('cit')}${btn('pro')}</div></div>
+  const btn=k=>`<button ${k===s?'data-on':''} class="rounded-full px-3 py-1 text-[12px] ${k===s?'font-bold text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};(window.RUNNER_RERENDER||window.renderRunStats)()">${SC[k].label}</button>`;
+  return `<div class="mt-2 grid gap-2" data-swgroup><div class="flex items-center justify-between"><span class="text-[11px] text-muted">物差し</span><div class="flex gap-1" data-swbtns>${btn('cit')}${btn('pro')}</div></div>
    ${card(p,t,s)}
    ${criteria(p,t,s)}
    <div class="card p-3"><div class="flex items-baseline justify-between"><b class="text-[13px]">⚔️ 今週の対決（${md(mondayOf(t))}〜）</b>${mvp?`<span class="text-[11px] text-muted">先週のMVP：${esc(mvp.name)}</span>`:''}</div>
@@ -152,3 +152,9 @@ function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if
    <div class="text-[10.5px] text-muted">${s==='pro'?'プロランナーが上端（S）。市民ランナーはD〜Fが普通です。':'市民ランナーの上位（5km 18分・週60km・28日で20日）が上端（S）。'} スピード＝直近1年の一番速いラン（3km以上）を5kmに直したタイム、持久力＝週平均km（6割）と6週の最長（4割）、心肺＝心拍1拍で進む距離（上り1mを平地3m分として補正）、安定感＝8週の週の距離の波（計画どおり増やしている分は除く）、継続力＝28日で走った日数。${p.me==='self'?'回復力（安静時心拍・睡眠）と効率（ピッチを5\'00"/kmの速さにそろえた値）は自分のカードだけ（仲間には出ません）。':p.me?'回復力（安静時心拍・睡眠）と効率（ピッチを5\'00"/kmの速さにそろえた値）は洋平さんだけ。':''}3人とも同級生（31歳）なので年齢の補正はなし。</div></div>`;}
 window.runnerCardFor=runnerCardFor;
 })();
+
+// 12/12 洋平さん：友だちのページ（app.js のスワイプがない所）でも、カードを左右にスワイプで物差しを切り替える
+(function(){if(typeof document==='undefined')return;setTimeout(()=>{if(window.__swipeMain)return;let x0=0,y0=0,t0=0,g=null;
+ document.addEventListener('touchstart',e=>{if(e.touches.length!==1){g=null;return;}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();g=e.target.closest&&e.target.closest('[data-swgroup]');if(e.target.closest&&e.target.closest('button,[data-noswipe]'))g=null;},{passive:true});
+ document.addEventListener('touchend',e=>{if(!g)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;const G=g;g=null;if(Date.now()-t0>600||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;
+  const bs=[...G.querySelectorAll('[data-swbtns] button')];const i=bs.findIndex(b=>b.dataset.on!=null);const j=i+(dx<0?1:-1);if(i>=0&&j>=0&&j<bs.length)bs[j].click();},{passive:true});},0);})();
