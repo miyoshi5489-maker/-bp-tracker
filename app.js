@@ -390,7 +390,7 @@ function closeYBList(){const el=$('yblist');if(el){el.classList.add('hidden');el
 function ybFromList(d){closeYBList();openYardageBook(d);}
 // 大きく3つ（トレーニング・飛距離・ラウンド）→ 押すと中の項目を選べる
 const GOLF_GROUPS={train:[['genie','ジーニー'],['y1','トレ1'],['y2','トレ2'],['y3','トレ3'],['check','チェック']],dist:[['clubs','飛距離'],['swing','スイング'],['d300','300y']],round:[['rounds','ラウンド']]};
-const GOLF_LAST={};
+const GOLF_LAST={dist:'swing'}; // 12/11 洋平さん：真ん中のタブは「スイング」・開くとスイングから
 function golfGroup(r){return Object.keys(GOLF_GROUPS).find(g=>GOLF_GROUPS[g].some(x=>x[0]===r))||'train';}
 function golfTabs(){const g=golfGroup(GOLF_R);GOLF_LAST[g]=GOLF_R;
   document.querySelectorAll('#golf-seg button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));

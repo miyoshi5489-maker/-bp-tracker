@@ -4,6 +4,19 @@ from PIL import Image, ImageDraw, ImageFont
 src, p2, an, out, label = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 P = json.load(open(p2)); A = json.load(open(an))
 W, H, PW = 540, 960, 420
+
+def swing_score(m):
+    """1スイングの100点満点（swing.js の SW_SCORE と同じ：前傾30・骨盤25・テンポ20・頭15・右ひざ10）"""
+    it = []
+    a = abs(m['spine_chg']); it.append((30, 100 if a <= 5 else max(0, 100 - (a - 5) * 10)))
+    v = m['pelvis_imp']; it.append((25, 100 if v <= 2.5 else max(0, 100 - (v - 2.5) * 18)))
+    v = m['tempo']; it.append((20, 100 if 2.7 <= v <= 3.3 else max(0, 100 - ((2.7 - v) if v < 2.7 else (v - 3.3)) * 50)))
+    v = m['head']; it.append((15, 100 if -2 <= v <= 8 else max(0, 100 - ((-2 - v) if v < -2 else (v - 8)) * 15)))
+    v = m.get('kr_addr')
+    if v is not None: it.append((10, 100 if v <= 165 else max(0, 100 - (v - 165) * 5)))
+    t = round(sum(w * x for w, x in it) / sum(w for w, _ in it))
+    for lim, rk, col in ((90, 'S', (186, 104, 200)), (80, 'A', (102, 187, 106)), (70, 'B', (156, 204, 101)), (60, 'C', (255, 202, 40)), (50, 'D', (255, 152, 0)), (0, 'E', (239, 83, 80))):
+        if t >= lim: return t, rk, col
 FB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 F = {s: ImageFont.truetype(FB, s) for s in (20, 24, 28, 34, 46)}
 E = [(5, 6), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (5, 7), (7, 9), (6, 8), (8, 10)]
@@ -50,24 +63,29 @@ for m in A['swings']:
         ph = 'アドレス' if i < f['take'] else 'バックスイング' if i < f['top'] else 'ダウンスイング' if i < f['imp'] else 'フォロー'
         pan = Image.new('RGB', (PW, H), (22, 27, 34)); d = ImageDraw.Draw(pan)
         d.text((20, 18), label, font=F[24], fill=(200, 210, 220))
-        d.text((20, 52), f"{m['n']}回目　{ph}", font=F[34], fill=(255, 255, 255))
-        y = 110
-        def row(name, val, mark=None):
+        d.text((20, 56), f"{m['n']}回目　{ph}", font=F[28], fill=(255, 255, 255))
+        if i >= f['imp']:   # 12/11 洋平さん「フォローの後、スイングのたびにそのスイングの点数」（swing.js の SW_SCORE と同じ計算）
+            sc, rk, rc = swing_score(m)
+            d.text((PW - 20, 44), f"{rk} {sc}点", font=F[46], fill=rc, anchor='ra')
+        y = 124
+        def row(name, val, mark=None, ref=''):   # ref＝基準（12/11 洋平さん「右側の数字の基準値を小さくで良いから」）
             global y
             d.text((20, y), name, font=F[24], fill=(170, 180, 190))
             d.text((250, y - 4), val, font=F[34], fill=COL.get(mark, (255, 255, 255)) if mark else (255, 255, 255))
-            y += 56
-        row('前傾（背骨）', f"{sp:.0f}°（{sp - m['spine_addr']:+.0f}）", m['j']['spine'] if i >= f['imp'] else None)
-        row('骨盤→ボール側', f"{pel:+.1f}cm", m['j']['pelvis'] if i >= f['imp'] else None)
-        row('頭（＋下がる）', f"{head:+.1f}cm", m['j']['head'] if i >= f['imp'] else None)
+            if ref:
+                d.text((20, y + 32), '基準 ' + ref, font=F[20], fill=(120, 200, 140))
+            y += 100 if ref else 62
+        row('前傾（背骨）', f"{sp:.0f}°（{sp - m['spine_addr']:+.0f}）", m['j']['spine'] if i >= f['imp'] else None, '構えから±5°以内')
+        row('骨盤→ボール側', f"{pel:+.1f}cm", m['j']['pelvis'] if i >= f['imp'] else None, '2.5cm以内◎・5cm以内△')
+        row('頭（＋下がる）', f"{head:+.1f}cm", m['j']['head'] if i >= f['imp'] else None, '−2〜＋8cm（上がらない）')
         if i >= f['imp']:
-            row('テンポ', f"{m['tempo']:.1f}：1", m['j']['tempo'])
-            d.text((20, y - 8), f"バック{m['back']:.2f}秒・ダウン{m['down']:.2f}秒", font=F[20], fill=(170, 180, 190)); y += 30
+            row('テンポ', f"{m['tempo']:.1f}：1", m['j']['tempo'], '3：1（プロ0.85秒：0.28秒）')
+            d.text((20, y - 20), f"バック{m['back']:.2f}秒・ダウン{m['down']:.2f}秒", font=F[20], fill=(170, 180, 190)); y += 30
         else:
-            y += 86
-        row('右ひざ（構え）', f"{m['kr_addr']:.0f}°")
+            y += 130
+        row('右ひざ（構え）', f"{m['kr_addr']:.0f}°", None, '150〜165°（軽く曲げる）')
         # 骨盤のグラフ
-        gy0, gh = 560, 200
+        gy0, gh = 700, 130
         d.text((20, gy0 - 34), '骨盤の前後（＋がボール側）', font=F[20], fill=(170, 180, 190))
         d.rectangle([20, gy0, PW - 20, gy0 + gh], outline=(70, 80, 90))
         zero = gy0 + gh // 2; d.line([20, zero, PW - 20, zero], fill=(90, 100, 110))
@@ -79,9 +97,9 @@ for m in A['swings']:
             if a0 <= f[ev] <= i:
                 x = 20 + (PW - 40) * (f[ev] - a0) / tot
                 d.line([x, gy0, x, gy0 + gh], fill=(120, 130, 140)); d.text((x + 3, gy0 + gh + 4), nm, font=F[20], fill=(170, 180, 190))
-        d.text((20, H - 120), '◎ 基準どおり　△ もう少し　× 直す', font=F[20], fill=(170, 180, 190))
-        d.text((20, H - 88), '赤い縦線＝構えた時の骨盤', font=F[20], fill=(170, 180, 190))
-        d.text((20, H - 56), '半分の速さ', font=F[20], fill=(170, 180, 190))
+        d.text((20, H - 92), '◎ 基準どおり　△ もう少し　× 直す', font=F[20], fill=(170, 180, 190))
+        d.text((20, H - 64), '赤い縦線＝構えた時の骨盤', font=F[20], fill=(170, 180, 190))
+        d.text((20, H - 36), '半分の速さ', font=F[20], fill=(170, 180, 190))
         frame = np.hstack([im, cv2.cvtColor(np.array(pan), cv2.COLOR_RGB2BGR)])
         enc.stdin.write(frame.tobytes())
     p.stdout.close(); p.wait()
