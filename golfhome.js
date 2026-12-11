@@ -59,7 +59,7 @@ function ghScroll(sub){if(!sub)return;const B=$('golf-body');let el=null;const b
 function ghBanner(){if(!GOLF_HOLE)return;const B=$('golf-body');if(!B||B.querySelector('.gh-banner'))return;const n=GOLF_HOLE,h=GOLF_HOLES[n-1];
  const nx=GOLF_HOLES[n%18];
  B.insertAdjacentHTML('afterbegin',`<div class="gh-banner" style="background-image:linear-gradient(90deg,rgba(0,0,0,.7),rgba(0,0,0,.1)),url(${ghImg(n)})"><div><div class="gh-banner-n">HOLE ${n}<small>PAR ${h[2]}</small></div><b>${esc(h[1])}</b></div>
-  <div class="grid gap-1.5"><button class="btn-sm !border-white !bg-white/90 !text-[#1b5e20]" onclick="GOLF_R='home';renderGolf()">⛳ コースへ</button><button class="btn-sm !border-white !bg-transparent !text-white" onclick="ghGo(${nx[0]})">次へ ${nx[0]}番 →</button></div></div>`);}
+  <div class="grid gap-1.5"><button class="btn-sm !border-white !bg-white/90 !text-[#1b5e20]" onclick="GOLF_R='home';renderGolf()">⛳ コースへ</button><button class="btn-sm !border-white !bg-transparent !text-white" onclick="ghGo(${n%18+1})">次へ ${n%18+1}番 →</button></div></div>`);}
 (function(){const orig=window.renderGolf;if(typeof orig!=='function')return;
  window.renderGolf=function(req){if(!req&&GOLF_R==='home'){const r=renderGolfHome();ghFab();return r;}const ret=orig.apply(this,arguments);Promise.resolve(ret).then(()=>{if(GOLF_HOLE)ghBanner();ghFab();});return ret;};
  // 下のボタンで別のページへ移ったら浮かぶボタンを隠す
