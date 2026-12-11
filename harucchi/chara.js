@@ -76,13 +76,16 @@ const POM={ko:{name:'コツコツ',about:'ぽんぽん触覚の黄色い子。�
   sp:{name:'スピード',about:'風になびく長い耳の水色の子。せっかちで、ちょっとどじ。速く走る人から生まれる'},
   me:{name:'じっくり',about:'頭に芽のある黄緑の子。いつも眠そうな半目でマイペース。長くゆっくり走る人から生まれる'},
   mt:{name:'山のぼり',about:'苔の生えた岩の子。むすっと頑固だけど涙もろい。坂をたくさん上る人から生まれる'}};
+// おとな・完全体の寝込み・つかれの絵（できたものから足す。ないものは今までどおり）
+const POM_MOOD=new Set(['ko','me','mt','sp'].flatMap(t=>['b3','o3','l3','b4','o4','l4'].flatMap(b=>[`${t}_${b}_sleep`,`${t}_${b}_tired`])).filter(f=>f!=='sp_l3_tired'));   // sp_l3_tired は靴が1足しか見えないので使わない
 function pomImg(o){
   const st=o.stage||0,m=o.mood||'normal',size=o.size||120,t=POM[o.kind]?o.kind:'ko';
   let file,extra='',cls='hc-bob',tf='';
   if(st===0){file=o.egg||'egg';cls=file==='egg'?'hc-bob':'hc-wobble';}
   else{file=st>=3?`${t}_${o.branch||'b'}${st}`:t+'_s'+st;
     if(o.zombie&&st>=2){file=t+'_zombie';cls='hc-slow';}   // ひみつ：寝込みが3日続いた
-    else if(m==='sleep'){file=t+'_sleep';cls='';}
+    else if(m==='sleep'){file=st>=3&&POM_MOOD.has(file+'_sleep')?file+'_sleep':t+'_sleep';cls='';}
+    else if(st>=3&&m==='tired'&&POM_MOOD.has(file+'_tired')){file+='_tired';cls='hc-slow';}   // おとな・完全体のつかれ（絵があるものだけ）
     else if(o.heal&&st>=2){file=t+'_heal';cls='hc-bob';}   // 病み上がり：おやすみモード明けの3日間
     else if(st===2&&['happy','fat','tired'].includes(m)){file=t+'_'+m;cls=m==='happy'?'hc-jump':m==='tired'?'hc-slow':'hc-bob';}
     else if(m==='fat'){tf='transform:scale(1.22,.96);transform-origin:50% 100%;';}
