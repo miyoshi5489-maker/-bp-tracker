@@ -140,7 +140,7 @@ function hzSvg(key,n,dt,u,wrap,W,mode,H){
         v+=`<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${1.1*u}" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${o.col}" stroke-width="${.55*u}" stroke-linejoin="round"/><circle cx="${bx}" cy="${o.h.cy}" r="${.9*u}" fill="${o.col}" stroke="#fff" stroke-width="${.3*u}"/>`+lab(o,x,y,w,HH);});});
     return v;}
   const placed=[];// 図の中に置く時は、ラベル同士が重ならないように上下にずらす
-  items.filter(o=>o.gap&&o.A&&o.B).forEach(o=>{v+=`<g opacity=".5"><line x1="${o.A.cx}" y1="${o.A.cy}" x2="${o.B.cx}" y2="${o.B.cy}" stroke="${o.gc[0]}" stroke-width="${.4*u}" stroke-linecap="round"/><circle cx="${o.A.cx}" cy="${o.A.cy}" r="${.6*u}" fill="${o.gc[0]}"/><circle cx="${o.B.cx}" cy="${o.B.cy}" r="${.6*u}" fill="${o.gc[0]}"/></g>`; // 12/11 洋平さん「うっすい・ほっそい線」（図の中に札を置く形も同じに）});
+  items.filter(o=>o.gap&&o.A&&o.B).forEach(o=>{v+=`<g opacity=".5"><line x1="${o.A.cx}" y1="${o.A.cy}" x2="${o.B.cx}" y2="${o.B.cy}" stroke="${o.gc[0]}" stroke-width="${.4*u}" stroke-linecap="round"/><circle cx="${o.A.cx}" cy="${o.A.cy}" r="${.6*u}" fill="${o.gc[0]}"/><circle cx="${o.B.cx}" cy="${o.B.cy}" r="${.6*u}" fill="${o.gc[0]}"/></g>`;}); // 12/11 洋平さん「うっすい・ほっそい線」
   items.sort((p,q)=>p.h.cy-q.h.cy).forEach(o=>{const h=o.h;const hh=o.sub?H2:H1;const w=(Math.max(cw(o.txt),cw(o.sub)*.8)+7)*u;const right=h.cx<W/2;let x=right?h.cx+(h.hw||4)+1.5*u:h.cx-(h.hw||4)-1.5*u-w;x=Math.max(1,Math.min(W-w-1,x));let y=h.cy-hh/2;
     for(let k=0;k<12;k++){const hit=placed.find(b=>x<b.x+b.w+1&&x+w+1>b.x&&y<b.y+b.h+1&&y+hh+1>b.y);if(!hit)break;y=hit.y+hit.h+1.2*u;}placed.push({x,y,w,h:hh});
     const g=lab(o,x,y,w,hh);v+=wrap?wrap(x+w/2,h.cy,g):g;});
