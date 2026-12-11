@@ -189,21 +189,59 @@ const SW_POSE_REF={
  head:{n:'頭の上下（＋は下がる）',ok:'−2〜＋8cm',src:'タイガーのインパクトは頭が少し下がる（みんなのゴルフダイジェスト）。上がるのは起き上がり'},
  kr:{n:'右ひざ（構え）',ok:'参考',src:'180°がまっすぐ。Russさんの投稿では164°でも「ほぼまっすぐで、力をためるしなりがない」'}
 };
+// 12/11 洋平さん「スイングごとに総合点数・点数の推移・最終評価もアプリに」：保存した数字から毎回計算する（作り直し不要）
+// 項目の点（0〜100）：基準の中なら100点、外れるほど直線で下がる。重み＝前傾30・骨盤25・テンポ20・頭15・右ひざ10（右ひざは参考なので軽く）
+const SW_SCORE={
+ spine:{w:30,n:'前傾（体が起きない）',f:v=>{const a=Math.abs(v);return a<=5?100:Math.max(0,100-(a-5)*10);},v:w=>w.spine_chg,u:'°',sh:v=>`構え→インパクトで${v<0?'起きた':'深くなった'} ${Math.abs(v).toFixed(1)}°`},
+ pelvis:{w:25,n:'骨盤（お尻が前に出ない）',f:v=>v<=2.5?100:Math.max(0,100-(v-2.5)*18),v:w=>w.pelvis_imp,u:'cm',sh:v=>`インパクトでボール側へ ${v.toFixed(1)}cm`},
+ tempo:{w:20,n:'テンポ（3：1）',f:v=>v>=2.7&&v<=3.3?100:Math.max(0,100-(v<2.7?2.7-v:v-3.3)*50),v:w=>w.tempo,u:'：1',sh:v=>`バック：ダウン ${v.toFixed(1)}：1`},
+ head:{w:15,n:'頭（起き上がらない）',f:v=>v>=-2&&v<=8?100:Math.max(0,100-(v<-2?-2-v:v-8)*15),v:w=>w.head,u:'cm',sh:v=>`インパクトで${v>=0?'下がる':'上がる'} ${Math.abs(v).toFixed(1)}cm`},
+ knee:{w:10,n:'右ひざ（構えで軽く曲げる）',f:v=>v<=165?100:Math.max(0,100-(v-165)*5),v:w=>w.kr_addr,u:'°',sh:v=>`構えで ${Math.round(v)}°（180°がまっすぐ）`}
+};
+function swScore(w){let t=0,ws=0;const it={};for(const[k,d]of Object.entries(SW_SCORE)){const v=d.v(w);if(v==null||isNaN(v))continue;it[k]=Math.round(d.f(v));t+=it[k]*d.w;ws+=d.w;}return {total:ws?Math.round(t/ws):null,it};}
+const swRank=t=>t>=90?['S','#7b1fa2']:t>=80?['A','#2e7d32']:t>=70?['B','#558b2f']:t>=60?['C','#f9a825']:t>=50?['D','#ef6c00']:['E','#d32f2f'];
+// その日の評価（洋平さんに返した言葉）。なければ数字から自動で作る
+const SW_REVIEW={
+ '2026-12-11':['一番の課題は、前傾が起きること。ユーティリティの方が大きく崩れている（10/3のトラックマンの「伸び上がり」と同じ動き）。',
+  'ユーティリティは、お尻もボール側に出ている（5回中2回が5cm超え）。お尻が前に出て体が起きる、1つの動き。',
+  'テンポが速いのは、バックスイングが短いから。ダウンは0.32〜0.37秒で普通。バックは約0.6秒で、プロ平均0.85秒より速い。',
+  '構えた時の右ひざがほぼまっすぐ（174〜176°）。秋野コーチに確かめる。',
+  '良い所：ドライバーの骨盤と、頭の起き上がりがないこと。']
+};
+function swAutoReview(S){const out=[];const avg={};S.forEach(s=>{const sc=s.swings.map(swScore);for(const k in SW_SCORE){const v=sc.map(x=>x.it[k]).filter(x=>x!=null);if(v.length)(avg[k]=avg[k]||[]).push(v.reduce((a,b)=>a+b)/v.length);}});
+  const m=Object.entries(avg).map(([k,v])=>[k,v.reduce((a,b)=>a+b)/v.length]).sort((a,b)=>a[1]-b[1]);
+  if(m.length&&m[0][1]<80)out.push(`一番の課題は「${SW_SCORE[m[0][0]].n}」（${Math.round(m[0][1])}点）。`);
+  if(m.length>1&&m[1][1]<80)out.push(`次は「${SW_SCORE[m[1][0]].n}」（${Math.round(m[1][1])}点）。`);
+  const good=m.filter(x=>x[1]>=90).map(x=>SW_SCORE[x[0]].n);if(good.length)out.push('良い所：'+good.join('・')+'。');return out;}
+function swTrend(){const pts=[];SWING_POSE.slice().reverse().forEach(s=>s.swings.forEach(w=>pts.push({d:s.date,club:s.club,t:swScore(w).total})));
+  if(!pts.length)return '';const dates=[...new Set(pts.map(p=>p.d))];const W=330,H=150,L=28,R=8,T=10,B=24;
+  const X=d=>dates.length<2?L+(W-L-R)/2:L+(W-L-R)*dates.indexOf(d)/(dates.length-1),Y=t=>T+(H-T-B)*(1-t/100);
+  const clubs=[...new Set(pts.map(p=>p.club))],cc=['#2e7d32','#1565c0','#ef6c00','#7b1fa2'];
+  let g=[0,50,70,90].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ddd" stroke-dasharray="${v?'3 3':''}"/><text x="${L-4}" y="${Y(v)+3}" font-size="9" text-anchor="end" fill="#999">${v}</text>`).join('');
+  clubs.forEach((c,ci)=>{const P=pts.filter(p=>p.club===c);const av=dates.map(d=>{const q=P.filter(p=>p.d===d);return q.length?[d,q.reduce((a,b)=>a+b.t,0)/q.length]:null;}).filter(Boolean);
+    g+=P.map((p,i)=>`<circle cx="${X(p.d)+(ci*6-3)+(i%3-1)*2}" cy="${Y(p.t)}" r="2.5" fill="${cc[ci]}" opacity=".45"/>`).join('');
+    if(av.length>1)g+=`<polyline points="${av.map(([d,t])=>X(d)+','+Y(t)).join(' ')}" fill="none" stroke="${cc[ci]}" stroke-width="2.5"/>`;
+    g+=av.map(([d,t])=>`<circle cx="${X(d)+(ci*6-3)}" cy="${Y(t)}" r="4.5" fill="${cc[ci]}"/>`).join('');});
+  g+=dates.map(d=>`<text x="${X(d)}" y="${H-8}" font-size="10" text-anchor="middle" fill="#666">${+d.slice(5,7)}/${+d.slice(8)}</text>`).join('');
+  return `<div><div class="mb-1 text-[13px] font-bold">点数の推移</div><svg viewBox="0 0 ${W} ${H}" class="w-full">${g}</svg><div class="flex flex-wrap gap-3 text-[11px] text-muted">${clubs.map((c,ci)=>`<span><span style="color:${cc[ci]}">●</span> ${esc(c)}</span>`).join('')}<span>小さい点＝1スイング・大きい点＝その日の平均</span></div></div>`;}
 function poseCard(){
   if(typeof SWING_POSE==='undefined'||!SWING_POSE.length)return '';
   const last=SWING_POSE[0].date, S=SWING_POSE.filter(s=>s.date===last);
-  const col={'◎':'var(--accent)','△':'#e69500','×':'#d32f2f'};
   const prevOf=s=>SWING_POSE.find(x=>x.date<s.date&&x.club===s.club);
-  const row=(k,v,u,j,pv)=>`<tr class="border-t border-line"><td class="py-1.5 pr-2 text-[12.5px]">${SW_POSE_REF[k].n}<div class="text-[10.5px] text-muted">基準 ${SW_POSE_REF[k].ok}</div></td><td class="num py-1.5 text-right text-[15px] font-bold" style="color:${col[j]||'inherit'}">${v}${u}</td><td class="py-1.5 pl-1 text-center text-[15px]" style="color:${col[j]||'inherit'}">${j||''}</td><td class="num py-1.5 text-right text-[11px] text-muted">${pv!=null?'前回 '+pv+u:''}</td></tr>`;
-  return `<details class="card overflow-hidden" open><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-[22px] text-surface">📐</span><span class="min-w-0 flex-1"><span class="block font-bold">数字で見るスイング（${+last.slice(5,7)}/${+last.slice(8)}）</span><span class="block text-[11px] text-muted">動画から体の点を自動で読み取り、1回ずつ測った平均</span></span><span class="text-muted">▾</span></summary>
-  <div class="grid gap-4 border-t border-line p-4">${S.map(s=>{const a=s.avg,p=prevOf(s);const pa=p&&p.avg;return `<div class="grid gap-2">
-   <div class="font-bold">${esc(s.club)}（${esc(s.view)}・${s.swings.length}スイング）</div>
-   <video src="${s.video}" controls playsinline muted preload="metadata" class="w-full rounded-lg bg-black"></video>
-   <div class="text-[11px] text-muted">半分の速さ。右のパネルの数字はインパクトで止まります。</div>
-   <table class="w-full">${row('tempo',a.tempo.toFixed(1),'：1',s.aj.tempo,pa&&pa.tempo)}${row('spine',(a.spine_chg>0?'+':'')+a.spine_chg.toFixed(1),'°',s.aj.spine,pa&&pa.spine_chg)}${row('pelvis',(a.pelvis_imp>0?'+':'')+a.pelvis_imp.toFixed(1),'cm',s.aj.pelvis,pa&&pa.pelvis_imp)}${row('head',(a.head>0?'+':'')+a.head.toFixed(1),'cm',s.aj.head,pa&&pa.head)}${row('kr',Math.round(a.kr_addr),'°','',pa&&Math.round(pa.kr_addr))}</table>
-   <div class="text-[11px] text-muted">バック ${a.back.toFixed(2)}秒・ダウン ${a.down.toFixed(2)}秒${s.best?`・一番良かったのは${s.best}回目、一番崩れたのは${s.worst}回目`:''}</div>
-   <div class="flex flex-wrap gap-1">${s.swings.map(w=>`<span class="rounded-lg border border-line px-2 py-1 text-[11px] leading-tight">${w.n}回目　テンポ${w.tempo.toFixed(1)}<span style="color:${col[w.j.tempo]}">${w.j.tempo}</span>　前傾${w.spine_chg>0?'+':''}${w.spine_chg}°<span style="color:${col[w.j.spine]}">${w.j.spine}</span>　骨盤${w.pelvis_imp>0?'+':''}${w.pelvis_imp}cm<span style="color:${col[w.j.pelvis]}">${w.j.pelvis}</span>　頭${w.head>0?'+':''}${w.head}cm<span style="color:${col[w.j.head]}">${w.j.head}</span></span>`).join('')}</div></div>`;}).join('')}
-   <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">基準と出どころ・気をつけること</summary><ul class="mt-1 grid gap-1">${Object.values(SW_POSE_REF).map(r=>`<li><b>${r.n}</b>：${r.ok}。${r.src}</li>`).join('')}<li>後ろから1台のカメラ・平面の角度なので「目安」。毎回同じ場所（腰の高さ・飛球線の後ろ）から撮ると、前回との比べ方が正確になる。</li><li>トップは「手が一番高い所」で測っている。クラブはその後も少し上がるので、テンポは本当より少し小さく出ることがある。</li><li>秋野コーチの指摘と食い違う時は、コーチを優先。</li></ul></details>
+  const sess=s=>{const sc=s.swings.map(swScore);const t=Math.round(sc.reduce((a,b)=>a+b.total,0)/sc.length);const it={};for(const k in SW_SCORE){const v=sc.map(x=>x.it[k]).filter(x=>x!=null);if(v.length)it[k]=Math.round(v.reduce((a,b)=>a+b)/v.length);}return {t,it,sc};};
+  const rev=SW_REVIEW[last]||swAutoReview(S);
+  const bar=(k,sc,val)=>{const c=sc>=90?'#2e7d32':sc>=70?'#f9a825':'#d32f2f';const lab=sc>=90?'良い':sc>=70?'もう少し':'直す';return `<div class="grid gap-0.5"><div class="flex items-baseline justify-between text-[12.5px]"><span>${SW_SCORE[k].n}</span><span><b style="color:${c}">${lab}</b> <span class="num">${sc}点</span></span></div><div class="h-2 rounded-full bg-black/10"><div class="h-2 rounded-full" style="width:${sc}%;background:${c}"></div></div><div class="text-[10.5px] text-muted">${val}</div></div>`;};
+  return `<details class="card overflow-hidden" open><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-[22px] text-surface">📐</span><span class="min-w-0 flex-1"><span class="block font-bold">スイングの点数（${+last.slice(5,7)}/${+last.slice(8)}）</span><span class="block text-[11px] text-muted">動画から体の動きを自動で測った100点満点</span></span><span class="text-muted">▾</span></summary>
+  <div class="grid gap-4 border-t border-line p-4">
+   <div class="grid grid-cols-${S.length>1?2:1} gap-2">${S.map(s=>{const x=sess(s),p=prevOf(s),px=p&&sess(p),[rk,rc]=swRank(x.t);return `<div class="rounded-xl border border-line p-3 text-center"><div class="text-[12px] text-muted">${esc(s.club)}</div><div class="num text-[36px] font-bold leading-none" style="color:${rc}">${x.t}<span class="text-[14px]">点</span></div><div class="text-[12px]"><b style="color:${rc}">${rk}</b>${px?`　前回 ${px.t}点（${x.t-px.t>=0?'▲':'▼'}${Math.abs(x.t-px.t)}）`:''}</div><div class="mt-1 text-[10.5px] text-muted">${s.swings.length}スイング：${x.sc.map(z=>z.total).join('・')}点</div></div>`;}).join('')}</div>
+   <div class="rounded-lg bg-accent-soft px-3 py-2"><div class="mb-1 text-[13px] font-bold">ひとことで</div><ul class="grid gap-1">${rev.map(r=>`<li class="text-[13px] leading-snug">・${esc(r)}</li>`).join('')}</ul></div>
+   ${swTrend()}
+   ${S.map(s=>{const x=sess(s),a=s.avg;return `<details class="rounded-xl border border-line"><summary class="cursor-pointer p-3 text-[13px] font-bold">${esc(s.club)}の内訳と動画</summary><div class="grid gap-3 px-3 pb-3">
+     ${Object.keys(SW_SCORE).filter(k=>x.it[k]!=null).map(k=>bar(k,x.it[k],SW_SCORE[k].sh(k==='knee'?a.kr_addr:k==='spine'?a.spine_chg:k==='pelvis'?a.pelvis_imp:k==='tempo'?a.tempo:a.head))).join('')}
+     <div class="text-[11px] text-muted">バック ${a.back.toFixed(2)}秒・ダウン ${a.down.toFixed(2)}秒（プロ平均 0.85秒・0.25〜0.30秒）</div>
+     <video src="${s.video}" controls playsinline muted preload="metadata" class="w-full rounded-lg bg-black"></video>
+     <div class="text-[11px] text-muted">半分の速さ。右のパネルの数字はインパクトで止まります。</div></div></details>`;}).join('')}
+   <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">点数のつけ方と出どころ</summary><ul class="mt-1 grid gap-1"><li>総合点＝5項目の点の重みつき平均（前傾30・骨盤25・テンポ20・頭15・右ひざ10）。基準の中なら100点、外れるほど下がる。90点以上S・80A・70B・60C・50D。</li>${Object.values(SW_POSE_REF).map(r=>`<li><b>${r.n}</b>：${r.ok}。${r.src}</li>`).join('')}<li>後ろから1台のカメラ・平面の角度なので「目安」。毎回同じ場所（腰の高さ・飛球線の後ろ）から撮ると、点数の推移が正確になる。</li><li>トップは「手が一番高い所」で測っている。テンポは本当より少し小さく出ることがある。</li><li>秋野コーチの指摘と食い違う時は、コーチを優先。</li></ul></details>
   </div></details>`;
 }
 function renderSwing(){
