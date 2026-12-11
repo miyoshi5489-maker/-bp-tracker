@@ -224,6 +224,23 @@ function swTrend(){const pts=[];SWING_POSE.slice().reverse().forEach(s=>s.swings
     g+=av.map(([d,t])=>`<circle cx="${X(d)+(ci*6-3)}" cy="${Y(t)}" r="4.5" fill="${cc[ci]}"/>`).join('');});
   g+=dates.map(d=>`<text x="${X(d)}" y="${H-8}" font-size="10" text-anchor="middle" fill="#666">${+d.slice(5,7)}/${+d.slice(8)}</text>`).join('');
   return `<div><div class="mb-1 text-[13px] font-bold">点数の推移</div><svg viewBox="0 0 ${W} ${H}" class="w-full">${g}</svg><div class="flex flex-wrap gap-3 text-[11px] text-muted">${clubs.map((c,ci)=>`<span><span style="color:${cc[ci]}">●</span> ${esc(c)}</span>`).join('')}<span>小さい点＝1スイング・大きい点＝その日の平均</span></div></div>`;}
+// 手首（12/11 洋平さん「手首の角度がわからない時がある。理想と、動画評価に手首を細かく」）
+// 手首の角度＝左腕とシャフトの間の角度。後ろからの動画ではシャフトが手前・奥に向いて短く写るので測れない→正面の動画で測る（SWING_POSE の wrist に入れる）
+const SW_WRIST=[
+ {k:'p3',n:'① 左腕が地面と平行（上げる途中）',ok:'左腕とシャフトでL字（90〜100°）',ng:'まだ一直線に近い＝コック不足で飛ばない／手首だけで深く折る＝手打ち',tip:'腰の高さで「L」'},
+ {k:'top',n:'② トップ',ok:'①のL字をそのまま上げる（90°前後）。左手首は甲側に折らない（平ら）',ng:'トップで手首がゆるんでクラブが垂れる（オーバースイング）',tip:'Lのまま肩を回す'},
+ {k:'p6',n:'③ 下ろして左腕が地面と平行（タメ）',ok:'トップの角度を保ったまま（90°前後）',ng:'切り返しでほどける（早くほどける＝すくい打ち・飛ばない）',tip:'腰の高さまでLをキープ'},
+ {k:'imp',n:'④ インパクト',ok:'手がボールより目標側（ハンドファースト）。左手首は平らか少し手のひら側',ng:'手がボールより後ろ・左手首が甲側に折れる（すくい打ち）',tip:'左手の甲を目標へ'},
+ {k:'after',n:'⑤ 当たった直後',ok:'左腕とシャフトが一直線（角度を使い切る）',ng:'左ひじが引けて折れる（チキンウィング）',tip:'当たった後に一直線'}
+];
+const SW_WRIST_SRC='出どころ：Golf Monthly（トップ50コーチ John Howells／Katie Dawkins「Wrist hinge in the golf swing」：左腕が平行の所で左腕とシャフト90〜100°、当たった直後に一直線）・本田技研「ゴルフのタメとは」「リリースとは」（タメ＝トップの手首の角度をダウンでキープ、リリース＝その角度を元に戻す）・コンスタンツ大学の研究（プロでもタメが一番深い所は25〜107°と人によって幅がある）。';
+function wristCard(S){
+  const has=S.some(s=>s.wrist);
+  const row=(w,v)=>`<tr class="border-t border-line align-top"><td class="py-1.5 pr-2 font-bold">${w.n}</td><td class="py-1.5 pr-2">${v!=null?`<b class="num">${v}°</b><br>`:''}${w.ok}<div class="text-[10.5px] text-muted">ミス：${w.ng}</div></td><td class="py-1.5"><span class="rounded bg-yellow-200 px-1">${w.tip}</span></td></tr>`;
+  return `<details class="rounded-xl border border-line"${has?' open':''}><summary class="cursor-pointer p-3 text-[13px] font-bold">✋ 手首の理想と今の自分</summary><div class="grid gap-2 px-3 pb-3 text-[12px] leading-snug">
+   ${has?'':'<div class="rounded-lg bg-accent-soft px-2 py-1.5">手首の角度は<b>正面から撮った動画</b>で測ります（後ろからだとシャフトが手前・奥に向いて短く写り、角度が正しく出ないため）。次は正面からも1本撮ってください。</div>'}
+   <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="text-left">場面</th><th class="text-left">理想（左腕とシャフトの角度）</th><th class="text-left">覚え方</th></tr></thead><tbody>${SW_WRIST.map(w=>{const s=S.find(x=>x.wrist&&x.wrist[w.k]!=null);return row(w,s?s.wrist[w.k]:null);}).join('')}</tbody></table>
+   <div class="text-[10.5px] text-muted">${SW_WRIST_SRC}秋野コーチの指摘と食い違う時はコーチ優先。</div></div></details>`;}
 function poseCard(){
   if(typeof SWING_POSE==='undefined'||!SWING_POSE.length)return '';
   const last=SWING_POSE[0].date, S=SWING_POSE.filter(s=>s.date===last);
@@ -236,6 +253,7 @@ function poseCard(){
    <div class="grid grid-cols-${S.length>1?2:1} gap-2">${S.map(s=>{const x=sess(s),p=prevOf(s),px=p&&sess(p),[rk,rc]=swRank(x.t);return `<div class="rounded-xl border border-line p-3 text-center"><div class="text-[12px] text-muted">${esc(s.club)}</div><div class="num text-[36px] font-bold leading-none" style="color:${rc}">${x.t}<span class="text-[14px]">点</span></div><div class="text-[12px]"><b style="color:${rc}">${rk}</b>${px?`　前回 ${px.t}点（${x.t-px.t>=0?'▲':'▼'}${Math.abs(x.t-px.t)}）`:''}</div><div class="mt-1 text-[10.5px] text-muted">${s.swings.length}スイング：${x.sc.map(z=>z.total).join('・')}点</div></div>`;}).join('')}</div>
    <div class="rounded-lg bg-accent-soft px-3 py-2"><div class="mb-1 text-[13px] font-bold">ひとことで</div><ul class="grid gap-1">${rev.map(r=>`<li class="text-[13px] leading-snug">・${esc(r)}</li>`).join('')}</ul></div>
    ${swTrend()}
+   ${wristCard(S)}
    ${S.map(s=>{const x=sess(s),a=s.avg;return `<details class="rounded-xl border border-line"><summary class="cursor-pointer p-3 text-[13px] font-bold">${esc(s.club)}の内訳と動画</summary><div class="grid gap-3 px-3 pb-3">
      ${Object.keys(SW_SCORE).filter(k=>x.it[k]!=null).map(k=>bar(k,x.it[k],SW_SCORE[k].sh(k==='knee'?a.kr_addr:k==='spine'?a.spine_chg:k==='pelvis'?a.pelvis_imp:k==='tempo'?a.tempo:a.head))).join('')}
      <div class="text-[11px] text-muted">バック ${a.back.toFixed(2)}秒・ダウン ${a.down.toFixed(2)}秒（プロ平均 0.85秒・0.25〜0.30秒）</div>
