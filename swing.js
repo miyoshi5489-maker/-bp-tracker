@@ -272,6 +272,7 @@ function poseCard(){
 function renderSwing(){
   const el=$('golf-body');
   el.innerHTML=`<div class="grid gap-1"><div class="font-display text-2xl">スイング改善</div><div class="text-[12px] text-muted">日にちごとの「良いところ」「直すところ」「次の練習」。新しい順。</div></div>
+  ${typeof swingCards==='function'?swingCards():''}
   ${poseCard()}
   ${SWING_LOG.map((s,k)=>`<details class="card overflow-hidden" ${k===0?'open':''}>
    <summary class="flex cursor-pointer list-none items-center gap-3 p-4">
