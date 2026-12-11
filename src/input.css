@@ -336,16 +336,23 @@
 .gh-count{font-size:20px;margin-top:4px}.gh-count b{font-size:64px;line-height:1;font-weight:900;margin:0 4px;font-variant-numeric:tabular-nums}
 .gh-sub{font-size:15px;opacity:.95}.gh-sub b{font-size:22px}
 .gh-prog{position:absolute;right:16px;bottom:22px;font-size:12px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);padding:4px 10px;border-radius:999px}.gh-prog b{font-size:15px}
-.gh-big-btn{display:grid;align-content:end;gap:2px;min-height:132px;padding:12px;border-radius:18px;color:#fff;text-align:left;background-size:cover;background-position:center;box-shadow:0 6px 16px rgba(0,0,0,.2);transition:transform .15s}
-.gh-big-btn:active{transform:scale(.96)}.gh-big-btn b{font-size:17px}.gh-line{font-size:11px;line-height:1.3;opacity:.95}
-.gh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.gh-hole{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;color:#fff;text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.18);transition:transform .15s}
-.gh-hole:active{transform:scale(.95)}
-.gh-hole-img{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .6s}.gh-hole:hover .gh-hole-img{transform:scale(1.08)}
-.gh-hole::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.7))}
-.gh-hole-n{position:absolute;left:8px;top:4px;z-index:1;font-size:26px;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-.gh-flag{position:absolute;right:6px;top:6px;z-index:1;font-size:14px;filter:grayscale(1) brightness(1.6);opacity:.7}.gh-flag.on{filter:none;opacity:1;text-shadow:0 0 8px #ffd54f}
-.gh-hole-t{position:absolute;left:8px;right:6px;bottom:6px;z-index:1;display:grid;line-height:1.2}.gh-hole-t b{font-size:12px}.gh-hole-t small{font-size:10px;opacity:.85}
+.gh-big-btn{display:grid;grid-template-rows:84px auto;overflow:hidden;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.08);transition:transform .15s}
+.gh-big-btn:active{transform:scale(.96)}
+.gh-big-img{background-size:cover;background-position:center;transition:transform .8s}.gh-big-btn:hover .gh-big-img{transform:scale(1.08)}
+.gh-big-txt{display:grid;gap:2px;padding:9px 10px 11px}.gh-big-txt b{font-size:15px}.gh-big-txt span{font-size:11px;line-height:1.35;color:var(--muted)}
+.gh-sec{display:grid;gap:0;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.gh-band{height:150px;background-size:cover;background-position:center 60%;animation:ghband 18s ease-in-out infinite alternate}
+@keyframes ghband{from{background-position:center 55%;background-size:110%}to{background-position:center 70%;background-size:125%}}
+.gh-sec-h{display:grid;grid-template-columns:1fr auto;align-items:end;padding:14px 16px 6px}
+.gh-en{grid-column:1/-1;font-size:11px;letter-spacing:.25em;color:var(--accent);font-weight:700}
+.gh-sec-h h2{font-size:24px;font-weight:900;letter-spacing:.02em;line-height:1.2}.gh-par{font-size:12px;color:var(--muted)}
+.gh-route{position:relative;display:grid;padding:4px 10px 12px}
+.gh-route::before{content:"";position:absolute;left:31px;top:20px;bottom:30px;border-left:2px dashed var(--line)}
+.gh-row{position:relative;display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:14px;text-align:left;transition:background .15s,transform .15s}
+.gh-row:active{transform:scale(.98);background:var(--accent-soft)}.gh-row:hover{background:var(--accent-soft)}
+.gh-num{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:999px;color:#fff;font-weight:900;font-size:14px;box-shadow:0 0 0 3px var(--surface)}
+.gh-row-t{flex:1;display:grid;line-height:1.3}.gh-row-t b{font-size:16px}.gh-row-t small{font-size:11px;color:var(--muted)}
+.gh-row-f{font-size:20px;color:var(--muted)}.gh-row-f.on{text-shadow:0 0 8px #ffd54f}
 .gh-fly{position:fixed;inset:0;z-index:80;background-size:cover;background-position:center;opacity:0;transform:scale(1.35);transition:opacity .45s ease,transform .9s cubic-bezier(.2,.7,.2,1);display:grid;place-items:center;pointer-events:none}
 .gh-fly.in{opacity:1;transform:scale(1)}.gh-fly.out{opacity:0;transform:scale(.97);transition:opacity .45s ease,transform .45s}
 .gh-fly-t{color:#fff;font-size:44px;font-weight:900;letter-spacing:.06em;text-align:center;text-shadow:0 4px 20px rgba(0,0,0,.6)}.gh-fly-t small{display:block;font-size:15px;font-weight:700;letter-spacing:.02em}
