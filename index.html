@@ -50,13 +50,8 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 <section id="p-golf" class="page hidden grid gap-4">
   <div class="grid gap-2">
     <div class="flex items-stretch gap-2">
-      <div class="seg grid flex-1 grid-cols-3 text-[12.5px]" id="golf-seg">
-        <button data-g="train" class="!grid !gap-0 leading-tight"><span class="text-lg">💪</span>トレーニング</button>
-        <button data-g="dist" class="!grid !gap-0 leading-tight"><span class="text-lg">🏌️</span>スイング</button>
-        <button data-g="round" class="!grid !gap-0 leading-tight"><span class="text-lg">⛳</span>ラウンド</button>
-      </div>
-      <button class="grid w-[52px] shrink-0 place-items-center rounded-2xl border border-line bg-surface text-2xl shadow-sm active:scale-95" onclick="GOLF_R='home';renderGolf()" aria-label="ゴルフの表紙（コース）">🏝️</button>
-      <button class="grid w-[52px] shrink-0 place-items-center rounded-2xl border border-line bg-surface text-2xl shadow-sm active:scale-95" onclick="openNextYB()" aria-label="ヤーデージブックのまとめを開く">📗</button>
+      <div class="seg hidden" id="golf-seg"><button data-g="train"></button><button data-g="dist"></button><button data-g="round"></button></div><!-- 12/11 洋平さん：上の切り替えは消して📗だけ（表紙の大きなボタンで移動） -->
+      <button class="yb-open-btn" onclick="openNextYB()" aria-label="ヤーデージブックを開く"><span class="yb-open-ic">📗</span><span class="yb-open-t"><b>YARDAGE BOOK</b><small id="yb-open-sub">次のラウンドのブック</small></span><span class="yb-open-ar">›</span></button>
     </div>
     <div id="golf-sub" class="flex gap-1.5"></div>
   </div>

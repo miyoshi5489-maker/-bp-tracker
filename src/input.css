@@ -359,3 +359,15 @@
 .gh-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:112px;padding:14px;border-radius:18px;color:#fff;background-size:cover;background-position:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .gh-banner-n{font-size:22px;font-weight:900;letter-spacing:.04em}.gh-banner-n small{font-size:11px;margin-left:6px;opacity:.9}
 @media (prefers-reduced-motion:reduce){.gh-kb,.gh-trail{animation:none}}
+
+/* 📗 ヤーデージブックのボタン（12/11 洋平さん「本は何かオシャレに」）：深緑の革の表紙に金の文字 */
+.yb-open-btn{flex:1;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:16px;color:#f3e3b5;text-align:left;
+ background:radial-gradient(120% 140% at 0% 0%,#2f6b45 0%,#1b4332 45%,#10291f 100%);box-shadow:inset 0 0 0 1px rgba(243,227,181,.35),inset 0 0 0 4px rgba(0,0,0,.15),0 6px 16px rgba(16,41,31,.35);transition:transform .15s}
+.yb-open-btn:active{transform:scale(.98)}
+.yb-open-ic{font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.yb-open-t{flex:1;display:grid;line-height:1.2}.yb-open-t b{font-family:Georgia,"Times New Roman",serif;font-size:16px;letter-spacing:.18em}.yb-open-t small{font-size:11px;opacity:.85;letter-spacing:.05em}
+.yb-open-ar{font-size:24px;opacity:.8}
+/* 表紙へ戻るボタン（浮かぶ） */
+.gh-fab{position:fixed;left:16px;bottom:96px;z-index:40;display:none;place-items:center;width:58px;height:58px;border-radius:999px;color:#fff;line-height:1;
+ background:radial-gradient(120% 120% at 30% 20%,#2f6b45,#10291f);box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 0 0 1px rgba(243,227,181,.4)}
+.gh-fab.show{display:grid}.gh-fab span{font-size:20px}.gh-fab small{font-size:10px;margin-top:-6px}

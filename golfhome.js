@@ -19,6 +19,9 @@ function ghLines(){const out={};
  try{const it=planFor(today()).items.find(i=>i.routine);out.train=it?`今日：${(typeof GOLF_NAME!=='undefined'&&GOLF_NAME[it.routine])||'トレ'}`:'今日はお休み・軽く体のチェック';}catch(e){out.train='パワールーティン・ジム';}
  try{const x=SWING_POSE.find(s=>s.club==='ドライバー')||SWING_POSE[0];const v=swcSession(x,swcScale());out.swing=`総合 ${swcRank(v.total)[1]} ${v.total.toFixed(0)}`;}catch(e){out.swing='スイングカード';}
  const {next}=ghNextRound();out.round=next?'作戦・ブック・GPS':'スコアと記録';return out;}
+function ghFab(){let b=document.getElementById('gh-fab');if(!b){b=document.createElement('button');b.id='gh-fab';b.className='gh-fab';b.innerHTML='<span>⛳</span><small>コース</small>';b.onclick=()=>{GOLF_R='home';GOLF_HOLE=null;renderGolf();window.scrollTo({top:0,behavior:'smooth'});};document.body.appendChild(b);}
+ const pg=document.getElementById('p-golf');b.classList.toggle('show',!!pg&&!pg.classList.contains('hidden')&&GOLF_R!=='home');
+ const sub=document.getElementById('yb-open-sub');if(sub){const {next}=ghNextRound();sub.textContent=next?`${String(next.course||'').replace(/(カンツリー|カントリー|ゴルフ)?(倶楽部|クラブ|俱楽部)$/,'')} ${+next.date.slice(5,7)}/${+next.date.slice(8)}`:'ブックを開く';}}
 function renderGolfHome(){GOLF_HOLE=null;document.querySelectorAll('#golf-seg button').forEach(b=>b.classList.remove('on'));const sub=$('golf-sub');sub.innerHTML='';sub.classList.add('hidden');
  const {next,prev}=ghNextRound(),L=ghLines(),vis=ghVisited();
  const days=next?Math.round((new Date(next.date)-new Date(today()))/864e5):null;const wd=next?'日月火水木金土'[new Date(next.date).getDay()]:'';
@@ -32,7 +35,7 @@ function renderGolfHome(){GOLF_HOLE=null;document.querySelectorAll('#golf-seg bu
  const PC={3:'#1565c0',4:'#2e7d32',5:'#ad1457'};
  const row=h=>{const [n,nm,par]=h,on=vis.includes(n);return `<button class="gh-row" onclick="ghGo(${n})"><span class="gh-num" style="background:${PC[par]}">${n}</span><span class="gh-row-t"><b>${esc(nm)}</b><small>PAR ${par}</small></span><span class="gh-row-f${on?' on':''}">${on?'⛳':'›'}</span></button>`;};
  const sec=(title,en,img,a,b)=>`<section class="gh-sec"><div class="gh-band" style="background-image:url(${img})"></div><div class="gh-sec-h"><span class="gh-en">${en}</span><h2>${title}</h2><span class="gh-par">${b-a}ホール・PAR ${GOLF_HOLES.slice(a,b).reduce((p,h)=>p+h[2],0)}</span></div><div class="gh-route">${GOLF_HOLES.slice(a,b).map(row).join('')}</div></section>`;
- $('golf-body').innerHTML=`${hero}<div class="grid grid-cols-3 gap-2">${big}</div>${sec('トレーニング','HOLE 1–5',ghImg(1),0,5)}${sec('スイング','HOLE 6–11',ghImg(6),5,11)}${sec('ラウンド','HOLE 12–18',ghImg(18),11,18)}
+ $('golf-body').innerHTML=`<div class="grid grid-cols-3 gap-2">${big}</div>${hero}${sec('トレーニング','HOLE 1–5',ghImg(1),0,5)}${sec('スイング','HOLE 6–11',ghImg(6),5,11)}${sec('ラウンド','HOLE 12–18',ghImg(18),11,18)}
   ${vis.length>=18?`<div class="card p-4 text-center"><div class="text-[11px] tracking-widest text-muted">TODAY'S ROUND</div><b class="text-[18px]">今日は18ホール回りきった！</b></div>`:''}`;}
 // ホールへ：カメラが前へ飛ぶように写真を大きくしてから、そのページを開く
 function ghGo(n){const h=GOLF_HOLES[n-1];if(!h)return;ghMark(n);const ov=document.createElement('div');ov.className='gh-fly';ov.style.backgroundImage=`url(${ghImg(n)})`;ov.innerHTML=`<div class="gh-fly-t">HOLE ${n}<small>PAR ${h[2]}・${esc(h[1])}</small></div>`;document.body.appendChild(ov);
@@ -53,7 +56,9 @@ function ghBanner(){if(!GOLF_HOLE)return;const B=$('golf-body');if(!B||B.querySe
  B.insertAdjacentHTML('afterbegin',`<div class="gh-banner" style="background-image:linear-gradient(90deg,rgba(0,0,0,.7),rgba(0,0,0,.1)),url(${ghImg(n)})"><div><div class="gh-banner-n">HOLE ${n}<small>PAR ${h[2]}</small></div><b>${esc(h[1])}</b></div>
   <div class="grid gap-1.5"><button class="btn-sm !border-white !bg-white/90 !text-[#1b5e20]" onclick="GOLF_R='home';renderGolf()">⛳ コースへ</button><button class="btn-sm !border-white !bg-transparent !text-white" onclick="ghGo(${nx[0]})">次へ ${nx[0]}番 →</button></div></div>`);}
 (function(){const orig=window.renderGolf;if(typeof orig!=='function')return;
- window.renderGolf=function(req){if(!req&&GOLF_R==='home')return renderGolfHome();const ret=orig.apply(this,arguments);Promise.resolve(ret).then(()=>{if(GOLF_HOLE)ghBanner();});return ret;};
+ window.renderGolf=function(req){if(!req&&GOLF_R==='home'){const r=renderGolfHome();ghFab();return r;}const ret=orig.apply(this,arguments);Promise.resolve(ret).then(()=>{if(GOLF_HOLE)ghBanner();ghFab();});return ret;};
+ // 下のボタンで別のページへ移ったら浮かぶボタンを隠す
+ document.querySelectorAll('.bn').forEach(b=>b.addEventListener('click',()=>setTimeout(ghFab,60)));
  // 上の切り替えボタンで動いた時はホールの帯を出さない
  ['golf-seg','golf-sub'].forEach(id=>{const el=document.getElementById(id);el&&el.addEventListener('click',()=>{GOLF_HOLE=null;},true);});
  // 下のボタンで「ゴルフ」を開いた時はいつも表紙から（12/11 洋平さん「サイトの表紙」）
