@@ -15,7 +15,7 @@ function ybGo(i){const el=document.getElementById('yb');const sc=el&&el.querySel
 // 画面は「当日」（ラウンド中に見る短い版）が標準。「詳しく」は今までの全文。印刷はいつも全文
 function ybMode(){try{return localStorage.getItem('yb_mode')||'day';}catch(e){return 'day';}}
 function ybSetMode(m){try{localStorage.setItem('yb_mode',m);}catch(e){}drawYardageBook();}
-function closeYardageBook(){const el=$('yb');if(el)el.remove();document.body.style.overflow=$('holemap')?'hidden':'';document.body.classList.remove('yb-open');YB=null;}
+function closeYardageBook(){if(typeof gpsStop==='function'&&typeof GPS!=='undefined'&&GPS.on)gpsStop();const el=$('yb');if(el)el.remove();document.body.style.overflow=$('holemap')?'hidden':'';document.body.classList.remove('yb-open');YB=null;}
 
 // 図の上の印：ルート・落とし所（番号）・ブレの範囲・OBライン・ピン
 function ybSvg(I,hi,m,o){
@@ -253,10 +253,11 @@ function drawYardageBook(){
     <div class="seg !p-0.5 text-[12px]"><button class="${ybMode()==='day'?'on':''} !min-h-[34px] !px-2" onclick="ybSetMode('day')">当日</button><button class="${ybMode()==='day'?'':'on'} !min-h-[34px] !px-2" onclick="ybSetMode('full')">詳しく</button></div>
     <button class="btn !min-h-[38px] !px-3" onclick="window.print()">🖨 印刷</button></div>
    <div class="yb-help">A4で<b>倍率100％（実際のサイズ）・余白なし</b>で印刷 → ${S}枚を重ねて点線で十字に切る → <b>左上→右上→左下→右下</b>の束の順に重ねると、表紙・作戦・1〜18番・スコア・傾斜とバンカーの打ち方の順になります → 左はじをホッチキスで留める。</div>
+   ${dayv&&typeof gpsSlot==='function'?gpsSlot(x0):''}
    ${mob?`<div class="yb-jump"><button class="yb-jc" data-i="0" onclick="ybGo(0)">表紙</button>${order.map((h,k)=>`<button class="yb-jp${h[1]}" data-i="${k+1}" onclick="ybGo(${k+1})">${h[0]}</button>`).join('')}<button class="yb-js" data-i="${SI}" onclick="ybGo(${SI})">スコア</button></div>`:''}
    <div class="yb-screen">${[`<div class="yb-card yb-combo">${cards[0].replace('class="yb-card yb-mag"','class="yb-mag"')}${cards[1].replace('class="yb-card yb-cover"','class="yb-cover yb-cover-in"')}</div>`,...cards.slice(2)].join('')}</div>
    <div class="yb-print">${sheets.map(c=>`<div class="yb-sheet">${c.join('')}<i class="yb-cut-v"></i><i class="yb-cut-h"></i></div>`).join('')}</div>`;
-  if(dayv)el.classList.add('yb-dayv');
+  if(dayv)el.classList.add('yb-dayv');if(typeof gpsDraw==='function')gpsDraw();
   if(typeof jpWalk==='function')jpWalk(el);
   if(mob){const sc=el.querySelector('.yb-screen');sc.scrollLeft=keepX;const mark=()=>{const i=Math.round(sc.scrollLeft/sc.clientWidth);el.querySelectorAll('.yb-jump button').forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle('on',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'});});};sc.onscroll=()=>{clearTimeout(sc._t);sc._t=setTimeout(mark,80);};mark();}
   const fit=()=>{const sc=el.querySelector('.yb-screen');if(!sc||mob)return;const pw=YB_CARD_W*96/25.4;sc.style.zoom=Math.min(1.4,(el.clientWidth-16)/pw);};fit();

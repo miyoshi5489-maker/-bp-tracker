@@ -317,3 +317,7 @@
 #yb.yb-m.yb-dayv .yb-screen .yb-day{gap:10px}
 #yb.yb-m .yb-card .yb-d1{font-size:21px}#yb.yb-m .yb-card .yb-dng{font-size:17px}#yb.yb-m .yb-card .yb-dchain{font-size:16px}#yb.yb-m .yb-card .yb-dr{font-size:22px}#yb.yb-m .yb-card .yb-dtip{font-size:16px}#yb.yb-m .yb-card .yb-dpin{font-size:16px}
 .yb-dd{font-size:.85em;font-weight:700}
+
+/* コースで使うGPS（gps.js）：ヤーデージブックの上に固定 */
+.yb-gps{position:sticky;top:0;z-index:5;margin:6px 8px;padding:8px 10px;border-radius:12px;background:#fff;color:#1b1b1b;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;gap:4px}
+@media print{.yb-gps{display:none}}
