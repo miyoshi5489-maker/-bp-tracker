@@ -1,0 +1,173 @@
+{
+ "golf_hero": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_hero_1.png",
+   "golfart/candidates/golf_hero_2.png",
+   "golfart/candidates/golf_hero_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h01": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h01_1.png",
+   "golfart/candidates/golf_h01_2.png",
+   "golfart/candidates/golf_h01_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h02": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h02_1.png",
+   "golfart/candidates/golf_h02_2.png",
+   "golfart/candidates/golf_h02_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h03": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h03_1.png",
+   "golfart/candidates/golf_h03_2.png",
+   "golfart/candidates/golf_h03_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h04": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h04_1.png",
+   "golfart/candidates/golf_h04_2.png",
+   "golfart/candidates/golf_h04_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h05": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h05_1.png",
+   "golfart/candidates/golf_h05_2.png",
+   "golfart/candidates/golf_h05_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h06": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h06_1.png",
+   "golfart/candidates/golf_h06_2.png",
+   "golfart/candidates/golf_h06_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h07": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h07_1.png",
+   "golfart/candidates/golf_h07_2.png",
+   "golfart/candidates/golf_h07_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h08": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h08_1.png",
+   "golfart/candidates/golf_h08_2.png",
+   "golfart/candidates/golf_h08_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h09": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h09_1.png",
+   "golfart/candidates/golf_h09_2.png",
+   "golfart/candidates/golf_h09_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h10": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h10_1.png",
+   "golfart/candidates/golf_h10_2.png",
+   "golfart/candidates/golf_h10_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h11": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h11_1.png",
+   "golfart/candidates/golf_h11_2.png",
+   "golfart/candidates/golf_h11_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h12": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h12_1.png",
+   "golfart/candidates/golf_h12_2.png",
+   "golfart/candidates/golf_h12_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h13": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h13_1.png",
+   "golfart/candidates/golf_h13_2.png",
+   "golfart/candidates/golf_h13_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h14": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h14_1.png",
+   "golfart/candidates/golf_h14_2.png",
+   "golfart/candidates/golf_h14_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h15": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h15_1.png",
+   "golfart/candidates/golf_h15_2.png",
+   "golfart/candidates/golf_h15_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h16": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h16_1.png",
+   "golfart/candidates/golf_h16_2.png",
+   "golfart/candidates/golf_h16_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h17": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h17_1.png",
+   "golfart/candidates/golf_h17_2.png",
+   "golfart/candidates/golf_h17_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ },
+ "golf_h18": {
+  "done": "2026-12-11",
+  "files": [
+   "golfart/candidates/golf_h18_1.png",
+   "golfart/candidates/golf_h18_2.png",
+   "golfart/candidates/golf_h18_3.png"
+  ],
+  "model": "gemini-3-pro-image-preview"
+ }
+}
