@@ -96,6 +96,7 @@ function ybCard(x,h,x2){
   if(IL){const hi=IL.holes[h[0]];const IH=hi.h||IL.h;let hmm=YB_IMG_H,wmm=hmm*IL.w/IH;if(wmm>YB_IMG_MAXW){wmm=YB_IMG_MAXW;hmm=wmm*IH/IL.w;}const k=IH/hmm;
     fig=`<div class="yb-fig" data-k="${key}" data-n="${h[0]}" data-dt="${dt}" data-u="${k}" onclick="ybTap(event,this)" style="width:${wmm}mm;height:${hmm}mm;--ar:${IL.w}/${IH};--hr:${(IH/IL.w).toFixed(3)}"><img src="${IL.base}${IL.ext(h[0])}" alt="${h[0]}番ホール図" referrerpolicy="no-referrer">${ybSvg(IL,hi,m,{pin:PIN,hzk:key,n:h[0],k,dt,club,sides,obr:(OB_RANGE[key]||{})[h[0]]})}</div>`;
     shots=ybShots(IL,hi,m,dt,PIN);}
+  shots=planShots(x,h,m,shots,PIN); // 数字は作戦の文と同じ計算（ホールの距離−トータル）。図の位置はそのまま
   const cad0=caddie(x,h,m).filter(t=>!/^<span class="[^"]*">(左|右|前|奥) [？◯△✕] /.test(t));{const sl=ybSideLine(sides);if(sl)cad0.unshift(sl);}if(PIN){const g=greenOf(key,h[0]);const f=Math.round(g.d/2+PIN.y),lx=Math.round(PIN.x);cad0.push(`グリーン：今日のピン 手前から${f}y（奥行き${Math.round(g.d)}y）・${lx?(lx>0?'右':'左')+Math.abs(lx)+'y':'まん中'}`);} // 左右前奥は1行にまとめる
   const cad1=cad0.filter(t=>!/^<b>今日のグリーン|同じレベル|打ち出しが平均で|^<b>1打目|^<b>(\d+打目|ティーショット)<\/b>：ピンまで/.test(t));
   const cad=ybDedupe(cad1,h[6]); // 同じページで「狙い」と同じ文は書かない（洋平さんの指示：重複なし・シンプルに）
@@ -154,7 +155,7 @@ function ybMag(x){
     R?[`結果 <b>${R.score}</b>`,`目標${x.target}・OUT ${R.out??''}・IN ${R.in??''}${pt?'・パット'+pt:''}`]:null,
     R?null:[`目標 <b>${x.target}</b>`,`${esc(x.planName)}への18ホール（OUT ${H.filter(h=>h[0]<=9).reduce((s,h)=>s+h[4],0)}・IN ${H.filter(h=>h[0]>=10).reduce((s,h)=>s+h[4],0)}）`],
     g?[`ドライバーは <b>${g.use.length}</b>ホール`,`使わないホールは${g.no.length}つ。OBを0にする作戦`]:null,
-    m7?[`ドライバー <b>${Math.round(m7.total||m7.carry)}</b>y`,`${m7.date?+m7.date.slice(5,7)+'/'+(+m7.date.slice(8))+'の':''}当たりの良い球で番手表を作り直し`]:null,
+    m7?[`ドライバー <b>${Math.round(m7.total||m7.carry)}</b>y`,`${m7.date?+m7.date.slice(5,7)+'/'+(+m7.date.slice(8))+'の':''}${TM_BUILTIN.auto?'ふつうに振った球':'当たりの良い球'}で番手表を作り直し`]:null,
     [`全${H.length}ホールの<b>攻略</b>`,'バンカー・池までの距離、狙い所、グリーンの傾き'],
   ].filter(Boolean);
   return `<div class="yb-card yb-mag">
@@ -189,7 +190,7 @@ function ybDateOnce(html){const d=typeof TM_BUILTIN!=='undefined'&&TM_BUILTIN.da
   let t=html.replace(new RegExp(`（${D}の(?:当たりの良い|良かった)球で`,'g'),'（').replace(new RegExp(`${D}の(?:当たりの良い|良かった)球(?:のトータル|はトータル)`,'g'),'トータル')
     .replace(new RegExp(`${D}の(?:当たりの良い|良かった)球(?:でも|で|は|の)?`,'g'),'').replace(new RegExp(`${D}の番手表`,'g'),'番手表').replace(new RegExp(`${D}[はの]`,'g'),'');
   const src=new Set();t=ybSrcOut(t,src);
-  return t.replace('<!--YBTM-->',`<div class="yb-tm">クラブの距離・球すじは${TM_BUILTIN.days||md}${TM_BUILTIN.days?'':(()=>{const w=(TM_BUILTIN.clubs.find(c=>c.c==='1W')||{}).date;return w&&w!==d?`（ドライバーは${+w.slice(5,7)}/${+w.slice(8)}）`:'';})()}の練習（トラックマンの当たりの良い球）から${src.size?`<br>出典：${[...src].join('・')}`:''}</div>`);}
+  return t.replace('<!--YBTM-->',`<div class="yb-tm">クラブの距離・球すじは${TM_BUILTIN.days||md}${TM_BUILTIN.days?'':(()=>{const w=(TM_BUILTIN.clubs.find(c=>c.c==='1W')||{}).date;return w&&w!==d?`（ドライバーは${+w.slice(5,7)}/${+w.slice(8)}）`:'';})()}の練習（トラックマンの${TM_BUILTIN.auto?'ふつうに振った球':'当たりの良い球'}）から${src.size?`<br>出典：${[...src].join('・')}`:''}</div>`);}
 // 出典（ショットナビ・じゃらんゴルフなど）は文の途中から外して、ページのいちばん下にまとめる（洋平さんの指示）
 function ybSrcOut(html,src){const SR=/^(?:古い)?(ショットナビ|じゃらんゴルフ|じゃらん|GDOゴルフ場予約|GDOの記事|GDO|ゴリゴル動画|ゴリゴルチャンネル|公式|プレー記|楽天GORA|GORA)/;
   const nm=x=>({'じゃらん':'じゃらんゴルフ','GDOの記事':'GDO','GDOゴルフ場予約':'GDO','GORA':'楽天GORA','ゴリゴルチャンネル':'ゴリゴル動画'}[x]||x);
@@ -219,7 +220,7 @@ function ybCover(x){
    ${x.rules?`<div class="yb-sec">当日の約束</div><ol>${x.rules.map(r=>`<li><b>${esc(r[0])}</b></li>`).join('')}</ol>`:''}
    ${typeof dwGroups==='function'?(()=>{const g=dwGroups(x);return `<div class="yb-sec">ドライバーの使い分け</div><table class="yb-tbl">${DW_LABEL.map(([k,l,s2,c])=>g[k].length?`<tr><th style="color:${c};width:22%">${l}</th><td style="text-align:left;font-weight:bold">${g[k].join('・')}番</td><td style="width:18%">${g[k].length}回</td></tr>`:'').join('')}</table>`;})():''}
    ${typeof COURSE_YARDS!=='undefined'?`<div class="yb-sec">コースの番手表（${+COURSE_YARDS.date.slice(5,7)}/${+COURSE_YARDS.date.slice(8)}）</div><table class="yb-tbl"><tr>${COURSE_YARDS.rows.map(r=>`<th>${r[0]}</th>`).join('')}</tr><tr>${COURSE_YARDS.rows.map(r=>`<td>${r[1]===0?'〜'+r[2]:r[2]>=999?r[1]+'〜':r[1]+'〜'+r[2]}</td>`).join('')}</tr></table>`:''}
-   ${x.result&&x.result.score?'':`<div class="yb-sec">全番手の飛距離（トラックマン・当たりの良い球の平均）</div><table class="yb-tbl"><tr><th>クラブ</th><th>キャリー</th><th>トータル</th><th>左右</th><th>測った日</th></tr>${(typeof CLUB_ORDER!=='undefined'?CLUB_ORDER.map(k=>cl.find(c=>c.c===k)).filter(Boolean):cl).map(c=>`<tr><td>${c.c}</td><td>${Math.round(c.carry)}</td><td>${Math.round(c.total||c.carry)}</td><td>${c.side!=null?(c.side>0?'右':'左')+Math.abs(Math.round(c.side)):'－'}</td><td>${c.date?(+c.date.slice(5,7))+'/'+(+c.date.slice(8)):'－'}</td></tr>`).join('')}</table>`}
+   ${x.result&&x.result.score?'':`<div class="yb-sec">全番手の飛距離（トラックマン・${typeof TM_BUILTIN!=='undefined'&&TM_BUILTIN.auto?'ふつうに振った球':'当たりの良い球'}の平均）</div><table class="yb-tbl"><tr><th>クラブ</th><th>キャリー</th><th>トータル</th><th>左右</th><th>測った日</th></tr>${(typeof CLUB_ORDER!=='undefined'?CLUB_ORDER.map(k=>cl.find(c=>c.c===k)).filter(Boolean):cl).map(c=>`<tr><td>${c.c}</td><td>${Math.round(c.carry)}</td><td>${Math.round(c.total||c.carry)}</td><td>${c.side!=null?(c.side>0?'右':'左')+Math.abs(Math.round(c.side)):'－'}</td><td>${c.date?(+c.date.slice(5,7))+'/'+(+c.date.slice(8)):'－'}</td></tr>`).join('')}</table>`}
    <!--YBMENU-->
    <div class="yb-foot">作成 ${new Date().toLocaleDateString('ja-JP')}・最新データで作り直すには、アプリで開き直して印刷<span>作戦</span></div>
   </div>`;

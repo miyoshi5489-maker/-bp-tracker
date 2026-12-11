@@ -88,9 +88,9 @@ function liveTxt(s,yd){if(!s||typeof s!=='string'||typeof MYCLUBS==='undefined'|
   s=s.replace(new RegExp(LIVE_CL+'（([^）]*)）','g'),(a,c,in_)=>{const v=liveClub(c);if(!v)return a;return `${c}（${in_.replace(/(キャリー|トータル)(\d+)y/g,(b,k)=>`${k}${liveNum(v,k)}y`).replace(/ブレ±(\d+)y/g,b=>v.sdCarry?`ブレ±${liveNum(v,'ブレ')}y`:b)}）`;});
   s=s.replace(new RegExp(LIVE_CL+'(は|の|で|＝)?(キャリー|トータル)(\\d+)y','g'),(a,c,j,k)=>{const v=liveClub(c);return v?`${c}${j||''}${k}${liveNum(v,k)}y`:a;});
   if(yd){const re=/残り約(\d+)y/g;let out='',last=0,m;
-    while((m=re.exec(s))){const before=s.slice(0,m.index);const seg=before.slice(Math.max(before.lastIndexOf('。'),before.lastIndexOf('：'))+1);let rest=null;
+    while((m=re.exec(s))){const before=s.slice(0,m.index);let st=0,dep=0;for(let k=0;k<before.length;k++){const ch=before[k];if('（(「'.includes(ch))dep++;else if('）)」'.includes(ch))dep=Math.max(0,dep-1);else if(!dep&&(ch==='。'||ch==='：'))st=k+1;}const seg=before.slice(st);let rest=null;
       if(seg.endsWith('→')){let sum=0,ok=true,n=0;for(const e of seg.slice(0,-1).split('→')){if(/刻/.test(e)){ok=false;break;}const cs=[...e.matchAll(new RegExp(LIVE_CL,'g'))];if(!cs.length){if(!n){ok=false;break;}continue;}for(const cm of cs){const v=liveClub(cm[1]);if(!v){ok=false;break;}sum+=v.total||v.carry;n++;}if(!ok)break;}
-        if(ok&&n){const r=Math.round((yd-sum)/5)*5;if(r>=10)rest=r;}}
+        if(ok&&n){const r=Math.round(yd-sum);if(r>=10)rest=r;} /* 12/11：ヤーデージブックの残りと1つの数字にそろえるため、5y単位に丸めない */}
       out+=s.slice(last,m.index)+(rest!=null?`残り約${rest}y`:m[0]);last=m.index+m[0].length;}
     s=out+s.slice(last);}
   return s;}
