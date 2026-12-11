@@ -1,5 +1,13 @@
 // スイング改善ログ：日にち・改善ポイント・練習メニュー（新しい順）
 const SWING_LOG=[
+ {date:'2026-12-11',title:'数字で見た（後ろ・ドライバー3回／ユーティリティ5回）：前傾が起きる・テンポが速い・右ひざがまっすぐ',src:'練習動画2本の自動解析（体の17点・身長178cmで合わせた目安）',
+  good:['骨盤がボール側に出にくい：ドライバーは平均+1.5cm（基準2.5cm以内◎）','頭が上がらない：インパクトで頭は少し下がる方向（起き上がりの頭の動きはない）','ダウンスイングの時間は0.32〜0.37秒で、特別に遅くはない'],
+  fix:[{t:'①前傾が起きる（10/3の「伸び上がり」と同じ）',d:'構え→インパクトで背骨が起きる：ドライバー平均−6°、ユーティリティ平均−9.5°（基準±5°以内）。ユーティリティの方が大きい。'},
+       {t:'②ユーティリティは骨盤がボール側へ',d:'インパクトで平均+4.1cm（5回中2回が5cm超）。①と一緒に出ている＝お尻が前に出て体が起きる形。'},
+       {t:'③テンポが速い（バックスイングが短い）',d:'バック：ダウンが1.7〜1.9：1（基準3：1）。バックスイングが0.6秒前後で、ツアー平均0.85秒より速い。トップは手が一番高い所で測っているので、本当は少しだけ大きい。'},
+       {t:'④右ひざが構えでほぼまっすぐ',d:'174〜176°（180°がまっすぐ）。ためを作るしなりが少ない形。秋野コーチに確かめたい点。'}],
+  drill:'①②は壁ドリル（お尻を壁に付けたまま振り、インパクトまでお尻を壁から離さない）。③は「1・2・3」で上げて「4」で打つ（バックスイングを今の1.3倍の長さに）。④は構えで右ひざを軽く曲げてから始動。',
+  todo:['壁ドリル：お尻を壁に付けたまま素振り10回','「1・2・3・4」のリズムで10球','構えで右ひざを軽く曲げる','次は正面からも1本撮る']},
  {date:'2026-12-01',title:'トラックマン練習：ヒンジ（右手首の角度）を意識・アイアンの音が変わった',src:'洋平さんの振り返り（12/1）とトラックマンの数字（ドライバー15球・4H 8球・5I 12球・6I 24球・7I 10球・8I 4球・9I 9球・PW 9球）',
   good:['ヒンジ（右手首の角度）を意識して手首を使うと、アイアンの当たりと音が変わり、距離も出た（洋平さんの感覚）','アイアンが右に飛ぶことが減った印象（洋平さんの感覚）','8Iは4球とも左右6y以内、9Iは左右のずれが小さい（トラックマン）','PWのトータルが112y→118yに伸びた（トラックマン、芯に当たった2球）','ドライバーの最高トータル261.6y、芯に当たった球の平均トータル241y（11/27とほぼ同じ）'],
   fix:[{t:'①テイクバックの内側（継続）',d:'11/30の動画で一番の課題。洋平さんも継続して意識が必要と感じている。'},
@@ -170,9 +178,38 @@ const SWING_LOG=[
        {t:'伸び上がり（低い打ち出し）',d:'ミスの多くが低い球。前傾が起きて芯を外す。'}],
   drill:'壁ドリル（お尻を壁につけたまま振る）／タオルを両脇に挟んで三角形キープ／フィニッシュでフェースを返しすぎない。'},
 ];
+const SWING_POSE=[{"date":"2026-12-11","club":"ドライバー","view":"後ろ","video":"img/swing/pose_20261211_dr.mp4","avg":{"back":0.63,"down":0.37,"tempo":1.72,"spine_chg":-5.87,"pelvis_imp":1.47,"head":8.5,"kr_addr":174.33},"aj":{"tempo":"×","spine":"△","pelvis":"◎","head":"△"},"best":null,"worst":null,"swings":[{"n":1,"back":0.68,"down":0.37,"tempo":1.86,"spine_addr":19.5,"spine_imp":13.5,"spine_chg":-6.0,"pelvis_imp":2.8,"head":7.8,"kr_addr":172.0,"j":{"tempo":"×","spine":"△","pelvis":"△","head":"◎"}},{"n":2,"back":0.57,"down":0.38,"tempo":1.48,"spine_addr":21.3,"spine_imp":15.9,"spine_chg":-5.4,"pelvis_imp":0.2,"head":9.7,"kr_addr":176.0,"j":{"tempo":"×","spine":"△","pelvis":"◎","head":"△"}},{"n":3,"back":0.63,"down":0.35,"tempo":1.81,"spine_addr":20.1,"spine_imp":13.9,"spine_chg":-6.2,"pelvis_imp":1.4,"head":8.0,"kr_addr":175.0,"j":{"tempo":"×","spine":"△","pelvis":"◎","head":"△"}}]},{"date":"2026-12-11","club":"ユーティリティ（4U・3U）","view":"後ろ","video":"img/swing/pose_20261211_ut.mp4","avg":{"back":0.6,"down":0.32,"tempo":1.87,"spine_chg":-9.48,"pelvis_imp":4.08,"head":5.32,"kr_addr":175.8},"aj":{"tempo":"×","spine":"△","pelvis":"△","head":"◎"},"best":3,"worst":1,"swings":[{"n":1,"back":0.57,"down":0.32,"tempo":1.79,"spine_addr":28.0,"spine_imp":16.9,"spine_chg":-11.1,"pelvis_imp":5.3,"head":1.4,"kr_addr":177.0,"j":{"tempo":"×","spine":"×","pelvis":"×","head":"◎"}},{"n":2,"back":0.57,"down":0.33,"tempo":1.7,"spine_addr":28.1,"spine_imp":17.0,"spine_chg":-11.0,"pelvis_imp":3.4,"head":5.2,"kr_addr":173.0,"j":{"tempo":"×","spine":"×","pelvis":"△","head":"◎"}},{"n":3,"back":0.6,"down":0.32,"tempo":1.89,"spine_addr":28.2,"spine_imp":18.7,"spine_chg":-9.6,"pelvis_imp":2.5,"head":6.1,"kr_addr":177.0,"j":{"tempo":"×","spine":"△","pelvis":"◎","head":"◎"}},{"n":4,"back":0.62,"down":0.28,"tempo":2.18,"spine_addr":26.7,"spine_imp":18.8,"spine_chg":-7.8,"pelvis_imp":5.1,"head":6.8,"kr_addr":175.0,"j":{"tempo":"×","spine":"△","pelvis":"×","head":"◎"}},{"n":5,"back":0.63,"down":0.35,"tempo":1.81,"spine_addr":27.5,"spine_imp":19.6,"spine_chg":-7.9,"pelvis_imp":4.1,"head":7.1,"kr_addr":177.0,"j":{"tempo":"×","spine":"△","pelvis":"△","head":"◎"}}]}];
+// 12/11 洋平さん「スイング添削をパワーアップ」（Russさんの投稿を参考に、グリルミーで決定）：スマホ動画から体の17点を自動で見て、数字で出す。
+// 作り方：YOLO11の姿勢推定（体の点）→ 手首の速さと高さでスイングを1回ずつに分ける → アドレス・始動・トップ（手が一番高い所）・インパクト（手がアドレスの位置に一番近づいた所）
+// 身長178cmで大きさを合わせる（股関節〜足首＝身長の49%）。後ろから1台・平面の角度なので「目安」。正面の動画は次に来たら同じ形で足す。
+const SW_POSE_REF={
+ tempo:{n:'テンポ（バック：ダウン）',ok:'2.7〜3.3：1',src:'Novosel「Tour Tempo」・Garmin TruSwing の説明（3：1が理想）。TPIのツアー平均はドライバーのバック0.85秒'},
+ spine:{n:'前傾の変化（構え→インパクト）',ok:'±5°以内',src:'谷口徹プロ・大谷奈千代プロの解説（前傾キープ）。マイナスは起き上がり'},
+ pelvis:{n:'骨盤がボール側へ（インパクト）',ok:'2.5cm以内（5cmまで△）',src:'TPI：ボール側への骨盤の動き＝アーリーエクステンション（ツアー選手の99%にない）'},
+ head:{n:'頭の上下（＋は下がる）',ok:'−2〜＋8cm',src:'タイガーのインパクトは頭が少し下がる（みんなのゴルフダイジェスト）。上がるのは起き上がり'},
+ kr:{n:'右ひざ（構え）',ok:'参考',src:'180°がまっすぐ。Russさんの投稿では164°でも「ほぼまっすぐで、力をためるしなりがない」'}
+};
+function poseCard(){
+  if(typeof SWING_POSE==='undefined'||!SWING_POSE.length)return '';
+  const last=SWING_POSE[0].date, S=SWING_POSE.filter(s=>s.date===last);
+  const col={'◎':'var(--accent)','△':'#e69500','×':'#d32f2f'};
+  const prevOf=s=>SWING_POSE.find(x=>x.date<s.date&&x.club===s.club);
+  const row=(k,v,u,j,pv)=>`<tr class="border-t border-line"><td class="py-1.5 pr-2 text-[12.5px]">${SW_POSE_REF[k].n}<div class="text-[10.5px] text-muted">基準 ${SW_POSE_REF[k].ok}</div></td><td class="num py-1.5 text-right text-[15px] font-bold" style="color:${col[j]||'inherit'}">${v}${u}</td><td class="py-1.5 pl-1 text-center text-[15px]" style="color:${col[j]||'inherit'}">${j||''}</td><td class="num py-1.5 text-right text-[11px] text-muted">${pv!=null?'前回 '+pv+u:''}</td></tr>`;
+  return `<details class="card overflow-hidden" open><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-[22px] text-surface">📐</span><span class="min-w-0 flex-1"><span class="block font-bold">数字で見るスイング（${+last.slice(5,7)}/${+last.slice(8)}）</span><span class="block text-[11px] text-muted">動画から体の点を自動で読み取り、1回ずつ測った平均</span></span><span class="text-muted">▾</span></summary>
+  <div class="grid gap-4 border-t border-line p-4">${S.map(s=>{const a=s.avg,p=prevOf(s);const pa=p&&p.avg;return `<div class="grid gap-2">
+   <div class="font-bold">${esc(s.club)}（${esc(s.view)}・${s.swings.length}スイング）</div>
+   <video src="${s.video}" controls playsinline muted preload="metadata" class="w-full rounded-lg bg-black"></video>
+   <div class="text-[11px] text-muted">半分の速さ。右のパネルの数字はインパクトで止まります。</div>
+   <table class="w-full">${row('tempo',a.tempo.toFixed(1),'：1',s.aj.tempo,pa&&pa.tempo)}${row('spine',(a.spine_chg>0?'+':'')+a.spine_chg.toFixed(1),'°',s.aj.spine,pa&&pa.spine_chg)}${row('pelvis',(a.pelvis_imp>0?'+':'')+a.pelvis_imp.toFixed(1),'cm',s.aj.pelvis,pa&&pa.pelvis_imp)}${row('head',(a.head>0?'+':'')+a.head.toFixed(1),'cm',s.aj.head,pa&&pa.head)}${row('kr',Math.round(a.kr_addr),'°','',pa&&Math.round(pa.kr_addr))}</table>
+   <div class="text-[11px] text-muted">バック ${a.back.toFixed(2)}秒・ダウン ${a.down.toFixed(2)}秒${s.best?`・一番良かったのは${s.best}回目、一番崩れたのは${s.worst}回目`:''}</div>
+   <div class="flex flex-wrap gap-1">${s.swings.map(w=>`<span class="rounded-lg border border-line px-2 py-1 text-[11px] leading-tight">${w.n}回目　テンポ${w.tempo.toFixed(1)}<span style="color:${col[w.j.tempo]}">${w.j.tempo}</span>　前傾${w.spine_chg>0?'+':''}${w.spine_chg}°<span style="color:${col[w.j.spine]}">${w.j.spine}</span>　骨盤${w.pelvis_imp>0?'+':''}${w.pelvis_imp}cm<span style="color:${col[w.j.pelvis]}">${w.j.pelvis}</span>　頭${w.head>0?'+':''}${w.head}cm<span style="color:${col[w.j.head]}">${w.j.head}</span></span>`).join('')}</div></div>`;}).join('')}
+   <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">基準と出どころ・気をつけること</summary><ul class="mt-1 grid gap-1">${Object.values(SW_POSE_REF).map(r=>`<li><b>${r.n}</b>：${r.ok}。${r.src}</li>`).join('')}<li>後ろから1台のカメラ・平面の角度なので「目安」。毎回同じ場所（腰の高さ・飛球線の後ろ）から撮ると、前回との比べ方が正確になる。</li><li>トップは「手が一番高い所」で測っている。クラブはその後も少し上がるので、テンポは本当より少し小さく出ることがある。</li><li>秋野コーチの指摘と食い違う時は、コーチを優先。</li></ul></details>
+  </div></details>`;
+}
 function renderSwing(){
   const el=$('golf-body');
   el.innerHTML=`<div class="grid gap-1"><div class="font-display text-2xl">スイング改善</div><div class="text-[12px] text-muted">日にちごとの「良いところ」「直すところ」「次の練習」。新しい順。</div></div>
+  ${poseCard()}
   ${SWING_LOG.map((s,k)=>`<details class="card overflow-hidden" ${k===0?'open':''}>
    <summary class="flex cursor-pointer list-none items-center gap-3 p-4">
      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-surface"><span class="text-center leading-tight"><span class="block text-[11px]">${+s.date.slice(5,7)}月</span><span class="block font-mono text-lg font-bold">${+s.date.slice(8)}</span></span></span>
