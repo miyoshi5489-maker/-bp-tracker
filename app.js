@@ -145,7 +145,7 @@ function dayActual(list){
   const kx=list.flatMap(r=>(r.exercises||[]).filter(e=>e.kind&&e.kind!=='form'));
   const gdone=kx.filter(e=>e.kind==='golf'&&e.status!=='skip');
   return{run,golf,gym,kx,
-    genie:golf.some(r=>/ジーニー|飛ばしルーティン/.test(r.note||''))||gdone.some(e=>e.routine==='genie'),
+    genie:golf.some(r=>/ジーニー|飛ばしルーティン|パワールーティン/.test(r.note||''))||gdone.some(e=>e.routine==='genie'),
     goltore:golf.some(r=>(r.note||'').includes('ゴルトレ'))||gdone.some(e=>(e.routine||'').startsWith('y')),
     skips:new Set(kx.filter(e=>e.status==='skip').map(e=>e.name)),
     pilates:kx.some(e=>e.kind==='pilates'&&e.status!=='skip'),
@@ -161,7 +161,7 @@ function itemDone(it,a){
   if(it.kind==='prep')return a.golf.length?'done':null;
   return null;
 }
-const KIND_LABEL={genie:'飛ばしルーティン',goltore:'ゴルトレ',run:'ラン',gym:'筋トレ',pilates:'ピラティス',off:'休み',event:'本番',prep:'調整'};
+const KIND_LABEL={genie:'パワールーティン',goltore:'ゴルトレ',run:'ラン',gym:'筋トレ',pilates:'ピラティス',off:'休み',event:'本番',prep:'調整'};
 const KIND_DOT={genie:'var(--accent)',goltore:'var(--sand)',run:'var(--sky)',gym:'var(--fg)',pilates:'var(--plum)',off:'var(--line)',event:'var(--warn)',prep:'var(--warn)'};
 
 // ── ルーター（下のメニュー5つ＋ページ内の切り替え） ──
@@ -318,8 +318,8 @@ const GENIE_SETS={
   back:{n:'背中の日',ids:['g00b','y1d','y1e','g08','g07']},
   shoulder:{n:'肩の日',ids:['g02','g04','g05','g06','g18']},
 };
-function genieSet(k){const all=[...window.EX_G,...window.EX_Y].flatMap(b=>b.ex);const S=GENIE_SETS[k];return [{b:'筋トレ（'+S.n+'）に合わせた種目',t:'飛ばしルーティン＋ゴルフジム',p:'筋トレと同じ日に。ジーニー（香妻陣一朗プロ）とゴルトレ（ニューヨーク屋敷さん）の動画から、同じ部位を使って飛距離につながる種目を選んだもの。',ex:S.ids.map(id=>all.find(e=>e.id===id)).filter(Boolean)}];}
-const GOLF_NAME={genie:'飛ばしルーティン',y1:'ゴルフジム1日目',y2:'ゴルフジム2日目',y3:'ゴルフジム3日目',check:'体のチェック'};
+function genieSet(k){const all=[...window.EX_G,...window.EX_Y].flatMap(b=>b.ex);const S=GENIE_SETS[k];return [{b:'筋トレ（'+S.n+'）に合わせた種目',t:'パワールーティン＋ゴルフジム',p:'筋トレと同じ日に。ジーニー（香妻陣一朗プロ）とゴルトレ（ニューヨーク屋敷さん）の動画から、同じ部位を使って飛距離につながる種目を選んだもの。',ex:S.ids.map(id=>all.find(e=>e.id===id)).filter(Boolean)}];}
+const GOLF_NAME={genie:'パワールーティン',y1:'ゴルフジム1日目',y2:'ゴルフジム2日目',y3:'ゴルフジム3日目',check:'体のチェック'};
 const chkKey=(d,r)=>`golfchk:${d}:${r}`;
 function getChk(d,r){try{return JSON.parse(localStorage.getItem(chkKey(d,r))||'[]');}catch{return[];}}
 function setChk(d,r,a){try{localStorage.setItem(chkKey(d,r),JSON.stringify(a));}catch{}}
@@ -389,7 +389,7 @@ async function openNextYB(){
 function closeYBList(){const el=$('yblist');if(el){el.classList.add('hidden');el.classList.remove('flex');}}
 function ybFromList(d){closeYBList();openYardageBook(d);}
 // 大きく3つ（トレーニング・飛距離・ラウンド）→ 押すと中の項目を選べる
-const GOLF_GROUPS={train:[['genie','飛ばしルーティン'],['y1','ジム1'],['y2','ジム2'],['y3','ジム3'],['check','チェック']],dist:[['clubs','飛距離'],['swing','スイング'],['d300','300y']],round:[['rounds','ラウンド']]};
+const GOLF_GROUPS={train:[['genie','パワールーティン'],['y1','ジム1'],['y2','ジム2'],['y3','ジム3'],['check','チェック']],dist:[['clubs','飛距離'],['swing','スイング'],['d300','300y']],round:[['rounds','ラウンド']]};
 const GOLF_LAST={dist:'swing'}; // 12/11 洋平さん：真ん中のタブは「スイング」・開くとスイングから
 function golfGroup(r){return Object.keys(GOLF_GROUPS).find(g=>GOLF_GROUPS[g].some(x=>x[0]===r))||'train';}
 function golfTabs(){const g=golfGroup(GOLF_R);GOLF_LAST[g]=GOLF_R;
