@@ -84,7 +84,7 @@ function ybShotsAdj(key,n,m){const IL0=(ILLUS[key]||[]).find(v=>v.holes[n]);cons
 function ybCard(x,h,x2){
   const key=x.mapKey;const IL=(ILLUS[key]||[]).find(v=>v.holes[h[0]]);
   let m=HOLE_MAPS[key][h[0]];{const tc=teeCodeOf(x,h);if(tc&&h[1]>3&&m.t&&m.t[0])m={...m,t:[[m.t[0][0],m.t[0][1],tc,m.t[0][3]],...m.t.slice(1)]};}
-  m=tmAdjust(m);
+  m=tmAdjust(m);m=teeChord(key,h[0],m); // 1打目はティーからまっすぐ測ってトータル飛距離（ドライバーなら242y）
   m=ybShotsAdj(key,h[0],m); // 2打目以降も自分のトータル飛距離の位置に（ホールマップと共通）
   const code=m.t&&m.t[0]?(clubCode(m.t[0][2])||clubCode(h[5])):null;
   const club=typeof MYCLUBS!=='undefined'&&code&&MYCLUBS[code]&&MYCLUBS[code].src!=='仮'?MYCLUBS[code]:null;
