@@ -241,6 +241,13 @@ function wristCard(S){
    ${has?'':'<div class="rounded-lg bg-accent-soft px-2 py-1.5">手首の角度は<b>正面から撮った動画</b>で測ります（後ろからだとシャフトが手前・奥に向いて短く写り、角度が正しく出ないため）。次は正面からも1本撮ってください。</div>'}
    <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="text-left">場面</th><th class="text-left">理想（左腕とシャフトの角度）</th><th class="text-left">覚え方</th></tr></thead><tbody>${SW_WRIST.map(w=>{const s=S.find(x=>x.wrist&&x.wrist[w.k]!=null);return row(w,s?s.wrist[w.k]:null);}).join('')}</tbody></table>
    <div class="text-[10.5px] text-muted">${SW_WRIST_SRC}秋野コーチの指摘と食い違う時はコーチ優先。</div></div></details>`;}
+// 12/11 洋平さん「動画で別のとこ押したらすぐ見れるように」：点数の下に動画を出し、番手のボタン（点数のカードも）で切り替える
+function swVidBox(S){const vs=S.filter(s=>s.video);if(!vs.length)return '';
+ return `<div class="grid gap-2"><div class="flex flex-wrap gap-2">${S.map((s,i)=>s.video?`<button type="button" class="sw-vb btn-sm${i?'':' !bg-accent !text-surface'}" data-i="${i}" onclick="swVid(${i})">🎥 ${esc(s.club)}</button>`:'').join('')}</div>
+ <video id="sw-vid" src="${vs[0].video}" controls playsinline muted preload="metadata" class="w-full rounded-lg bg-black"></video>
+ <div class="text-[11px] text-muted">半分の速さ。右のパネルの数字はインパクトで止まります。</div></div>`;}
+function swVid(i){const last=SWING_POSE[0].date,S=SWING_POSE.filter(s=>s.date===last),v=document.getElementById('sw-vid');if(!v||!S[i]||!S[i].video)return;
+ v.src=S[i].video;v.play&&v.play().catch(()=>{});document.querySelectorAll('.sw-vb').forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle('!bg-accent',on);b.classList.toggle('!text-surface',on);});v.scrollIntoView({block:'nearest',behavior:'smooth'});}
 function poseCard(){
   if(typeof SWING_POSE==='undefined'||!SWING_POSE.length)return '';
   const last=SWING_POSE[0].date, S=SWING_POSE.filter(s=>s.date===last);
@@ -250,15 +257,15 @@ function poseCard(){
   const bar=(k,sc,val)=>{const c=sc>=90?'#2e7d32':sc>=70?'#f9a825':'#d32f2f';const lab=sc>=90?'良い':sc>=70?'もう少し':'直す';return `<div class="grid gap-0.5"><div class="flex items-baseline justify-between text-[12.5px]"><span>${SW_SCORE[k].n}</span><span><b style="color:${c}">${lab}</b> <span class="num">${sc}点</span></span></div><div class="h-2 rounded-full bg-black/10"><div class="h-2 rounded-full" style="width:${sc}%;background:${c}"></div></div><div class="text-[10.5px] text-muted">${val}</div></div>`;};
   return `<details class="card overflow-hidden" open><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-[22px] text-surface">📐</span><span class="min-w-0 flex-1"><span class="block font-bold">スイングの点数（${+last.slice(5,7)}/${+last.slice(8)}）</span><span class="block text-[11px] text-muted">動画から体の動きを自動で測った100点満点</span></span><span class="text-muted">▾</span></summary>
   <div class="grid gap-4 border-t border-line p-4">
-   <div class="grid grid-cols-${S.length>1?2:1} gap-2">${S.map(s=>{const x=sess(s),p=prevOf(s),px=p&&sess(p),[rk,rc]=swRank(x.t);return `<div class="rounded-xl border border-line p-3 text-center"><div class="text-[12px] text-muted">${esc(s.club)}</div><div class="num text-[36px] font-bold leading-none" style="color:${rc}">${x.t}<span class="text-[14px]">点</span></div><div class="text-[12px]"><b style="color:${rc}">${rk}</b>${px?`　前回 ${px.t}点（${x.t-px.t>=0?'▲':'▼'}${Math.abs(x.t-px.t)}）`:''}</div><div class="mt-1 text-[10.5px] text-muted">${s.swings.length}スイング：${x.sc.map(z=>z.total).join('・')}点</div></div>`;}).join('')}</div>
+   <div class="grid grid-cols-${S.length>1?2:1} gap-2">${S.map(s=>{const x=sess(s),p=prevOf(s),px=p&&sess(p),[rk,rc]=swRank(x.t);return `<button type="button" onclick="swVid(${S.indexOf(s)})" class="rounded-xl border border-line p-3 text-center"><div class="text-[12px] text-muted">${esc(s.club)}　▶</div><div class="num text-[36px] font-bold leading-none" style="color:${rc}">${x.t}<span class="text-[14px]">点</span></div><div class="text-[12px]"><b style="color:${rc}">${rk}</b>${px?`　前回 ${px.t}点（${x.t-px.t>=0?'▲':'▼'}${Math.abs(x.t-px.t)}）`:''}</div><div class="mt-1 text-[10.5px] text-muted">${s.swings.length}スイング：${x.sc.map(z=>z.total).join('・')}点</div></button>`;}).join('')}</div>
+   ${swVidBox(S)}
    <div class="rounded-lg bg-accent-soft px-3 py-2"><div class="mb-1 text-[13px] font-bold">ひとことで</div><ul class="grid gap-1">${rev.map(r=>`<li class="text-[13px] leading-snug">・${esc(r)}</li>`).join('')}</ul></div>
    ${swTrend()}
    ${wristCard(S)}
-   ${S.map(s=>{const x=sess(s),a=s.avg;return `<details class="rounded-xl border border-line"><summary class="cursor-pointer p-3 text-[13px] font-bold">${esc(s.club)}の内訳と動画</summary><div class="grid gap-3 px-3 pb-3">
+   ${S.map(s=>{const x=sess(s),a=s.avg;return `<details class="rounded-xl border border-line"><summary class="cursor-pointer p-3 text-[13px] font-bold">${esc(s.club)}の内訳</summary><div class="grid gap-3 px-3 pb-3">
      ${Object.keys(SW_SCORE).filter(k=>x.it[k]!=null).map(k=>bar(k,x.it[k],SW_SCORE[k].sh(k==='knee'?a.kr_addr:k==='spine'?a.spine_chg:k==='pelvis'?a.pelvis_imp:k==='tempo'?a.tempo:a.head))).join('')}
      <div class="text-[11px] text-muted">バック ${a.back.toFixed(2)}秒・ダウン ${a.down.toFixed(2)}秒（プロ平均 0.85秒・0.25〜0.30秒）</div>
-     <video src="${s.video}" controls playsinline muted preload="metadata" class="w-full rounded-lg bg-black"></video>
-     <div class="text-[11px] text-muted">半分の速さ。右のパネルの数字はインパクトで止まります。</div></div></details>`;}).join('')}
+</div></details>`;}).join('')}
    <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">点数のつけ方と出どころ</summary><ul class="mt-1 grid gap-1"><li>総合点＝5項目の点の重みつき平均（前傾30・骨盤25・テンポ20・頭15・右ひざ10）。基準の中なら100点、外れるほど下がる。90点以上S・80A・70B・60C・50D。</li>${Object.values(SW_POSE_REF).map(r=>`<li><b>${r.n}</b>：${r.ok}。${r.src}</li>`).join('')}<li>後ろから1台のカメラ・平面の角度なので「目安」。毎回同じ場所（腰の高さ・飛球線の後ろ）から撮ると、点数の推移が正確になる。</li><li>トップは「手が一番高い所」で測っている。テンポは本当より少し小さく出ることがある。</li><li>秋野コーチの指摘と食い違う時は、コーチを優先。</li></ul></details>
   </div></details>`;
 }
