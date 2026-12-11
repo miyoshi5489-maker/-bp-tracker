@@ -19,15 +19,45 @@ function gpsKey(){return YB&&YB.date&&typeof ROUND_BASE==='function'?(ROUND_BASE
 function gpsUpdate(){const key=gpsKey();if(!key||!GPS.pos)return gpsDraw();const n=gpsHoleAt(key,GPS.pos);
  if(n&&n!==GPS.hole){GPS.hole=n;GPS.manual=null;const b=[...document.querySelectorAll('#yb .yb-jump button')].find(x=>x.textContent.trim()===String(n));if(b&&typeof ybGo==='function')ybGo(+b.dataset.i);}
  gpsDraw();}
+
+// ── 天気予報（12/11 洋平さん「天気予報もその都度入れて」）：Open-Meteo（無料・鍵なし）をブックを開くたびに読み直す（30分以内は保存した分）。
+// 風の補正（目安）：向かい風 1mph ごとに +1%、追い風 1mph ごとに −0.5%（Golf Monthly／Andrew Rice の目安。TrackMan も「向かい風は追い風の約2倍効く」）。1m/s＝2.24mph。予報は地上10mの風。
+let WX={};
+function wxCenter(key){const C=HOLE_GPS[key];const g=Object.values(C).map(h=>h.g[1]);return [g.reduce((a,b)=>a+b[0],0)/g.length,g.reduce((a,b)=>a+b[1],0)/g.length];}
+async function wxLoad(key,date,force){const ck='wx:'+key+':'+date;let v=null;try{v=JSON.parse(localStorage.getItem(ck)||'null');}catch(e){}
+ if(v&&!force&&Date.now()-v.at<30*60e3){WX[ck]=v;return v;}
+ const [la,lo]=wxCenter(key);const u=`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&wind_speed_unit=ms&timezone=Asia%2FTokyo&start_date=${date}&end_date=${date}`;
+ try{const r=await fetch(u);const j=await r.json();if(!j.hourly)throw 0;v={at:Date.now(),h:j.hourly};localStorage.setItem(ck,JSON.stringify(v));}catch(e){if(!v)return null;}
+ WX[ck]=v;return v;}
+function wxHourIdx(v,date,hour){return v.h.time.indexOf(`${date}T${String(hour).padStart(2,'0')}:00`);}
+function wxNowHour(date,start){const now=new Date();const today=now.toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});const h=+now.toLocaleString('en-US',{timeZone:'Asia/Tokyo',hour:'2-digit',hour12:false})%24;return today===date?Math.max(start,Math.min(h,23)):start;}
+const WX_DIR=['北','北東','東','南東','南','南西','西','北西'];
+function wxDir(d){return WX_DIR[Math.round(((d%360)+360)%360/45)%8];}
+function wxIcon(c,p){return c>=71&&c<=86?'❄️':(c>=51||p>=50)?'☔':c>=3?'☁️':c>=1?'🌤':'☀️';}
+function gpsBearing(a,b){const r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return (Math.atan2(y,x)/r+360)%360;}
+// 打つ向き（bearing）と風（from の向き・m/s）→ 何y足すか・横風
+function wxAdj(dist,bear,wd,ws){const rel=(wd-bear)*Math.PI/180,head=ws*Math.cos(rel),cross=ws*Math.sin(rel),mph=head*2.237;const add=Math.round(dist*(mph>0?0.01*mph:0.005*mph));return {add,head,cross};}
+function wxStrip(key,date,start){const v=WX['wx:'+key+':'+date];if(!v)return `<div class="text-[12px] text-muted">天気予報を読み込み中…</div>`;
+ const hs=[];for(let h=start;h<=Math.min(start+6,23);h++){const i=wxHourIdx(v,date,h);if(i>=0)hs.push([h,i]);}if(!hs.length)return '';const H=v.h;
+ const at=new Date(v.at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'});
+ return `<div class="text-[11.5px]"><div class="flex justify-between"><b>天気予報（${+date.slice(5,7)}/${+date.slice(8)}）</b><span class="text-muted">${at}更新・Open-Meteo</span></div>
+ <div class="grid text-center" style="grid-template-columns:repeat(${hs.length},1fr)">${hs.map(([h,i])=>`<div><div class="text-muted">${h}時</div><div>${wxIcon(H.weather_code[i],H.precipitation_probability[i])}<span class="num">${Math.round(H.temperature_2m[i])}°</span></div><div class="num" style="color:${H.precipitation_probability[i]>=50?'#1565c0':'inherit'}">${H.precipitation_probability[i]}%</div><div class="num">${wxDir(H.wind_direction_10m[i])}${H.wind_speed_10m[i].toFixed(1)}</div></div>`).join('')}</div>
+ <div class="text-[10.5px] text-muted">風は「どこから吹くか」とm/s（地上10m）。最大の突風 ${Math.max(...hs.map(([h,i])=>H.wind_gusts_10m[i])).toFixed(1)}m/s。</div></div>`;}
 function gpsSlot(x){return HOLE_GPS[x.mapKey]?'<div id="yb-gps" class="yb-gps"></div>':'';}
-function gpsDraw(){const el=document.getElementById('yb-gps');if(!el)return;const key=gpsKey();
- if(!GPS.on){el.innerHTML=`<button class="btn !min-h-[40px] w-full" onclick="gpsStart()">📍 GPSを使う（今いる所からの距離）</button>`;return;}
+function gpsStartHour(){const x=YB&&typeof ROUND_BASE==='function'?ROUND_BASE(YB.date):null;return x&&x.time?+x.time.split(':')[0]:8;}
+function gpsDraw(){const el=document.getElementById('yb-gps');if(!el)return;const key=gpsKey();const dt=YB.date,st=gpsStartHour(),ck='wx:'+key+':'+dt;
+ if(!WX[ck]&&!WX._busy){WX._busy=1;wxLoad(key,dt).then(()=>{WX._busy=0;gpsDraw();});}
+ if(!WX._timer){WX._timer=setInterval(()=>{if(!document.getElementById('yb-gps')){clearInterval(WX._timer);WX._timer=null;return;}wxLoad(gpsKey(),YB.date).then(gpsDraw);},30*60e3);}
+ const ws=wxStrip(key,dt,st);
+ if(!GPS.on){el.innerHTML=`${ws}<button class="btn !min-h-[40px] w-full" onclick="gpsStart()">📍 GPSを使う（今いる所からの距離）</button>`;return;}
  const n=GPS.manual||GPS.hole,h=n&&HOLE_GPS[key][n];
- if(!GPS.pos||!h){el.innerHTML=`<div class="flex items-center justify-between gap-2 text-[13px]"><span>${GPS.err||(GPS.pos?'コースの外です（ホールに近づくと出ます）':'場所を調べています…')}</span><button class="btn-sm" onclick="gpsStop()">止める</button></div>`;return;}
- const p=GPS.pos,[F,C,B]=h.g.map(g=>Math.round(gpsD(p,g)));const dt=YB.date,pin=typeof pinSheetOf==='function'?pinSheetOf(dt,n):null,pp=gpsPin(h,pin);
- const raw=pp?Math.round(gpsD(p,pp)):C,ev=gpsElev(key,n),act=raw+ev,cf=typeof clubFor==='function'&&act>15?clubFor(act):null;
+ if(!GPS.pos||!h){el.innerHTML=`${ws}<div class="flex items-center justify-between gap-2 text-[13px]"><span>${GPS.err||(GPS.pos?'コースの外です（ホールに近づくと出ます）':'場所を調べています…')}</span><button class="btn-sm" onclick="gpsStop()">止める</button></div>`;return;}
+ const p=GPS.pos,[F,C,B]=h.g.map(g=>Math.round(gpsD(p,g)));const pin=typeof pinSheetOf==='function'?pinSheetOf(dt,n):null,pp=gpsPin(h,pin);
+ const raw=pp?Math.round(gpsD(p,pp)):C,ev=gpsElev(key,n);const v=WX[ck],hi=v?wxHourIdx(v,dt,wxNowHour(dt,st)):-1;const wa=hi>=0?wxAdj(raw,gpsBearing(p,pp||h.g[1]),v.h.wind_direction_10m[hi],v.h.wind_speed_10m[hi]):null;
+ const act=raw+ev+(wa?wa.add:0),cf=typeof clubFor==='function'&&act>15?clubFor(act):null;
+ const wtxt=wa&&(Math.abs(wa.head)>=0.5||Math.abs(wa.cross)>=1)?`${Math.abs(wa.head)>=0.5?`${wa.head>0?'向かい':'追い'}風${Math.abs(wa.head).toFixed(1)}m/s ${wa.add>0?'+':''}${wa.add}y`:''}${Math.abs(wa.cross)>=1?`${Math.abs(wa.head)>=0.5?'・':''}${wa.cross>0?'右':'左'}から${Math.abs(wa.cross).toFixed(1)}m/s`:''}`:'';
  const hz=h.hz.map(z=>{const q=[z[1],z[2]],d=gpsD(p,q);return {t:z[0],a:Math.round(d-z[3]),b:Math.round(d+z[3]),g:gpsD(q,h.g[1])};}).filter(z=>z.g<C-5&&z.a>0&&z.a<C).sort((a,b)=>a.a-b.a).slice(0,3);
- el.innerHTML=`<div class="flex items-center justify-between text-[12px]"><b>📍 ${n}番</b><span class="text-muted">誤差±${Math.round((GPS.acc||0)/0.9144)}y</span><button class="btn-sm !min-h-[30px]" onclick="gpsStop()">止める</button></div>
+ el.innerHTML=`${ws}<div class="flex items-center justify-between text-[12px]"><b>📍 ${n}番</b><span class="text-muted">誤差±${Math.round((GPS.acc||0)/0.9144)}y</span><button class="btn-sm !min-h-[30px]" onclick="gpsStop()">止める</button></div>
  <div class="grid grid-cols-3 text-center"><div><div class="text-[11px] text-muted">手前</div><div class="num text-[22px] font-bold">${F}</div></div><div><div class="text-[11px] text-muted">まん中</div><div class="num text-[34px] font-bold leading-none" style="color:#2e7d32">${C}</div></div><div><div class="text-[11px] text-muted">奥</div><div class="num text-[22px] font-bold">${B}</div></div></div>
- <div class="text-center text-[14px]">${pp?`⛳ 今日のピンまで <b class="num">${raw}</b>y　`:''}${ev?`<span style="color:#1565c0">高低差${ev>0?'+':''}${ev}y</span>→ `:''}実際 <b class="num">${act}</b>y${cf?` → <mark class="yb-mark"><b>${cf.c}</b></mark>`:''}</div>
+ <div class="text-center text-[14px]">${pp?`⛳ 今日のピンまで <b class="num">${raw}</b>y　`:''}${ev?`<span style="color:#1565c0">高低差${ev>0?'+':''}${ev}y</span>　`:''}${wtxt?`<span style="color:#6a1b9a">${wtxt}</span>　`:''}→ 実際 <b class="num">${act}</b>y${cf?` → <mark class="yb-mark"><b>${cf.c}</b></mark>`:''}</div>
  ${hz.length?`<div class="text-[12.5px]">${hz.map(z=>z.t==='w'?`<b class="yb-red">池</b> 手前${z.a}・越え${z.b}`:`バンカー 手前${z.a}・越え${z.b}`).join('　／　')}</div>`:''}`;}
