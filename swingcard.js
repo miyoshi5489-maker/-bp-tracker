@@ -22,7 +22,7 @@ const swcBand=(v,lo,hi,k)=>v==null?null:Math.max(0,Math.round((100-(v<lo?lo-v:v>
 //  基準内なら満点、という付け方はやめ、値とレベルの対応表（[値, 点]）を線でつなぐ。ツアープロの平均でやっと90点（S）。
 const swcPw=(v,T)=>{if(v==null||isNaN(v))return null;if(v<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(v<=T[i][0]){const [a,p]=T[i-1],[b,q]=T[i];return Math.round((p+(q-p)*(v-a)/(b-a))*10)/10;}return T[T.length-1][1];};
 const SWC_T={
- // アドレス：右ひざの曲がり（180°＝まっすぐ）。目安は15〜25°曲げる＝155〜165°（ゴルフ指導の一般的な目安。GOLFTECもツアー選手は右ひざの曲げを保つ）。155〜165°から外れた度数で点
+ // アドレス：右ひざの曲がり（180°＝まっすぐ）。GOLFTEC のレッスン：構えでは両ひざとも約15〜20°曲げる＝160〜165°（12/11 洋平さん「左も曲げる？」で出どころを GOLFTEC に直した）。外れた度数で点
  addr:[[0,95],[3,82],[6,70],[10,57],[15,40],[22,20]],
  // テンポ①比：ツアーは3：1（Tour Tempo・TPI 3D）。3からのずれで点
  ratio:[[0,100],[.2,90],[.5,80],[.8,70],[1.1,60],[1.4,50],[2,30]],
@@ -44,7 +44,7 @@ function swcSet(){if(typeof renderGolf==='function')renderGolf();}
 function swcTm(club){const k=SWC_TM[club]||'4H';const T=typeof TM_BUILTIN!=='undefined'?TM_BUILTIN.clubs.find(c=>c.c===k):null;if(!T)return {k,v:null};
  const age=(new Date(today())-new Date(T.date))/864e5;return {k,v:age<=14?T.total:null,date:T.date,old:age>14,best:T.best,raw:T.total};}
 function swcSwing(w){const T=SWC_T;
- const ad=w.kr_addr==null?null:swcPw(w.kr_addr<155?155-w.kr_addr:w.kr_addr>165?w.kr_addr-165:0,T.addr)+(w.kr_addr>=155&&w.kr_addr<=165?5*(1-Math.abs(w.kr_addr-160)/5):0);
+ const ad=w.kr_addr==null?null:swcPw(w.kr_addr<160?160-w.kr_addr:w.kr_addr>165?w.kr_addr-165:0,T.addr)+(w.kr_addr>=160&&w.kr_addr<=165?5*(1-Math.abs(w.kr_addr-162.5)/2.5):0);
  const r=swcPw(Math.abs(w.tempo-3),T.ratio),dn=swcPw(w.down,T.down),tp=r==null?null:dn==null?r:Math.round((r*.6+dn*.4)*10)/10;
  const sp=swcPw(Math.abs(w.spine_chg),T.spine),h=w.head,hd=h==null?null:(h>=-2&&h<=8?Math.round((90+10*(1-Math.abs(h-3)/5))*10)/10:swcPw(h<-2?-2-h:h-8,T.head));
  return {addr:ad,tempo:tp,keep:sp==null?null:Math.round((sp*2+(hd==null?sp:hd))/3*10)/10,pelvis:swcPw(w.pelvis_imp,T.pelvis)};}
@@ -56,7 +56,7 @@ function swcTitle(t){return t>=90?'ツアープロの形':t>=80?'シングルの
 const SWC_BADGE={addr:'構えの達人',tempo:'3：1のリズム',keep:'前傾キープ職人',pelvis:'腰の回転マスター',wrist:'タメの名手',dist:'飛ばし屋'};
 function swcCard(club,S){const ss=SWING_POSE.filter(x=>x.club===club);const cur=ss[0],prev=ss[1];const v=swcSession(cur,S),b=swcSession(prev,S);const rk=swcRank(v.total);
  const n=SWING_POSE.reduce((p,x)=>p+x.swings.length,0),lv=Math.floor(n/10)+1;const a=cur.avg,tm=v._tm;
- const why={addr:`構えた時の右ひざ ${Math.round(a.kr_addr)}°（目安155〜165°＝15〜25°曲げる・180°＝まっすぐ）`,tempo:`バック ${a.back.toFixed(2)}秒：ダウン ${a.down.toFixed(2)}秒＝${a.tempo.toFixed(1)}：1（ツアーは3：1・ダウン0.25〜0.30秒）`,
+ const why={addr:`構えた時の右ひざ ${Math.round(a.kr_addr)}°（目安160〜165°＝両ひざとも15〜20°曲げる・180°＝まっすぐ）`,tempo:`バック ${a.back.toFixed(2)}秒：ダウン ${a.down.toFixed(2)}秒＝${a.tempo.toFixed(1)}：1（ツアーは3：1・ダウン0.25〜0.30秒）`,
   keep:`構え→インパクトで前傾 ${a.spine_chg>0?'+':''}${a.spine_chg.toFixed(1)}°（ツアーはほぼ0〜3°）・頭 ${a.head>0?'+':''}${a.head.toFixed(1)}cm`,pelvis:`インパクトでお尻がボール側へ ${a.pelvis_imp.toFixed(1)}cm（ツアーは99%が出ない＝0cm以下）`,
   wrist:'正面からの動画で測ります（まだ測っていない）',dist:tm.v!=null?`${tm.k==='1W'?'ドライバー':'4U'}のトータル ${tm.v}y（ツアー平均300y・スクラッチ260y・HC10 233y／トラックマン ${+tm.date.slice(5,7)}/${+tm.date.slice(8)}・直近2週間）`:`直近2週間のトラックマンの記録なし${tm.raw?`（前回 ${tm.raw}y）`:''}`};
  const sk=Object.keys(SWC_BADGE).filter(k=>v[k]!=null&&v[k]>=80&&(k==='dist'||(b&&b[k]!=null&&b[k]>=80)));
@@ -79,7 +79,7 @@ function swingCards(){if(typeof SWING_POSE==='undefined'||!SWING_POSE.length)ret
   <div id="swc-row" class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none" onscroll="clearTimeout(this._t);this._t=setTimeout(swcMark,80)">${clubs.map(c=>swcCard(c,S)).join('')}</div>
   <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">📏 点数の付け方と出どころ</summary><ul class="mt-1 grid gap-0.5">
    <li><b>点数＝どのレベルの人の数字か</b>：S 90〜 ツアープロ並み／A 80〜 シングル並み／B 70〜 HC10前後（80台）／C 60〜 HC20前後（90台）／D 50〜 100前後／E 40〜 練習中。ツアープロの平均でやっと90点。</li>
-   <li>アドレス：右ひざ155〜165°（15〜25°曲げる）で90〜100点、外れた度数で下がる（3°で82・6°で70・10°で57）。ツアー選手は右ひざの曲げを保つ（GOLFTEC）。</li>
+   <li>アドレス：右ひざ160〜165°（構えでは両ひざとも約15〜20°曲げる＝GOLFTEC）で90〜100点、外れた度数で下がる（3°で82・6°で70・10°で57）。後ろからの動画なので右ひざだけ測る。</li>
    <li>テンポ：比（6割）＋ダウンの時間（4割）。比は3：1で100点、0.5ずれて80、1.1ずれて60（Tour Tempo・TPI 3D）。ダウンは0.27秒以下100・0.30秒90・0.36秒70・0.45秒50（ツアーのバック平均0.85秒＝TPI、の3分の1）。</li>
    <li>前傾キープ：前傾の変化（2）＋頭の上下（1）。前傾は0°で100・3°で90・5°で80・10°で60（ツアーは胸の前傾が構えとインパクトでほぼ同じ＝Sportsbox AI、トップで約3°＝GOLFTEC、アマの64%が前傾が起きる＝TPI）。頭は−2〜+8cmの中で90〜100。</li>
    <li>腰の回転（アーリーエクステンション）：お尻がボール側へ 0cmで92・1cmで85・2.5cmで75・4cmで65・6cmで55（ツアー選手の99%は出ない・アマの67%が出る＝TPI）。</li>
