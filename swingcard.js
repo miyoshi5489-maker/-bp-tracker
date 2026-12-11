@@ -2,6 +2,15 @@
 // 6項目：①アドレス（構えの右ひざ）②テンポ③前傾キープ（前傾＋頭）④腰の回転（骨盤）⑤手首（正面の動画が来るまで灰色）⑥飛距離（トラックマンの直近2週間のトータル）
 // 物差しは 100切り基準（初め）／プロ基準。番手ごとに1枚・横にスワイプ。▲▼は同じ番手の前回の動画と比べる。
 // レベル＝測ったスイング10本で1つ、称号＝総合点、特殊能力＝同じ項目で2回続けてA（80）以上。
+// ランナーカード（runner.js）は中に閉じているので、同じ形の部品をここにも置く
+const SWC_RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#8bc34a'],[40,'E','#9c6ade'],[30,'F','#90a4ae'],[0,'G','#90a4ae']];
+const swcRank=v=>SWC_RANKS.find(r=>v>=r[0]);
+const SWC_CHIP={gold:['金特','#b8860b','#fff4cc'],blue:['青特','#1e6fd9','#e3efff']};
+function swcRadar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};
+  const grid=[.33,.66,1].map(s=>`<polygon points="${keys.map((_,i)=>pt(i,s).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`).join('');
+  const shape=keys.map(([k],i)=>pt(i,Math.max(.03,(v[k]||0)/100)).join(',')).join(' ');
+  const lab=keys.map(([k,n],i)=>{const [x,y]=pt(i,1.25);return `<text x="${x}" y="${y+4}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${n}</text>`;}).join('');
+  return `<svg viewBox="0 0 220 200" class="mx-auto w-full" style="max-width:240px">${grid}<polygon points="${shape}" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="2"/>${lab}</svg>`;}
 const SWC_KEY='yohei_swing_scale';
 const SWC_AB=[['addr','アドレス'],['tempo','テンポ'],['keep','前傾キープ'],['pelvis','腰の回転'],['wrist','手首'],['dist','飛距離']];
 const SWC_TM={'ドライバー':'1W'}; // それ以外（ユーティリティ）は 4H
@@ -25,7 +34,7 @@ function swcSession(x,S){if(!x)return null;const L=x.swings.map(w=>swcSwing(w,S)
  const ks=SWC_AB.map(a=>a[0]).filter(k=>v[k]!=null);v.total=ks.length?Math.round(ks.reduce((p,k)=>p+v[k],0)/ks.length*10)/10:0;v._tm=tm;return v;}
 function swcTitle(t){return t>=90?'シングルの形':t>=75?'90切りの形':t>=60?'100切りの形':'練習中';}
 const SWC_BADGE={addr:'構えの達人',tempo:'3：1のリズム',keep:'前傾キープ職人',pelvis:'腰の回転マスター',wrist:'タメの名手',dist:'飛ばし屋'};
-function swcCard(club,S){const ss=SWING_POSE.filter(x=>x.club===club);const cur=ss[0],prev=ss[1];const v=swcSession(cur,S),b=swcSession(prev,S);const rk=rank(v.total);
+function swcCard(club,S){const ss=SWING_POSE.filter(x=>x.club===club);const cur=ss[0],prev=ss[1];const v=swcSession(cur,S),b=swcSession(prev,S);const rk=swcRank(v.total);
  const n=SWING_POSE.reduce((p,x)=>p+x.swings.length,0),lv=Math.floor(n/10)+1;const a=cur.avg,tm=v._tm;
  const why={addr:`構えた時の右ひざ ${Math.round(a.kr_addr)}°（${S==='pro'?'165°以下':'168°以下'}で満点・180°＝まっすぐ）`,tempo:`バック ${a.back.toFixed(2)}秒：ダウン ${a.down.toFixed(2)}秒＝${a.tempo.toFixed(1)}：1（3：1が理想）`,
   keep:`構え→インパクトで前傾 ${a.spine_chg>0?'+':''}${a.spine_chg.toFixed(1)}°・頭 ${a.head>0?'+':''}${a.head.toFixed(1)}cm`,pelvis:`インパクトでお尻がボール側へ ${a.pelvis_imp.toFixed(1)}cm（${S==='pro'?'2.5':'4'}cm以内で満点）`,
@@ -35,15 +44,15 @@ function swcCard(club,S){const ss=SWING_POSE.filter(x=>x.club===club);const cur=
  return `<div class="card shrink-0 p-4" style="width:100%;scroll-snap-align:center"><div class="flex items-start justify-between gap-2"><div><div class="text-[10.5px] tracking-widest text-muted">SWING CARD</div><b class="text-[18px]">${esc(club)}</b>
    <div class="mt-0.5 text-[12px]"><b>Lv.${lv}</b> ${swcTitle(v.total)} <span class="text-muted">（次まで${10-n%10}スイング）</span></div><div class="text-[10.5px] text-muted">${+cur.date.slice(5,7)}/${+cur.date.slice(8)}の動画・${cur.swings.length}スイング${prev?`／前回 ${+prev.date.slice(5,7)}/${+prev.date.slice(8)}と比べる`:''}</div></div>
    <div class="text-right"><div class="text-[10.5px] text-muted">総合</div><b class="num" style="font-size:34px;color:${rk[2]}">${rk[1]}</b><b class="num text-[20px]"> ${fmt(v.total)}</b>${b?(()=>{const d=Math.round((v.total-b.total)*10)/10;return d?`<div class="text-[11px]" style="color:${d>0?'var(--accent)':'#d32f2f'}">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</div>`:'';})():''}</div></div>
-  ${radar(Object.fromEntries(SWC_AB.map(([k])=>[k,v[k]||0])),SWC_AB,'#2e9d6a')}
+  ${swcRadar(Object.fromEntries(SWC_AB.map(([k])=>[k,v[k]||0])),SWC_AB,'#2e9d6a')}
   <div class="grid gap-1.5">${SWC_AB.map(([k,nm])=>{if(v[k]==null)return `<div class="flex items-center gap-2 opacity-60"><b class="w-5 text-center text-[17px] text-muted">—</b><div class="flex-1"><div class="flex justify-between text-[13px]"><b>${nm}</b><span class="text-muted">まだ</span></div><div class="h-2 rounded-full" style="background:var(--line)"></div><div class="text-[10.5px] text-muted">${why[k]}</div></div></div>`;
-    const r=rank(v[k]),d=b&&b[k]!=null&&k!=='dist'?Math.round((v[k]-b[k])*10)/10:0;
+    const r=swcRank(v[k]),d=b&&b[k]!=null&&k!=='dist'?Math.round((v[k]-b[k])*10)/10:0;
     return `<div class="flex items-center gap-2"><b class="w-5 text-center text-[17px]" style="color:${r[2]}">${r[1]}</b><div class="flex-1"><div class="flex justify-between text-[13px]"><b>${nm}</b><span class="num">${fmt(v[k])}${d?` <span style="color:${d>0?'var(--accent)':'#d32f2f'};font-size:11px">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`:''}</span></div>
      <div class="h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full" style="width:${v[k]}%;background:#2e9d6a"></div></div><div class="text-[10.5px] text-muted">${why[k]}</div></div></div>`;}).join('')}</div>
-  <div class="mt-3"><div class="text-[12px] font-bold">特殊能力</div>${sk.length?`<div class="mt-1 flex flex-wrap gap-1.5">${sk.map(k=>{const c=CHIP[v[k]>=90?'gold':'blue'];return `<span class="rounded-full px-2.5 py-1 text-[12px] font-bold" style="color:${c[1]};background:${c[2]};border:1.5px solid ${c[1]}">${SWC_BADGE[k]}</span>`;}).join('')}</div>`:'<div class="text-[11px] text-muted">まだありません（同じ項目で2回続けてA以上で付く・飛距離はA以上で付く）</div>'}</div></div>`;}
+  <div class="mt-3"><div class="text-[12px] font-bold">特殊能力</div>${sk.length?`<div class="mt-1 flex flex-wrap gap-1.5">${sk.map(k=>{const c=SWC_CHIP[v[k]>=90?'gold':'blue'];return `<span class="rounded-full px-2.5 py-1 text-[12px] font-bold" style="color:${c[1]};background:${c[2]};border:1.5px solid ${c[1]}">${SWC_BADGE[k]}</span>`;}).join('')}</div>`:'<div class="text-[11px] text-muted">まだありません（同じ項目で2回続けてA以上で付く・飛距離はA以上で付く）</div>'}</div></div>`;}
 function swcScroll(i){const el=document.getElementById('swc-row');if(el)el.scrollTo({left:i*el.clientWidth,behavior:'smooth'});}
 function swcMark(){const el=document.getElementById('swc-row');if(!el)return;const i=Math.round(el.scrollLeft/el.clientWidth);document.querySelectorAll('.swc-b').forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle('!bg-accent',on);b.classList.toggle('!text-surface',on);});}
-function swingCards(){if(typeof SWING_POSE==='undefined'||!SWING_POSE.length||typeof radar!=='function')return '';const S=swcScale();
+function swingCards(){if(typeof SWING_POSE==='undefined'||!SWING_POSE.length)return '';const S=swcScale();
  const clubs=[...new Set(SWING_POSE.map(x=>x.club))];
  return `<div class="grid gap-2"><div class="flex items-center justify-between gap-2"><b class="text-[15px]">🎮 スイングカード</b><div class="seg !p-0.5 text-[12px]">${['cit','pro'].map(k=>`<button class="${S===k?'on':''} !min-h-[32px] !px-2" onclick="swcSet('${k}')">${SWC_SC[k].label}</button>`).join('')}</div></div>
   <div class="flex flex-wrap gap-1.5">${clubs.map((c,i)=>`<button type="button" class="swc-b btn-sm${i?'':' !bg-accent !text-surface'}" data-i="${i}" onclick="swcScroll(${i})">${esc(c)}</button>`).join('')}<span class="self-center text-[11px] text-muted">← 横にスワイプ →</span></div>

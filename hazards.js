@@ -132,7 +132,7 @@ function hzSvg(key,n,dt,u,wrap,W,mode,H){
       let ey=-1e9;
       it.forEach((o,i)=>{const y=ys[i],ly=y+HH/2;const x=sd==='L'?-w-J:W+J;const ax=sd==='L'?x+w:x;const ex=sd==='L'?0:W;
         if(o.gap){const gc=o.gc[0];let s='';
-          if(o.A&&o.B)s+=`<line x1="${o.A.cx}" y1="${o.A.cy}" x2="${o.B.cx}" y2="${o.B.cy}" stroke="#fff" stroke-width="${1.6*u}" stroke-linecap="round"/><line x1="${o.A.cx}" y1="${o.A.cy}" x2="${o.B.cx}" y2="${o.B.cy}" stroke="${gc}" stroke-width="${1*u}" stroke-linecap="round"/><circle cx="${o.A.cx}" cy="${o.A.cy}" r="${1.1*u}" fill="${gc}" stroke="#fff" stroke-width="${.3*u}"/><circle cx="${o.B.cx}" cy="${o.B.cy}" r="${1.1*u}" fill="${gc}" stroke="#fff" stroke-width="${.3*u}"/>`;
+          if(o.A&&o.B)s+=`<g opacity=".5"><line x1="${o.A.cx}" y1="${o.A.cy}" x2="${o.B.cx}" y2="${o.B.cy}" stroke="${gc}" stroke-width="${.4*u}" stroke-linecap="round"/><circle cx="${o.A.cx}" cy="${o.A.cy}" r="${.6*u}" fill="${gc}"/><circle cx="${o.B.cx}" cy="${o.B.cy}" r="${.6*u}" fill="${gc}"/></g>`; // 12/11 洋平さん「うっすい・ほっそい線でOK」
           // ラベルからの線は引かない（図に線を増やさない）。前後のバンカーのラベルの間に並ぶので、どのすき間か分かる
           v+=s+lab(o,x,y,w,HH);return;} // すき間：前後のバンカーを薄い点線で結び、そのまん中から外のラベルへ
         const bx=sd==='L'?Math.max(0,o.h.cx-(o.h.hw||4)):Math.min(W,o.h.cx+(o.h.hw||4));ey=Math.max(o.h.cy,ey+2.6*u);

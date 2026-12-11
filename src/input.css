@@ -319,5 +319,5 @@
 .yb-dd{font-size:.85em;font-weight:700}
 
 /* コースで使うGPS（gps.js）：ヤーデージブックの上に固定 */
-.yb-gps{position:sticky;top:0;z-index:5;margin:6px 8px;padding:8px 10px;border-radius:12px;background:#fff;color:#1b1b1b;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;gap:4px}
+.yb-gps{position:relative;margin:6px 8px;padding:8px 10px;border-radius:12px;background:#fff;color:#1b1b1b;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;gap:4px}
 @media print{.yb-gps{display:none}}
