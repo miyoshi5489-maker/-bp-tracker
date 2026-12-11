@@ -191,14 +191,25 @@ const SW_POSE_REF={
 };
 // 12/11 洋平さん「スイングごとに総合点数・点数の推移・最終評価もアプリに」：保存した数字から毎回計算する（作り直し不要）
 // 項目の点（0〜100）：基準の中なら100点、外れるほど直線で下がる。重み＝前傾30・骨盤25・テンポ20・頭15・右ひざ10（右ひざは参考なので軽く）
+// 12/11 夜 洋平さん「動画の点数もカード寄りに。公式・プロなどのスイングチェックの情報で精度を上げて」→ スイングカード（swingcard.js の SWC_T）と同じ物差し。
+//  点数＝どのレベルの人の数字か（S90〜ツアープロ・A80〜シングル・B70〜HC10・C60〜HC20・D50〜100前後）。ツアーの平均でやっと90点。
+//  重みはカードと同じ：アドレス・テンポ・前傾キープ（前傾2：頭1）・腰の4つを同じ重さ（前傾2/頭1/テンポ3/腰3/右ひざ3）。
+//  出どころ：テンポ＝Tour Tempo（3：1）・TPI 3D（ツアーのバック0.847秒）、前傾＝GOLFTEC（トップで約3°）・Sportsbox AI（構えとインパクトの胸の前傾がほぼ同じ）・TPI（アマの64%が前傾が起きる）、
+//  腰＝TPI（ツアーの99%はお尻がボール側に出ない・アマ67%）、頭＝GOLFTEC（ツアーも下がってから戻る）、右ひざ＝GOLFTEC（構えで両ひざ15〜20°）。
+const swPw=(v,T)=>typeof swcPw==='function'?swcPw(v,T):null;
 const SW_SCORE={
- spine:{w:30,n:'前傾（体が起きない）',f:v=>{const a=Math.abs(v);return a<=5?100:Math.max(0,100-(a-5)*10);},v:w=>w.spine_chg,u:'°',sh:v=>`構え→インパクトで${v<0?'起きた':'深くなった'} ${Math.abs(v).toFixed(1)}°`},
- pelvis:{w:25,n:'骨盤（お尻が前に出ない）',f:v=>v<=2.5?100:Math.max(0,100-(v-2.5)*18),v:w=>w.pelvis_imp,u:'cm',sh:v=>`インパクトでボール側へ ${v.toFixed(1)}cm`},
- tempo:{w:20,n:'テンポ（3：1）',f:v=>v>=2.7&&v<=3.3?100:Math.max(0,100-(v<2.7?2.7-v:v-3.3)*50),v:w=>w.tempo,u:'：1',sh:v=>`バック：ダウン ${v.toFixed(1)}：1`},
- head:{w:15,n:'頭（起き上がらない）',f:v=>v>=-2&&v<=8?100:Math.max(0,100-(v<-2?-2-v:v-8)*15),v:w=>w.head,u:'cm',sh:v=>`インパクトで${v>=0?'下がる':'上がる'} ${Math.abs(v).toFixed(1)}cm`},
- knee:{w:10,n:'右ひざ（構えで軽く曲げる）',f:v=>v<=165?100:Math.max(0,100-(v-165)*5),v:w=>w.kr_addr,u:'°',sh:v=>`構えで ${Math.round(v)}°（180°がまっすぐ）`}
+ spine:{w:2,n:'前傾（体が起きない）',f:v=>swPw(Math.abs(v),SWC_T.spine),v:w=>w.spine_chg,u:'°',sh:v=>`構え→インパクトで${v<0?'起きた':'深くなった'} ${Math.abs(v).toFixed(1)}°（ツアーはほぼ0〜3°）`},
+ pelvis:{w:3,n:'骨盤（お尻が前に出ない）',f:v=>swPw(v,SWC_T.pelvis),v:w=>w.pelvis_imp,u:'cm',sh:v=>`インパクトでボール側へ ${v.toFixed(1)}cm（ツアーは0cm以下）`},
+ tempo:{w:3,n:'テンポ（3：1・ダウンの速さ）',f:w=>{const r=swPw(Math.abs(w.tempo-3),SWC_T.ratio),d=w.down!=null?swPw(w.down,SWC_T.down):null;return r==null?null:d==null?r:r*.6+d*.4;},v:w=>w.tempo==null?null:w,u:'：1',sh:v=>`バック：ダウン ${v.toFixed(1)}：1（ツアーは3：1・ダウン0.25〜0.30秒）`},
+ head:{w:1,n:'頭（起き上がらない）',f:v=>v>=-2&&v<=8?90+10*(1-Math.abs(v-3)/5):swPw(v<-2?-2-v:v-8,SWC_T.head),v:w=>w.head,u:'cm',sh:v=>`インパクトで${v>=0?'下がる':'上がる'} ${Math.abs(v).toFixed(1)}cm（−2〜+8cmの中で90〜100点）`},
+ knee:{w:3,n:'右ひざ（構えで軽く曲げる）',f:v=>swPw(v<160?160-v:v>165?v-165:0,SWC_T.addr)+(v>=160&&v<=165?5*(1-Math.abs(v-162.5)/2.5):0),v:w=>w.kr_addr,u:'°',sh:v=>`構えで ${Math.round(v)}°（目安160〜165°・180°がまっすぐ）`}
 };
-function swScore(w){let t=0,ws=0;const it={};for(const[k,d]of Object.entries(SW_SCORE)){const v=d.v(w);if(v==null||isNaN(v))continue;it[k]=Math.round(d.f(v));t+=it[k]*d.w;ws+=d.w;}return {total:ws?Math.round(t/ws):null,it};}
+// ばらつき（安定感）：同じ動画の中のスイングどうしの差。Sportsbox AI の Consistency（1スイングごとの標準偏差を点に）にならう。点数の合計には入れず、目安として出す
+const SW_CONS={pelvis:[[.5,95],[1,85],[2,70],[3,55],[5,35]],spine:[[1,95],[2,85],[4,70],[6,55],[10,35]],tempo:[[.1,95],[.2,85],[.35,70],[.5,55],[.8,35]]};
+function swCons(sw){const sd=a=>{a=a.filter(x=>x!=null);if(a.length<2)return null;const m=a.reduce((p,q)=>p+q,0)/a.length;return Math.sqrt(a.reduce((p,q)=>p+(q-m)**2,0)/(a.length-1));};
+ const o={pelvis:sd(sw.map(w=>w.pelvis_imp)),spine:sd(sw.map(w=>w.spine_chg)),tempo:sd(sw.map(w=>w.tempo))};const sc=Object.entries(o).filter(([k,v])=>v!=null).map(([k,v])=>swPw(v,SW_CONS[k]));
+ return {sd:o,score:sc.length?Math.round(sc.reduce((p,q)=>p+q,0)/sc.length):null};}
+function swScore(w){let t=0,ws=0;const it={};for(const[k,d]of Object.entries(SW_SCORE)){const v=d.v(w);if(v==null||(typeof v==='number'&&isNaN(v)))continue;const f=d.f(v);if(f==null||isNaN(f))continue;it[k]=Math.round(f);t+=f*d.w;ws+=d.w;}return {total:ws?Math.round(t/ws):null,it};}
 const swRank=t=>t>=90?['S','#7b1fa2']:t>=80?['A','#2e7d32']:t>=70?['B','#558b2f']:t>=60?['C','#f9a825']:t>=50?['D','#ef6c00']:['E','#d32f2f'];
 // その日の評価（洋平さんに返した言葉）。なければ数字から自動で作る
 const SW_REVIEW={
@@ -210,9 +221,9 @@ const SW_REVIEW={
 };
 function swAutoReview(S){const out=[];const avg={};S.forEach(s=>{const sc=s.swings.map(swScore);for(const k in SW_SCORE){const v=sc.map(x=>x.it[k]).filter(x=>x!=null);if(v.length)(avg[k]=avg[k]||[]).push(v.reduce((a,b)=>a+b)/v.length);}});
   const m=Object.entries(avg).map(([k,v])=>[k,v.reduce((a,b)=>a+b)/v.length]).sort((a,b)=>a[1]-b[1]);
-  if(m.length&&m[0][1]<80)out.push(`一番の課題は「${SW_SCORE[m[0][0]].n}」（${Math.round(m[0][1])}点）。`);
-  if(m.length>1&&m[1][1]<80)out.push(`次は「${SW_SCORE[m[1][0]].n}」（${Math.round(m[1][1])}点）。`);
-  const good=m.filter(x=>x[1]>=90).map(x=>SW_SCORE[x[0]].n);if(good.length)out.push('良い所：'+good.join('・')+'。');return out;}
+  if(m.length&&m[0][1]<70)out.push(`一番の課題は「${SW_SCORE[m[0][0]].n}」（${Math.round(m[0][1])}点）。`);
+  if(m.length>1&&m[1][1]<70)out.push(`次は「${SW_SCORE[m[1][0]].n}」（${Math.round(m[1][1])}点）。`);
+  const good=m.filter(x=>x[1]>=80).map(x=>SW_SCORE[x[0]].n);if(good.length)out.push('良い所：'+good.join('・')+'。');return out;}
 function swTrend(){const pts=[];SWING_POSE.slice().reverse().forEach(s=>s.swings.forEach(w=>pts.push({d:s.date,club:s.club,t:swScore(w).total})));
   if(!pts.length)return '';const dates=[...new Set(pts.map(p=>p.d))];const W=330,H=150,L=28,R=8,T=10,B=24;
   const X=d=>dates.length<2?L+(W-L-R)/2:L+(W-L-R)*dates.indexOf(d)/(dates.length-1),Y=t=>T+(H-T-B)*(1-t/100);
@@ -254,8 +265,8 @@ function poseCard(){
   const prevOf=s=>SWING_POSE.find(x=>x.date<s.date&&x.club===s.club);
   const sess=s=>{const sc=s.swings.map(swScore);const t=Math.round(sc.reduce((a,b)=>a+b.total,0)/sc.length);const it={};for(const k in SW_SCORE){const v=sc.map(x=>x.it[k]).filter(x=>x!=null);if(v.length)it[k]=Math.round(v.reduce((a,b)=>a+b)/v.length);}return {t,it,sc};};
   const rev=SW_REVIEW[last]||swAutoReview(S);
-  const bar=(k,sc,val)=>{const c=sc>=90?'#2e7d32':sc>=70?'#f9a825':'#d32f2f';const lab=sc>=90?'良い':sc>=70?'もう少し':'直す';return `<div class="grid gap-0.5"><div class="flex items-baseline justify-between text-[12.5px]"><span>${SW_SCORE[k].n}</span><span><b style="color:${c}">${lab}</b> <span class="num">${sc}点</span></span></div><div class="h-2 rounded-full bg-black/10"><div class="h-2 rounded-full" style="width:${sc}%;background:${c}"></div></div><div class="text-[10.5px] text-muted">${val}</div></div>`;};
-  return `<details class="card overflow-hidden" open><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-[22px] text-surface">📐</span><span class="min-w-0 flex-1"><span class="block font-bold">スイングの点数（${+last.slice(5,7)}/${+last.slice(8)}）</span><span class="block text-[11px] text-muted">動画から体の動きを自動で測った100点満点</span></span><span class="text-muted">▾</span></summary>
+  const bar=(k,sc,val)=>{const c=sc>=80?'#2e7d32':sc>=60?'#f9a825':'#d32f2f';const lab=sc>=90?'ツアー並み':sc>=80?'良い':sc>=60?'もう少し':'直す';return `<div class="grid gap-0.5"><div class="flex items-baseline justify-between text-[12.5px]"><span>${SW_SCORE[k].n}</span><span><b style="color:${c}">${lab}</b> <span class="num">${sc}点</span></span></div><div class="h-2 rounded-full bg-black/10"><div class="h-2 rounded-full" style="width:${sc}%;background:${c}"></div></div><div class="text-[10.5px] text-muted">${val}</div></div>`;};
+  return `<details class="card overflow-hidden" open><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-[22px] text-surface">📐</span><span class="min-w-0 flex-1"><span class="block font-bold">スイングの点数（${+last.slice(5,7)}/${+last.slice(8)}）</span><span class="block text-[11px] text-muted">動画から体の動きを自動で測った点数（スイングカードと同じ物差し・ツアー平均で90点）</span></span><span class="text-muted">▾</span></summary>
   <div class="grid gap-4 border-t border-line p-4">
    <div class="grid grid-cols-${S.length>1?2:1} gap-2">${S.map(s=>{const x=sess(s),p=prevOf(s),px=p&&sess(p),[rk,rc]=swRank(x.t);return `<button type="button" onclick="swVid(${S.indexOf(s)})" class="rounded-xl border border-line p-3 text-center"><div class="text-[12px] text-muted">${esc(s.club)}　▶</div><div class="num text-[36px] font-bold leading-none" style="color:${rc}">${x.t}<span class="text-[14px]">点</span></div><div class="text-[12px]"><b style="color:${rc}">${rk}</b>${px?`　前回 ${px.t}点（${x.t-px.t>=0?'▲':'▼'}${Math.abs(x.t-px.t)}）`:''}</div><div class="mt-1 text-[10.5px] text-muted">${s.swings.length}スイング：${x.sc.map(z=>z.total).join('・')}点</div></button>`;}).join('')}</div>
    ${swVidBox(S)}
@@ -265,8 +276,9 @@ function poseCard(){
    ${S.map(s=>{const x=sess(s),a=s.avg;return `<details class="rounded-xl border border-line"><summary class="cursor-pointer p-3 text-[13px] font-bold">${esc(s.club)}の内訳</summary><div class="grid gap-3 px-3 pb-3">
      ${Object.keys(SW_SCORE).filter(k=>x.it[k]!=null).map(k=>bar(k,x.it[k],SW_SCORE[k].sh(k==='knee'?a.kr_addr:k==='spine'?a.spine_chg:k==='pelvis'?a.pelvis_imp:k==='tempo'?a.tempo:a.head))).join('')}
      <div class="text-[11px] text-muted">バック ${a.back.toFixed(2)}秒・ダウン ${a.down.toFixed(2)}秒（プロ平均 0.85秒・0.25〜0.30秒）</div>
+     ${(()=>{const c=swCons(s.swings);return c.score==null?'':`<div class="text-[12px]"><b>ばらつき（安定感）${c.score}点</b> <span class="text-[11px] text-muted">スイングどうしの差：腰 ±${c.sd.pelvis.toFixed(1)}cm・前傾 ±${c.sd.spine.toFixed(1)}°・テンポ ±${c.sd.tempo.toFixed(2)}（総合点には入れない目安。Sportsbox AI の安定感の考え方）</span></div>`;})()}
 </div></details>`;}).join('')}
-   <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">点数のつけ方と出どころ</summary><ul class="mt-1 grid gap-1"><li>総合点＝5項目の点の重みつき平均（前傾30・骨盤25・テンポ20・頭15・右ひざ10）。基準の中なら100点、外れるほど下がる。90点以上S・80A・70B・60C・50D。</li>${Object.values(SW_POSE_REF).map(r=>`<li><b>${r.n}</b>：${r.ok}。${r.src}</li>`).join('')}<li>後ろから1台のカメラ・平面の角度なので「目安」。毎回同じ場所（腰の高さ・飛球線の後ろ）から撮ると、点数の推移が正確になる。</li><li>トップは「手が一番高い所」で測っている。テンポは本当より少し小さく出ることがある。</li><li>秋野コーチの指摘と食い違う時は、コーチを優先。</li></ul></details>
+   <details class="text-[11px] leading-relaxed text-muted"><summary class="cursor-pointer">点数のつけ方と出どころ</summary><ul class="mt-1 grid gap-1"><li>点数＝どのレベルの人の数字か（スイングカードと同じ物差し）：S 90〜ツアープロ並み・A 80〜シングル並み・B 70〜HC10前後（80台）・C 60〜HC20前後（90台）・D 50〜100前後。基準の中なら満点ではなく、ツアーの平均でやっと90点。</li><li>総合点＝アドレス（右ひざ）・テンポ・前傾キープ（前傾2：頭1）・腰を同じ重さで平均（スイングカードの総合から飛距離・手首を除いたもの）。テンポは比（6割）とダウンの時間（4割）。</li><li>ばらつき（安定感）は、Sportsbox AI のレポートのように同じ動画のスイングどうしの差（標準偏差）を点にした目安。総合点には入れない。</li>${Object.values(SW_POSE_REF).map(r=>`<li><b>${r.n}</b>：${r.ok}。${r.src}</li>`).join('')}<li>後ろから1台のカメラ・平面の角度なので「目安」。毎回同じ場所（腰の高さ・飛球線の後ろ）から撮ると、点数の推移が正確になる。</li><li>トップは「手が一番高い所」で測っている。テンポは本当より少し小さく出ることがある。</li><li>秋野コーチの指摘と食い違う時は、コーチを優先。</li></ul></details>
   </div></details>`;
 }
 function renderSwing(){

@@ -5,15 +5,24 @@ src, p2, an, out, label = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sy
 P = json.load(open(p2)); A = json.load(open(an))
 W, H, PW = 540, 960, 420
 
+# スイングカード（swingcard.js の SWC_T）と同じ物差し：点数＝どのレベルの人の数字か（S90〜ツアー・A80〜シングル・B70〜HC10・C60〜HC20・D50〜100前後）
+T = {'addr': [[0, 95], [3, 82], [6, 70], [10, 57], [15, 40], [22, 20]], 'ratio': [[0, 100], [.2, 90], [.5, 80], [.8, 70], [1.1, 60], [1.4, 50], [2, 30]],
+     'down': [[.27, 100], [.30, 90], [.33, 80], [.36, 70], [.40, 60], [.45, 50], [.55, 30]], 'spine': [[0, 100], [3, 90], [5, 80], [7, 70], [10, 60], [13, 50], [20, 30]],
+     'head': [[0, 90], [1, 80], [2, 70], [4, 55], [8, 30]], 'pelvis': [[-1, 100], [0, 92], [1, 85], [2.5, 75], [4, 65], [6, 55], [9, 40], [14, 20]]}
+def pw(v, t):
+    if v <= t[0][0]: return t[0][1]
+    for (a, p), (b, q) in zip(t, t[1:]):
+        if v <= b: return p + (q - p) * (v - a) / (b - a)
+    return t[-1][1]
+def mk(x): return '◎' if x >= 80 else ('△' if x >= 60 else '×')
 def swing_score(m):
-    """1スイングの100点満点（swing.js の SW_SCORE と同じ：前傾30・骨盤25・テンポ20・頭15・右ひざ10）"""
-    it = []
-    a = abs(m['spine_chg']); it.append((30, 100 if a <= 5 else max(0, 100 - (a - 5) * 10)))
-    v = m['pelvis_imp']; it.append((25, 100 if v <= 2.5 else max(0, 100 - (v - 2.5) * 18)))
-    v = m['tempo']; it.append((20, 100 if 2.7 <= v <= 3.3 else max(0, 100 - ((2.7 - v) if v < 2.7 else (v - 3.3)) * 50)))
-    v = m['head']; it.append((15, 100 if -2 <= v <= 8 else max(0, 100 - ((-2 - v) if v < -2 else (v - 8)) * 15)))
+    """1スイングの点（swing.js の SW_SCORE と同じ：前傾2・頭1・テンポ3・腰3・右ひざ3の重み＝カードの4項目を同じ重さ）"""
+    it = [(2, pw(abs(m['spine_chg']), T['spine']))]
+    h = m['head']; it.append((1, 90 + 10 * (1 - abs(h - 3) / 5) if -2 <= h <= 8 else pw(-2 - h if h < -2 else h - 8, T['head'])))
+    r = pw(abs(m['tempo'] - 3), T['ratio']); d = m.get('down'); it.append((3, r * .6 + pw(d, T['down']) * .4 if d is not None else r))
+    it.append((3, pw(m['pelvis_imp'], T['pelvis'])))
     v = m.get('kr_addr')
-    if v is not None: it.append((10, 100 if v <= 165 else max(0, 100 - (v - 165) * 5)))
+    if v is not None: it.append((3, pw(160 - v if v < 160 else (v - 165 if v > 165 else 0), T['addr']) + (5 * (1 - abs(v - 162.5) / 2.5) if 160 <= v <= 165 else 0)))
     t = round(sum(w * x for w, x in it) / sum(w for w, _ in it))
     for lim, rk, col in ((90, 'S', (186, 104, 200)), (80, 'A', (102, 187, 106)), (70, 'B', (156, 204, 101)), (60, 'C', (255, 202, 40)), (50, 'D', (255, 152, 0)), (0, 'E', (239, 83, 80))):
         if t >= lim: return t, rk, col
@@ -75,15 +84,15 @@ for m in A['swings']:
             if ref:
                 d.text((20, y + 32), '基準 ' + ref, font=F[20], fill=(120, 200, 140))
             y += 100 if ref else 62
-        row('前傾（背骨）', f"{sp:.0f}°（{sp - m['spine_addr']:+.0f}）", m['j']['spine'] if i >= f['imp'] else None, '構えから±5°以内')
-        row('骨盤→ボール側', f"{pel:+.1f}cm", m['j']['pelvis'] if i >= f['imp'] else None, '2.5cm以内◎・5cm以内△')
-        row('頭（＋下がる）', f"{head:+.1f}cm", m['j']['head'] if i >= f['imp'] else None, '−2〜＋8cm（上がらない）')
+        row('前傾（背骨）', f"{sp:.0f}°（{sp - m['spine_addr']:+.0f}）", mk(pw(abs(m['spine_chg']), T['spine'])) if i >= f['imp'] else None, 'ツアー0〜3°・5°でA・10°でC')
+        row('骨盤→ボール側', f"{pel:+.1f}cm", mk(pw(m['pelvis_imp'], T['pelvis'])) if i >= f['imp'] else None, 'ツアー0cm以下・2.5cmでB・4cmでC')
+        row('頭（＋下がる）', f"{head:+.1f}cm", mk(90 + 10 * (1 - abs(m['head'] - 3) / 5) if -2 <= m['head'] <= 8 else pw(-2 - m['head'] if m['head'] < -2 else m['head'] - 8, T['head'])) if i >= f['imp'] else None, '−2〜＋8cm（上がらない）')
         if i >= f['imp']:
-            row('テンポ', f"{m['tempo']:.1f}：1", m['j']['tempo'], '3：1（プロ0.85秒：0.28秒）')
+            row('テンポ', f"{m['tempo']:.1f}：1", mk(pw(abs(m['tempo'] - 3), T['ratio']) * .6 + pw(m['down'], T['down']) * .4), 'ツアー3：1・ダウン0.25〜0.30秒')
             d.text((20, y - 20), f"バック{m['back']:.2f}秒・ダウン{m['down']:.2f}秒", font=F[20], fill=(170, 180, 190)); y += 30
         else:
             y += 130
-        row('右ひざ（構え）', f"{m['kr_addr']:.0f}°", None, '150〜165°（軽く曲げる）')
+        row('右ひざ（構え）', f"{m['kr_addr']:.0f}°", None, '160〜165°（両ひざ15〜20°曲げる）')
         # 骨盤のグラフ
         gy0, gh = 700, 130
         d.text((20, gy0 - 34), '骨盤の前後（＋がボール側）', font=F[20], fill=(170, 180, 190))
@@ -97,7 +106,7 @@ for m in A['swings']:
             if a0 <= f[ev] <= i:
                 x = 20 + (PW - 40) * (f[ev] - a0) / tot
                 d.line([x, gy0, x, gy0 + gh], fill=(120, 130, 140)); d.text((x + 3, gy0 + gh + 4), nm, font=F[20], fill=(170, 180, 190))
-        d.text((20, H - 92), '◎ 基準どおり　△ もう少し　× 直す', font=F[20], fill=(170, 180, 190))
+        d.text((20, H - 92), '◎ A以上（シングル並み）　△ B・C　× D以下', font=F[20], fill=(170, 180, 190))
         d.text((20, H - 64), '赤い縦線＝構えた時の骨盤', font=F[20], fill=(170, 180, 190))
         d.text((20, H - 36), '半分の速さ', font=F[20], fill=(170, 180, 190))
         frame = np.hstack([im, cv2.cvtColor(np.array(pan), cv2.COLOR_RGB2BGR)])
