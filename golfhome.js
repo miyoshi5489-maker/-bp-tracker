@@ -54,4 +54,6 @@ function ghBanner(){if(!GOLF_HOLE)return;const B=$('golf-body');if(!B||B.querySe
  window.renderGolf=function(req){if(!req&&GOLF_R==='home')return renderGolfHome();const ret=orig.apply(this,arguments);Promise.resolve(ret).then(()=>{if(GOLF_HOLE)ghBanner();});return ret;};
  // 上の切り替えボタンで動いた時はホールの帯を出さない
  ['golf-seg','golf-sub'].forEach(id=>{const el=document.getElementById(id);el&&el.addEventListener('click',()=>{GOLF_HOLE=null;},true);});
- if(typeof GOLF_R!=='undefined'&&!GOLF_R)GOLF_R='home';})();
+ // 下のボタンで「ゴルフ」を開いた時はいつも表紙から（12/11 洋平さん「サイトの表紙」）
+ document.querySelectorAll('.bn[data-g="golf"]').forEach(b=>b.addEventListener('click',()=>{GOLF_R='home';GOLF_HOLE=null;},true));
+ GOLF_R='home';const pg=document.getElementById('p-golf');if(pg&&!pg.classList.contains('hidden'))renderGolfHome();})();
