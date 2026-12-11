@@ -1,0 +1,29 @@
+# ゴルフの表紙・18ホールの写真を Gemini（Nano Banana 3）で作る（12/11 洋平さん「APIで今夜まとめて」OK・全部で300〜500円の見込み）。
+# 仕事の表 golfart/art_queue.json を変えて push した時だけ動く（できた仕事は art_done.json に入るので、同じ絵は2回作らない）。
+name: golf-art
+on:
+  push:
+    branches: [main]
+    paths: ['golfart/art_queue.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: {group: golf-art, cancel-in-progress: false}
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 写真を作る
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
+          MAX_IMAGES: '60'
+          ART_DIR: golfart
+        run: python3 scripts/harucchi_gen.py
+      - name: できた候補を保存
+        run: |
+          git config user.name "golf-art"; git config user.email "actions@users.noreply.github.com"
+          git add golfart/candidates golfart/art_done.json golfart/PROMPTS.md
+          git diff --cached --quiet || (git commit -m "ゴルフの写真：Geminiで候補 [skip ci]" && git pull --rebase -X theirs && git push)
