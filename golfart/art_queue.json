@@ -1,0 +1,119 @@
+{
+ "style": "Photorealistic cinematic landscape photograph for the cover of a personal golf training app. One single original, fictional golf course (not any real course) built on long finger-like headland cliffs that reach out into a vast deep-blue ocean, emerald fairways running along the very tops of the cliffs, white surf far below, sweeping coastline, dramatic sky with sun rays. Majestic, grand, calm and breathtaking — the kind of view that makes you forget everything. Dynamic sense of motion and energy. Shot on a full-frame camera, golden light, rich natural colors, high detail, slight motion blur where things move. Absolutely no text, no letters, no numbers, no logos, no watermarks, no brand marks. Any golfer is shown only from behind or in silhouette, face never visible, not resembling any real person.",
+ "jobs": [
+  {
+   "id": "golf_hero",
+   "ar": "9:16",
+   "n": 3,
+   "prompt": "Cover image. A lone golfer seen from behind standing on a tee box at the edge of a towering cliff, looking out over the endless ocean at sunset, god rays breaking through clouds, the cliff-top fairways stretching away like fingers into the sea, wind in the grass. Vast, silent, awe-inspiring."
+  },
+  {
+   "id": "golf_h01",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 1, sunrise. A golfer seen from behind in a powerful full follow-through on a cliff-top tee, the ball a bright streak climbing into the pink dawn sky over the ocean, mist below the cliffs. Explosive power."
+  },
+  {
+   "id": "golf_h02",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 2, early morning mist. A driver, a golf ball on a tee and a heavy medicine ball resting on the dewy grass of a tee box at the cliff edge, soft morning light, ocean below. Preparation and strength."
+  },
+  {
+   "id": "golf_h03",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 3, morning. Silhouette of an athletic golfer doing a deep lunge stretch with a golf club held overhead on the edge of a cliff-top fairway, the sea sparkling behind. Training and discipline."
+  },
+  {
+   "id": "golf_h04",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 4, a short hole playing across a sea inlet between two cliffs, green perched on the far cliff, sun rays through clouds, waves crashing below. Bold and exciting."
+  },
+  {
+   "id": "golf_h05",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 5, calm morning. A golfer seen from behind standing perfectly still at address on a cliff-top fairway, long shadow, dew on the grass, ocean horizon. Focus and balance."
+  },
+  {
+   "id": "golf_h06",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 6, mid-morning. Dramatic low-angle shot of the moment of impact: club head striking the ball on a cliff-top fairway, grass and droplets exploding into the air, motion blur, ocean behind. Pure dynamism."
+  },
+  {
+   "id": "golf_h07",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 7. A stroboscopic multiple-exposure image of a golfer's full swing (seen from behind) on a cliff-top fairway, showing the club's arc as a smooth sequence, the ball flying out to sea. Motion study."
+  },
+  {
+   "id": "golf_h08",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 8. Close-up of gloved hands gripping a club at the top of the backswing, the wrists hinged in a perfect L shape, the blurred ocean and cliffs in the background, warm light. Precision."
+  },
+  {
+   "id": "golf_h09",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 9. A trail of footprints in the dewy cliff-top fairway leading toward a distant green and flag at the edge of the sea, morning light. The path of progress."
+  },
+  {
+   "id": "golf_h10",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 10, midday. A golf ball soaring very high over a deep chasm between two cliffs, a bright tracer line showing its long arc toward the far fairway, blue sky, sea below. Distance and flight."
+  },
+  {
+   "id": "golf_h11",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 11. An enormous drive: a glowing ball-flight tracer arcing far across a sunlit bay from one headland to another, tiny golfer silhouette on the tee. Epic distance."
+  },
+  {
+   "id": "golf_h12",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 12, afternoon. Elevated wide view over the whole cliff-top golf course routing, fairways and greens laid out along the finger headlands like a map, ocean all around. Strategy and the big picture."
+  },
+  {
+   "id": "golf_h13",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 13. Straight-down aerial drone view of a single golf hole running along the top of a narrow finger cliff, white bunkers, green at the tip, surf around three sides. Clear and graphic."
+  },
+  {
+   "id": "golf_h14",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 14. A weathered leather yardage notebook and a pencil resting on a tee marker made of stone at the cliff edge, golden afternoon light, the fairway and ocean softly blurred behind. Preparation for the round."
+  },
+  {
+   "id": "golf_h15",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 15. A flag on a cliff-top green whipping hard in a strong sea wind, dramatic clouds racing, sun breaking through, grass bending. Weather and wind."
+  },
+  {
+   "id": "golf_h16",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 16. A golf bag full of irons and hybrids standing on its legs on a cliff-top fairway in golden late-afternoon light, the ocean glittering behind. The tools of the game."
+  },
+  {
+   "id": "golf_h17",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 17. A powerful bunker shot from a deep revetted bunker near a cliff-top green, a huge explosion of sand in the air, ball flying out, low sun behind. Escape and skill."
+  },
+  {
+   "id": "golf_h18",
+   "ar": "16:9",
+   "n": 3,
+   "prompt": "Hole 18, sunset. A golf ball dropping into the cup on a cliff-top green, the flagstick glowing in the orange sunset, the ocean on fire with light. Triumph and the end of a great round."
+  }
+ ]
+}

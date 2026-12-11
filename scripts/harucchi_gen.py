@@ -10,8 +10,9 @@ import base64, json, os, sys, urllib.request, urllib.error, datetime
 API = 'https://generativelanguage.googleapis.com/v1beta'
 KEY = os.environ.get('GEMINI_API_KEY', '')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-Q = os.path.join(ROOT, 'harucchi', 'art_queue.json')
-D = os.path.join(ROOT, 'harucchi', 'art_done.json')   # できた仕事はこちらに記録（仕事の表と分けて、同時に直してもぶつからない）
+ART = os.environ.get('ART_DIR', 'harucchi')   # 12/11：ゴルフの表紙（golfart）でも同じしくみを使う
+Q = os.path.join(ROOT, ART, 'art_queue.json')
+D = os.path.join(ROOT, ART, 'art_done.json')   # できた仕事はこちらに記録（仕事の表と分けて、同時に直してもぶつからない）
 MAX = int(os.environ.get('MAX_IMAGES', '12'))
 
 def call(path, body=None):
@@ -29,13 +30,13 @@ def pick_model():
     names.sort(key=lambda n: (('3' in n), ('pro' in n), n), reverse=True)
     return names[0]
 
-def gen(model, prompt, refs):
+def gen(model, prompt, refs, ar=None):
     parts = [{'text': prompt}]
     for p in refs:
         with open(os.path.join(ROOT, p), 'rb') as f:
             parts.append({'inline_data': {'mime_type': 'image/png', 'data': base64.b64encode(f.read()).decode()}})
     out = call(f'models/{model}:generateContent', {'contents': [{'parts': parts}],
-               'generationConfig': {'responseModalities': ['IMAGE', 'TEXT']}})
+               'generationConfig': dict({'responseModalities': ['IMAGE', 'TEXT']}, **({'imageConfig': {'aspectRatio': ar}} if ar else {}))})
     for c in out.get('candidates', []):
         for p in c.get('content', {}).get('parts', []):
             d = p.get('inlineData') or p.get('inline_data')
@@ -53,10 +54,10 @@ def main():
         n = min(job.get('n', 3), MAX - made); files = []
         k0 = 0
         for k in range(1, n + 1):
-            try: img = gen(model, q['style'] + '\n\n' + job['prompt'], job.get('refs', []))
+            try: img = gen(model, q['style'] + '\n\n' + job['prompt'], job.get('refs', []), job.get('ar'))
             except urllib.error.HTTPError as e: print('失敗', job['id'], e.code); img = None
             if not img: continue
-            rel = f"harucchi/candidates/{job['id']}_{k}.png"
+            rel = f"{ART}/candidates/{job['id']}_{k}.png"
             open(os.path.join(ROOT, rel), 'wb').write(img); files.append(rel); made += 1
         if files:
             day = datetime.date.today().isoformat(); done[job['id']] = {'done': day, 'files': files, 'model': model}
@@ -64,7 +65,7 @@ def main():
         print('できた', job['id'], len(files), '枚')
     json.dump(done, open(D, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if log:
-        with open(os.path.join(ROOT, 'harucchi', 'PROMPTS.md'), 'a', encoding='utf-8') as f: f.write('\n'.join(log) + '\n')
+        with open(os.path.join(ROOT, ART, 'PROMPTS.md'), 'a', encoding='utf-8') as f: f.write('\n'.join(log) + '\n')
     print('合計', made, '枚')
 
 if __name__ == '__main__': main()

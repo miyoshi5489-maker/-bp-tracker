@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       max_images: {description: '1回に作る枚数の上限', default: '12'}
+      art_dir: {description: '仕事の表のフォルダ（harucchi か golfart）', default: 'harucchi'}
 permissions:
   contents: write
 concurrency: {group: harucchi-art, cancel-in-progress: false}
@@ -17,9 +18,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
           MAX_IMAGES: ${{ github.event.inputs.max_images || '24' }}
+          ART_DIR: ${{ github.event.inputs.art_dir || 'harucchi' }}
         run: python3 scripts/harucchi_gen.py
       - name: できた候補を保存
         run: |
           git config user.name "harucchi-art"; git config user.email "actions@users.noreply.github.com"
-          git add harucchi/candidates harucchi/art_done.json harucchi/PROMPTS.md
-          git diff --cached --quiet || (git commit -m "はしるもん：Geminiで候補の絵 [skip ci]" && git pull --rebase -X theirs && git push)
+          D=${{ github.event.inputs.art_dir || 'harucchi' }}; git add $D/candidates $D/art_done.json $D/PROMPTS.md
+          git diff --cached --quiet || (git commit -m "Geminiで候補の絵（$D） [skip ci]" && git pull --rebase -X theirs && git push)
