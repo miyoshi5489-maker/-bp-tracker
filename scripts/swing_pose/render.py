@@ -106,7 +106,7 @@ for m in A['swings']:
             if a0 <= f[ev] <= i:
                 x = 20 + (PW - 40) * (f[ev] - a0) / tot
                 d.line([x, gy0, x, gy0 + gh], fill=(120, 130, 140)); d.text((x + 3, gy0 + gh + 4), nm, font=F[20], fill=(170, 180, 190))
-        d.text((20, H - 92), '◎ A以上（シングル並み）　△ B・C　× D以下', font=F[20], fill=(170, 180, 190))
+        d.text((20, H - 92), '◎ A以上　△ B・C　× D以下', font=F[20], fill=(170, 180, 190))
         d.text((20, H - 64), '赤い縦線＝構えた時の骨盤', font=F[20], fill=(170, 180, 190))
         d.text((20, H - 36), '半分の速さ', font=F[20], fill=(170, 180, 190))
         frame = np.hstack([im, cv2.cvtColor(np.array(pan), cv2.COLOR_RGB2BGR)])
