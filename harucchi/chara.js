@@ -78,12 +78,20 @@ const POM={ko:{name:'コツコツ',about:'ぽんぽん触覚の黄色い子。�
   mt:{name:'山のぼり',about:'苔の生えた岩の子。むすっと頑固だけど涙もろい。坂をたくさん上る人から生まれる'}};
 // おとな・完全体の寝込み・つかれの絵（できたものから足す。ないものは今までどおり）
 const POM_MOOD=new Set(['ko','me','mt','sp'].flatMap(t=>['b3','o3','l3','b4','o4','l4'].flatMap(b=>[`${t}_${b}_sleep`,`${t}_${b}_tired`])).filter(f=>f!=='sp_l3_tired'));   // sp_l3_tired は靴が1足しか見えないので使わない
+// 12/12 朝ラン育ち（m）・夜ラン育ち（n）の絵があるタイプ
+const POM_BR={m:new Set(['ko','sp','me','mt']),n:new Set(['ko','sp','me','mt'])};
+// 12/12 記念の姿（5km・10km・ハーフ・フル・ウルトラを初めて走った日から3日間）の絵があるタイプ
+const POM_K=Object.fromEntries(['k5','k10','kh','kf','ku'].map(k=>[k,new Set(['ko'])]));
+window.POM_K=POM_K;
 function pomImg(o){
   const st=o.stage||0,m=o.mood||'normal',size=o.size||120,t=POM[o.kind]?o.kind:'ko';
   let file,extra='',cls='hc-bob',tf='';
   if(st===0){file=o.egg||'egg';cls=file==='egg'?'hc-bob':'hc-wobble';}
-  else{file=st>=3?`${t}_${o.branch||'b'}${st}`:t+'_s'+st;
+  else{const br=POM_BR[o.branch]&&!POM_BR[o.branch].has(t)?'b':(o.branch||'b');   // 朝ラン・夜ラン育ちは絵ができたタイプだけ（ほかは今までの絵）
+    file=st>=3?`${t}_${br}${st}`:t+'_s'+st;
     if(o.zombie&&st>=2){file=t+'_zombie';cls='hc-slow';}   // ひみつ：寝込みが3日続いた
+    else if(o.kinen&&POM_K[o.kinen]&&POM_K[o.kinen].has(t)&&m!=='sleep'){file=t+'_'+o.kinen;cls='hc-jump';}   // 記念の姿：その距離を初めて走った日から3日間
+    else if(o.legend&&st===4&&m!=='sleep'){file=t+'_x4';cls='hc-jump';}   // 伝説の姿：目標タイムでフル完走
     else if(m==='sleep'){file=st>=3&&POM_MOOD.has(file+'_sleep')?file+'_sleep':t+'_sleep';cls='';}
     else if(st>=3&&m==='tired'&&POM_MOOD.has(file+'_tired')){file+='_tired';cls='hc-slow';}   // おとな・完全体のつかれ（絵があるものだけ）
     else if(o.heal&&st>=2){file=t+'_heal';cls='hc-bob';}   // 病み上がり：おやすみモード明けの3日間

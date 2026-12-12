@@ -12,7 +12,9 @@ const $=id=>document.getElementById(id);
 let PEOPLE=[],SEL=ld('harucchi_sel','me'),AT='',BUSY=false;
 
 const vo2Of=n=>{const m=String(n||'').match(/VO2max\s*([\d.]+)/);return m?+m[1]:0;};
-function fromRows(rows){return rows.filter(r=>String(r.cat)==='run'&&+r.run_dist>0).map(r=>({d:String(r.date).slice(0,10),km:+r.run_dist,sec:+r.run_time||0,hr:+r.run_hr||0,vo2:vo2Of(r.note)}));}
+// 12/12 ランのメモの「｜上り Nm」（山のぼり）と「｜開始 HH:MM」（朝ラン・夜ラン育ち）
+const upOf=n=>{const m=String(n||'').match(/上り\s*(\d+)m/);return m?+m[1]:0;},tOf=n=>{const m=String(n||'').match(/開始\s*(\d{1,2}:\d{2})/);return m?m[1].padStart(5,'0'):'';};
+function fromRows(rows){return rows.filter(r=>String(r.cat)==='run'&&+r.run_dist>0).map(r=>({d:String(r.date).slice(0,10),km:+r.run_dist,sec:+r.run_time||0,hr:+r.run_hr||0,vo2:vo2Of(r.note),up:upOf(r.note),t:tOf(r.note)}));}
 async function fetchAll(){
   const H=await window.AUTH.headers();const since=G.addDays(G.START,-120);
   const a=await fetch(`${SB}/rest/v1/training_logs?select=date,cat,run_dist,run_time,run_hr,note&cat=eq.run&date=gte.${since}&order=date.asc&limit=2000`,{headers:H});
@@ -26,13 +28,13 @@ async function fetchAll(){
 }
 function fromCache(){ // 通信できない時：はしるもんの前回分 → みよトレの記録
   const c=ld('harucchi_cache',null);if(c)return c;
-  const recs=ld('yohei_bp_cache',[]);const mine=recs.filter(r=>r&&r.cat==='run'&&r.runDist>0).map(r=>({d:r.date,km:+r.runDist,sec:+r.runTime||0,hr:+r.runHr||0,vo2:vo2Of(r.note)}));
+  const recs=ld('yohei_bp_cache',[]);const mine=recs.filter(r=>r&&r.cat==='run'&&r.runDist>0).map(r=>({d:r.date,km:+r.runDist,sec:+r.runTime||0,hr:+r.runHr||0,vo2:vo2Of(r.note),up:upOf(r.note),t:tOf(r.note)}));
   return{mine,FL:ld('yohei_run_friends_live',null)};
 }
 function build(D){
   const course=ld('harucchi_course','run');
   const me={key:'me',name:'洋平さん',me:true,course,runs:course==='walk'?(D.steps||[]):D.mine};
-  const fr=D.FL&&D.FL.people?D.FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,runs:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,vo2:+r.vo2||0}))})):[];
+  const fr=D.FL&&D.FL.people?D.FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,runs:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,vo2:+r.vo2||0,up:+r.up||0,t:r.t||''}))})):[];
   AT=D.FL&&D.FL.at||'';
   const today=G.todayJST();
   const opt={rest:ld('harucchi_rest',[]),busy:ld('harucchi_busy',[])};
@@ -70,7 +72,10 @@ const MON={
   mt:['坂があるなら登るもん','べ、べつに泣いてないもん','てっぺんまで行くもん'],
   b:['ちょうどいいのが一番だもん','走って、休んで、また走るもん'],
   o:['もっと走るもん！止まらないもん！','休むってなにもん？'],
-  l:['明日から本気出すもん','ソファがあったかいもん…']};
+  l:['明日から本気出すもん','ソファがあったかいもん…'],
+  x:['伝説になったもん…うれし涙が止まらないもん','金メダル、ずっと首にかけておくもん'],
+  m:['朝日といっしょに走るもん！','ねぐせのまま走るもん','早起きは三文の得だもん'],
+  n:['夜はこれからだもん','お月さまが見てるもん','目がさえて眠れないもん…']};
 // 日・季節・仲間で変わるセリフ（12/10：1週間で同じにならないように）
 function monExtra(p){const t=G.todayJST(),m=+t.slice(5,7),d=+t.slice(8,10),w=new Date(t+'T00:00:00Z').getUTCDay(),h=new Date(Date.now()+9*3600e3).getUTCHours(),L=[];
   const go=isWalk(p)?'歩く':'走る';
@@ -87,7 +92,7 @@ function monList(p){const s=p.s;
   if(s.heal&&s.mood!=='sleep')return MON.heal;
   if(s.mood==='sleep')return MON.sleep;if(s.mood==='fat')return MON.fat;if(s.mood==='tired')return MON.tired;
   const base=s.lastRun===G.todayJST()?(isWalk(p)?MON.walked:MON.ran):s.mood==='happy'?MON.happy:MON.normal;
-  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[]),...monExtra(p)];}
+  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[]),...(s.legend?MON.x:[]),...monExtra(p)];}
 const MON_TAP={};
 function monLine(p){const L=monList(p);let h=0;const k=G.todayJST()+p.key;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return L[(h+(MON_TAP[p.key]||0))%L.length];}
 function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
@@ -107,22 +112,22 @@ function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ
   if(s.stage===0){const a=[];if(n.days>0)a.push(`あと${n.days}日`);if(n.kmLeft>0)a.push(p.me?`あと${U(p,n.kmLeft)}`:'もう少し走る');return `生まれるまで：${a.join('・')||'もうすぐ'}`;}
   if(n.finalKm)return p.me?`完全体まで：生まれてからの合計 ${U(p,n.finalKm)}（あと${U(p,n.kmLeft)}）`:'完全体まで：もう少し';
   if(n.full)return p.me?`完全体まで：フルマラソンを完走する（今までの最長 ${n.longest}km）`:'完全体まで：フルマラソンを完走する';
-  const lean=s.stage===2?`。おとなは育て方で3通りに分かれる（今は「${G.BRANCHES[s.lean]}」に向かっている）`:'';
+  const lean=s.stage===2?`。おとなは育て方で5通りに分かれる（今は「${G.BRANCHES[s.lean]}」に向かっている）`:'';
   if(!p.me)return `次の進化（${STAGE_NAMES[s.stage+1]}）まで ${n.pct}％${lean}`;
   const parts=[];if(n.kmLeft>0)parts.push(`あと${U(p,n.kmLeft)}`);if(n.fitNeed!=null&&n.fitNow<n.fitNeed)parts.push(`体力 +${n.fitNeed}（今 ${n.fitNow>=0?'+':''}${n.fitNow}）`);
   return `次の進化（${STAGE_NAMES[s.stage+1]}）まで：${parts.join('・')||'もうすぐ'}${lean}`;}
 
 function render(){
   $('hc-date').textContent=`${md(G.todayJST())}（${'日月火水木金土'[new Date(G.todayJST()+'T00:00:00Z').getUTCDay()]}）`;
-  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,zombie:p.s.zombie,heal:p.s.heal,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
+  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,legend:p.s.legend,kinen:p.s.kinen,zombie:p.s.zombie,heal:p.s.heal,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
   // なかよしの日：3人とも今日走った時だけ、4タイプが一緒に走る絵を庭に出す（12/11）
   const tgEl=$('together');if(tgEl){const t=G.todayJST(),all=PEOPLE.length>=3&&PEOPLE.every(x=>x.s.lastRun===t);tgEl.innerHTML=all?'<img src="img/together.png" alt="なかよしの日">':'';}
   document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{if(SEL===b.dataset.k)MON_TAP[SEL]=(MON_TAP[SEL]||0)+1;SEL=b.dataset.k;sv('harucchi_sel',SEL);render();});
   const p=PEOPLE.find(x=>x.key===SEL);if(!p){$('detail').innerHTML='<div class="loading">まだ誰もいません</div>';return;}
   const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind]||{name:'なぞのたまご',about:''};
   const busyOn=ld('harucchi_busy',[]).includes(G.monday(G.todayJST()));
-  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,zombie:s.zombie,heal:s.heal,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
-      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span>${s.zombie?'<span class="pill" style="background:#e3e8e3;color:#4a5a4a">ゾンビ</span>':''}</div></div></div>
+  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,legend:s.legend,kinen:s.kinen,zombie:s.zombie,heal:s.heal,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
+      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':s.branch==='m'?'#ffefd6':s.branch==='n'?'#dfe6ff':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span>${s.zombie?'<span class="pill" style="background:#e3e8e3;color:#4a5a4a">ゾンビ</span>':''}${s.kinen?'<span class="pill" style="background:#e6f4ff;color:#1c6fb8">記念</span>':''}${s.legend?'<span class="pill" style="background:#fff3bf;color:#a07800">伝説</span>':''}</div></div></div>
     <div class="say"><div class="monq" id="monq">「${esc(monLine(p))}」</div>${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
     <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後の${isWalk(p)?'ウォーキング':'ラン'} ${md(s.lastRun)}`:''}</span></div>
@@ -140,12 +145,16 @@ function render(){
     <div class="btns"><button class="btn${busyOn?' on':''}" id="b-busy">${busyOn?'忙しい週：ON':'今週は忙しい'}</button><button class="btn${s.rest?' on':''}" id="b-rest">${s.rest?'おやすみ：ON':'おやすみモード'}</button></div>
     <div class="note">「今週は忙しい」…今週の目安を6割・回数を1回減らします。<br>「おやすみモード」…ケガや体調不良の時に。最大2週間、おなかが減りません。</div></div>`;
   if(s.events.length)h+=`<div class="card2"><p class="h3">できごと</p>${s.events.map(e=>`<div class="ev"><span>${md(e.d)}</span><b>${esc(e.t)}</b></div>`).join('')}</div>`;
-  const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch)),zSeen=new Set(PEOPLE.filter(x=>x.s.zombieEver).map(x=>x.kind));
-  h+=`<div class="card2"><p class="h3">はしるもん図鑑（${seen.size}/12）</p><div class="zukan">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);
+  const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch)),zSeen=new Set(PEOPLE.filter(x=>x.s.zombieEver).map(x=>x.kind));const xSeen=new Set(PEOPLE.filter(x=>x.s.legend).map(x=>x.kind));const kSeen=new Set(PEOPLE.flatMap(x=>(x.s.kinenEver||[]).map(k=>x.kind+k)));const KT=Object.keys(CHARA_KINDS).filter(k=>window.POM_K&&POM_K.k5.has(k));
+  h+=`<div class="card2"><p class="h3">はしるもん図鑑（${seen.size}/20）</p><div class="zukan">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);
     return `<div class="zk${k===p.kind?' on':''}"><div class="zk-top">${drawChara({kind:k,stage:2,mood:'normal',size:58})}<div><b>${c.name}</b><div class="zk-who">${esc(who.join('・'))}</div></div></div>
-      <div class="zk-row">${['b','o','l'].map(b=>`<div class="zk-f${seen.has(k+b)?'':' dark'}" title="${G.BRANCHES[b]}">${drawChara({kind:k,stage:4,branch:b,mood:'normal',size:46})}<span>${seen.has(k+b)?G.BRANCHES[b].replace('育ち',''):'？'}</span></div>`).join('')}</div></div>`;}).join('')}</div>
-    <p class="h3" style="margin-top:12px">ひみつ（${zSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${zSeen.has(k)?'':' dark'}" title="ひみつ">${drawChara({kind:k,stage:2,zombie:true,mood:'normal',size:46})}<span>${zSeen.has(k)?'ゾンビ':'？'}</span></div>`).join('')}</div>
-    <div class="note">最初の2週間の走り方で生まれる子が決まり（🟡コツコツ＝走った日数／🔵スピード＝いつもより速い／🟢じっくり＝1回の距離／🟤山のぼり＝坂）、おとな・完全体は育て方で3通りに大きく変身します（ちょうどいい／走りすぎ／サボり）。まだ誰も会っていない姿は影だけ。</div></div>`;
+      <div class="zk-row">${['b','o','l','m','n'].map(b=>`<div class="zk-f${seen.has(k+b)?'':' dark'}" title="${G.BRANCHES[b]}">${drawChara({kind:k,stage:4,branch:b,mood:'normal',size:52})}<span>${seen.has(k+b)?G.BRANCHES[b].replace('育ち',''):'？'}</span></div>`).join('')}</div></div>`;}).join('')}</div>
+    <p class="h3" style="margin-top:12px">伝説（${xSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${xSeen.has(k)?'':' dark'}" style="width:25%" title="伝説">${drawChara({kind:k,stage:4,legend:true,mood:'normal',size:52})}<span>${xSeen.has(k)?'伝説':'？'}</span></div>`).join('')}</div>
+    <div class="note" style="margin-top:2px">フルマラソンを目標タイム（洋平さん3時間30分・ほかの人4時間）で完走した完全体だけがなれる姿。</div>
+    ${KT.map(k=>`<p class="h3" style="margin-top:12px">記念（${CHARA_KINDS[k].name}・${G.KINEN.filter(([x])=>kSeen.has(k+x)).length}/5）</p><div class="zk-row">${G.KINEN.map(([x,,nm])=>`<div class="zk-f${kSeen.has(k+x)?'':' dark'}" title="記念">${drawChara({kind:k,stage:2,kinen:x,mood:'normal',size:52})}<span>${kSeen.has(k+x)?nm:'？'}</span></div>`).join('')}</div>`).join('')}
+    <div class="note" style="margin-top:2px">5km・10km・ハーフ・フル・ウルトラを生まれてから初めて走った日から3日間、記念の姿になります。</div>
+    <p class="h3" style="margin-top:12px">ひみつ（${zSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${zSeen.has(k)?'':' dark'}" style="width:25%" title="ひみつ">${drawChara({kind:k,stage:2,zombie:true,mood:'normal',size:46})}<span>${zSeen.has(k)?'ゾンビ':'？'}</span></div>`).join('')}</div>
+    <div class="note">最初の2週間の走り方で生まれる子が決まり（🟡コツコツ＝走った日数／🔵スピード＝いつもより速い／🟢じっくり＝1回の距離／🟤山のぼり＝坂）、おとな・完全体は育て方で5通りに大きく変身します（ちょうどいい／走りすぎ／サボり／朝ラン＝5〜8時のランが6割以上／夜ラン＝20時すぎのランが6割以上）。まだ誰も会っていない姿は影だけ。</div></div>`;
   h+=`<div class="card2"><p class="h3">育ち方のきまり</p><div class="note" style="margin-top:0;font-size:12.5px">
     🍙 <b>おなか</b>：走った距離で増えます。走らない日が2日目に入ると減りはじめ、減るとぽっちゃり→寝込みます。走れば戻ります。<br>
     ❤️ <b>ごきげん</b>：今週の予定（回数と距離）どおりに走れているか。<br>
