@@ -276,6 +276,9 @@ def _nap_guess(api, d, dto):
     lo = (wake + 3600000) if wake else None
     def loc_h(ts):
         return ((ts // 1000 + 9 * 3600) % 86400) / 3600
+    def _avg_st(a, b):
+        xs = [v for t, v in stress if a <= t <= b and v >= 0]
+        return sum(xs) / len(xs) if xs else 99
     def rest_ok(a, b):
         xs = [v for t, v in stress if a <= t <= b and v >= 0]
         return (not xs) or sum(1 for v in xs if v <= 25) >= 0.7 * len(xs)
@@ -296,10 +299,29 @@ def _nap_guess(api, d, dto):
             j -= 1
         a, b = pts[i][0], pts[j][0]
         gain, dur = pts[j][1] - pts[i][1], (b - a) / 1000
-        ok = (lo is None or a >= lo) and 9 <= loc_h(a) and loc_h(b) <= 20 and 900 <= dur <= 3 * 3600 and gain >= 4 and gain / (dur / 3600) >= 6 and rest_ok(a, b)
+        ok = (lo is None or a >= lo) and 5 <= loc_h(a) and loc_h(b) <= 20 and 900 <= dur <= 3 * 3600 and gain >= 4 and (gain / (dur / 3600) >= 6 or (gain / (dur / 3600) >= 3 and _avg_st(a, b) <= 12)) and rest_ok(a, b)
         if ok:
-            out.append({'t': int(dur), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'g': gain})
+            out.append({'t': int(dur), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'g': gain, 'k': 'nidone' if wake and a - wake <= 3 * 3600000 else 'nap'})
         i = nxt
+    # 2つ目：ボディバッテリーが下がらず45分以上止まり、ストレスが休んでいる（平均25以下）＝横になって休んだ・うとうと（12/13 洋平さんの昼寝はこの形）
+    i = 0
+    while i < len(pts):
+        a = pts[i][0]
+        if (lo is not None and a < lo) or not (9 <= loc_h(a) <= 20):
+            i += 1
+            continue
+        j, mn, mx = i, pts[i][1], pts[i][1]
+        while j + 1 < len(pts) and max(mx, pts[j + 1][1]) - min(mn, pts[j + 1][1]) <= 1 and loc_h(pts[j + 1][0]) <= 20:
+            j += 1
+            mn, mx = min(mn, pts[j][1]), max(mx, pts[j][1])
+        b = pts[j][0]
+        xs = [v for t, v in stress if a <= t <= b and v >= 0]
+        if (b - a) >= 45 * 60000 and xs and sum(xs) / len(xs) <= 25:
+            out.append({'t': int((b - a) / 1000), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'k': 'rest'})
+            i = j + 1
+        else:
+            i += 1
+    out.sort(key=lambda n: n['st'])
     print('昼寝の推定：', len(out), '回（ボディバッテリーの点', len(pts), '）')
     # 日中のボディバッテリーとストレスを15分ごとに残す（本人だけが読める行・アプリで昼寝の見立てを確かめる）
     curve, last = [], None
