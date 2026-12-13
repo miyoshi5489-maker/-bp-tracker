@@ -55,12 +55,12 @@ function gmDetail(c,pc,o){const [name,lat,lon,city,url,op]=c;const pref=(GMAP_PR
    <div><b>${esc(name)}</b><div class="text-muted">${esc(pref)}${city?'・'+esc(city):''}${op?'　運営：'+esc(op):''}</div></div>
    <div><div class="text-[11px] text-muted">行った日・スコア</div>${hist}${o&&o.plan?'<div>📅 予定あり</div>':''}</div>
    <div class="flex flex-wrap gap-1.5">
-    ${o&&o.manual?`<button class="btn-sm" onclick="gmMark(${nm},'${pc}',false)">「行った」を消す</button>`:`<button class="btn-sm" onclick="gmMark(${nm},'${pc}',true)">⛳ 行った</button>`}
+    ${o&&o.manual?`<button class="btn-sm" onclick="gmMark(${nm},'${pc}',false)">「行った」を消す</button>`:o&&o.d.length?'':`<button class="btn-sm" onclick="gmMark(${nm},'${pc}',true)">⛳ 行った</button>`}
     ${url?`<a class="btn-sm" href="${esc(url)}" target="_blank" rel="noopener">公式サイト</a>`:''}
     <a class="btn-sm" href="https://www.google.com/maps/search/?api=1&query=${lat?lat+','+lon:enc(name+' '+pref)}" target="_blank" rel="noopener">地図</a>
     <a class="btn-sm" href="https://www.google.com/search?q=${enc(name+' '+pref+' ゴルフ場')}" target="_blank" rel="noopener">調べる</a>
     <a class="btn-sm" href="https://www.youtube.com/results?search_query=${enc(name+' ラウンド')}" target="_blank" rel="noopener">動画</a></div>
-   ${o&&o.manual?'':'<div class="text-[11px] text-muted">ラウンドの記録に入れた所は自動で⛳になります。昔行った所は「行った」で足せます。</div>'}</div>`;}
+   ${o&&o.manual?'':o&&o.d.length?'<div class="text-[11px] text-muted">ラウンドの記録から自動で⛳になっています。</div>':'<div class="text-[11px] text-muted">ラウンドの記録に入れた所は自動で⛳になります。昔行った所は「行った」で足せます。</div>'}</div>`;}
 function gmPrefHtml(pc,V){const p=GMAP_PREFS.find(x=>x[0]===pc);const list=(GM_DATA&&GM_DATA[pc])||[];
   const names=new Set(list.map(c=>c[0]));const extra=Object.entries(V).filter(([n,o])=>o.pc===pc&&!names.has(n)).map(([n])=>[n,0,0,'','','']);
   const all=[...extra,...list];const on=all.filter(c=>V[c[0]]&&(V[c[0]].d.length||V[c[0]].plan)),off=all.filter(c=>!(V[c[0]]&&(V[c[0]].d.length||V[c[0]].plan)));
