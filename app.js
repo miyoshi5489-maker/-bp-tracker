@@ -62,8 +62,8 @@ async function getRecs(force){
       const H=await authHeaders();let raw=[];for(let off=0;off<20000;off+=1000){const r=await fetch(SUPABASE_URL+'/rest/v1/training_logs?order=date.desc,id.desc&limit=1000&offset='+off,{headers:H});if(!r.ok)throw new Error(r.status);const part=await r.json();raw=raw.concat(part);if(part.length<1000)break;}
       list=raw.map(mapRow);
       // 仲間（Garminチャレンジ）のまとめ行は記録に混ぜず、ランのページ用に取っておく
-      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}const wl=list.find(z=>z.note.startsWith('[WELL]'));if(wl){try{window.GARMIN_WELL=JSON.parse(wl.note.slice(6));}catch{}}const dtl=list.find(z=>z.note.startsWith('[DETAIL]'));if(dtl){try{window.RUN_DETAIL=JSON.parse(dtl.note.slice(8));}catch{}}const bo=list.find(z=>z.note.startsWith('[BODY]'));if(bo){try{window.GARMIN_BODY=JSON.parse(bo.note.slice(6));}catch{}}const ky=list.find(z=>z.note.startsWith('[KEY]'));if(ky){try{window.BODY_KEY=JSON.parse(ky.note.slice(5));}catch{}}const sl=list.find(z=>z.note.startsWith('[SLEEP]'));if(sl){try{window.GARMIN_SLEEP=JSON.parse(sl.note.slice(7));localStorage.setItem('yohei_sleep',sl.note.slice(7));}catch{}}const frc=list.find(z=>z.note.startsWith('[FREC]'));if(frc){try{window.FRIEND_REC=JSON.parse(frc.note.slice(6));}catch{}}
-      list=list.filter(z=>!z.note.startsWith('[FREC]')&&!z.note.startsWith('[CKEY]')&&!z.note.startsWith('[FKEYS]')&&!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]')&&!z.note.startsWith('[SLEEP]')&&!z.note.startsWith('[BODY]')&&!z.note.startsWith('[KEY]')&&!z.note.startsWith('[DETAIL]')&&!z.note.startsWith('[WELL]'));
+      const fr=list.find(z=>z.note.startsWith('[FRIENDS]'));if(fr){try{window.RUN_FRIENDS_LIVE=JSON.parse(fr.note.slice(9));localStorage.setItem('yohei_run_friends_live',fr.note.slice(9));}catch{}}const gf=list.find(z=>z.note.startsWith('[GOLF]'));if(gf){try{window.GARMIN_GOLF=JSON.parse(gf.note.slice(6));}catch{}}const wl=list.find(z=>z.note.startsWith('[WELL]'));if(wl){try{window.GARMIN_WELL=JSON.parse(wl.note.slice(6));}catch{}}const dtl=list.find(z=>z.note.startsWith('[DETAIL]'));if(dtl){try{window.RUN_DETAIL=JSON.parse(dtl.note.slice(8));}catch{}}const bo=list.find(z=>z.note.startsWith('[BODY]'));if(bo){try{window.GARMIN_BODY=JSON.parse(bo.note.slice(6));}catch{}}const ky=list.find(z=>z.note.startsWith('[KEY]'));if(ky){try{window.BODY_KEY=JSON.parse(ky.note.slice(5));}catch{}}const sl=list.find(z=>z.note.startsWith('[SLEEP]'));if(sl){try{window.GARMIN_SLEEP=JSON.parse(sl.note.slice(7));localStorage.setItem('yohei_sleep',sl.note.slice(7));}catch{}}const frc=list.find(z=>z.note.startsWith('[FREC]'));if(frc){try{window.FRIEND_REC=JSON.parse(frc.note.slice(6));}catch{}}const gmr=list.find(z=>z.note.startsWith('[GMAP]'));if(gmr){try{window.GMAP_USER=JSON.parse(gmr.note.slice(6));}catch{}}
+      list=list.filter(z=>!z.note.startsWith('[GMAP]')&&!z.note.startsWith('[FREC]')&&!z.note.startsWith('[CKEY]')&&!z.note.startsWith('[FKEYS]')&&!z.note.startsWith('[FRIENDS]')&&!z.note.startsWith('[GOLF]')&&!z.note.startsWith('[SLEEP]')&&!z.note.startsWith('[BODY]')&&!z.note.startsWith('[KEY]')&&!z.note.startsWith('[DETAIL]')&&!z.note.startsWith('[WELL]'));
       try{localStorage.setItem('yohei_bp_cache',JSON.stringify(list));}catch(e){}
       if(pendCount())setTimeout(flushPend,0);
     }catch(e){
@@ -337,6 +337,7 @@ function renderGolf(req){
   if(GOLF_R==='swing'||req==='swing'){GOLF_R='swing';golfTabs();return renderSwing();}
   if(GOLF_R==='clubs'||req==='clubs'){GOLF_R='clubs';golfTabs();return renderClubs();}
   if(GOLF_R==='rounds'||req==='rounds'){GOLF_R='rounds';golfTabs();return renderRounds();}
+  if(GOLF_R==='gmap'||req==='gmap'){GOLF_R='gmap';golfTabs();return renderGolfMap();}
   if(!GOLF_R){const it=planFor(today()).items.find(i=>i.routine);GOLF_R=it?it.routine:'genie';GOLF_PART=it&&it.part||'';}
   golfTabs();
   const r=GOLF_R;const d=today();
@@ -397,7 +398,7 @@ async function openNextYB(){
 function closeYBList(){const el=$('yblist');if(el){el.classList.add('hidden');el.classList.remove('flex');}}
 function ybFromList(d){closeYBList();openYardageBook(d);}
 // 大きく3つ（トレーニング・飛距離・ラウンド）→ 押すと中の項目を選べる
-const GOLF_GROUPS={train:[['genie','パワールーティン'],['y1','ジム1'],['y2','ジム2'],['y3','ジム3'],['check','チェック']],dist:[['clubs','飛距離'],['swing','スイング'],['d300','300y']],round:[['rounds','ラウンド']]};
+const GOLF_GROUPS={train:[['genie','パワールーティン'],['y1','ジム1'],['y2','ジム2'],['y3','ジム3'],['check','チェック']],dist:[['clubs','飛距離'],['swing','スイング'],['d300','300y']],round:[['rounds','ラウンド'],['gmap','ゴルフ場マップ']]};
 const GOLF_LAST={dist:'swing'}; // 12/11 洋平さん：真ん中のタブは「スイング」・開くとスイングから
 function golfGroup(r){return Object.keys(GOLF_GROUPS).find(g=>GOLF_GROUPS[g].some(x=>x[0]===r))||'train';}
 function golfTabs(){const g=golfGroup(GOLF_R);GOLF_LAST[g]=GOLF_R;
