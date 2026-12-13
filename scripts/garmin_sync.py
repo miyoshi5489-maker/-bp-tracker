@@ -229,6 +229,11 @@ def sleep(api, prev):
                         except Exception:
                             return ''
                     naps.append({'t': nt, 'st': cv(st_), 'en': cv(en_)})
+        if not naps and i <= 2:
+            try:
+                naps = _nap_guess(api, d, dto)
+            except Exception as e:
+                print('昼寝の推定ができませんでした:', type(e).__name__)
         if naps:
             days[d]['nap'] = naps
         got += 1
@@ -236,6 +241,62 @@ def sleep(api, prev):
     days = {k: v for k, v in days.items() if k >= keep}
     print('睡眠：読んだ日', got, '・データなしの日', empty, '・エラー', errs, '・ためている日', len(days))
     return {'at': datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'), 'days': days}
+
+
+def _nap_guess(api, d, dto):
+    """昼寝の推定（12/13 洋平さん「ボディバッテリーからなんとなく察して」）。
+    Garminが昼寝を見つけなかった日だけ、日中にボディバッテリーが上がり続け、ストレスが「休んでいる」（0〜25）だった時間を昼寝とみなす。
+    条件：起きてから1時間後〜20時、15分〜3時間、+4以上、1時間あたり+6以上の上がり方（起きて静かにしているだけではほとんど上がらない）。
+    ログには件数だけ出す（数字は出さない）。"""
+    from datetime import datetime as _dt
+    res = api.get_stress_data(d) or {}
+    bb = res.get('bodyBatteryValuesArray') or []
+    sv = res.get('stressValuesArray') or []
+    if not bb:
+        try:
+            r2 = api.get_body_battery(d, d) or []
+            bb = (r2[0] if isinstance(r2, list) and r2 else r2 or {}).get('bodyBatteryValuesArray') or []
+        except Exception:
+            bb = []
+    pts = []
+    for e in bb:
+        if not isinstance(e, (list, tuple)) or len(e) < 2 or not isinstance(e[0], (int, float)):
+            continue
+        lv = e[2] if len(e) >= 3 and isinstance(e[2], (int, float)) else e[1] if isinstance(e[1], (int, float)) else None
+        if lv is not None:
+            pts.append((int(e[0]), lv))
+    pts.sort()
+    stress = sorted((int(e[0]), e[1]) for e in sv if isinstance(e, (list, tuple)) and len(e) >= 2 and isinstance(e[0], (int, float)) and isinstance(e[1], (int, float)))
+    wake = dto.get('sleepEndTimestampGMT')
+    lo = (wake + 3600000) if wake else None
+    def loc_h(ts):
+        return ((ts // 1000 + 9 * 3600) % 86400) / 3600
+    def rest_ok(a, b):
+        xs = [v for t, v in stress if a <= t <= b and v >= 0]
+        return (not xs) or sum(1 for v in xs if v <= 25) >= 0.7 * len(xs)
+    out, i = [], 0
+    while i < len(pts) - 1:
+        if pts[i + 1][1] <= pts[i][1]:
+            i += 1
+            continue
+        j = i
+        top = pts[i][1]
+        while j + 1 < len(pts) and pts[j + 1][1] >= top - 1:   # 途中の1だけの下がりは続きとみなす
+            j += 1
+            top = max(top, pts[j][1])
+        while j > i and pts[j][1] < top:   # 最後の下がった所は入れない
+            j -= 1
+        nxt = j + 1
+        while j > i and pts[j][1] == pts[j - 1][1]:   # 上がり終わったあとの平らな所は入れない
+            j -= 1
+        a, b = pts[i][0], pts[j][0]
+        gain, dur = pts[j][1] - pts[i][1], (b - a) / 1000
+        ok = (lo is None or a >= lo) and 9 <= loc_h(a) and loc_h(b) <= 20 and 900 <= dur <= 3 * 3600 and gain >= 4 and gain / (dur / 3600) >= 6 and rest_ok(a, b)
+        if ok:
+            out.append({'t': int(dur), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'g': gain})
+        i = nxt
+    print('昼寝の推定：', len(out), '回（ボディバッテリーの点', len(pts), '）')
+    return out
 
 
 BODY_ID = 900000000000000004    # からだ（Garminのフィットネス年齢・VO2max）を入れる行（date 2000-01-04）
