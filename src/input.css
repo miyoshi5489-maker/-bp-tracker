@@ -35,6 +35,7 @@
   .k-run{@apply bg-sky-soft text-sky}
   .k-gym{@apply bg-line text-fg}
   .k-pilates{@apply bg-plum-soft text-plum}
+  .k-mob{@apply bg-plum-soft text-plum}
   .k-off{@apply border border-line text-muted}
   .k-event{@apply bg-warn text-surface}
   .k-prep{@apply bg-warn-soft text-warn}

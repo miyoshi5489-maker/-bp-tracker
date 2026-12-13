@@ -161,8 +161,8 @@ function itemDone(it,a){
   if(it.kind==='prep')return a.golf.length?'done':null;
   return null;
 }
-const KIND_LABEL={genie:'パワールーティン',goltore:'ゴルトレ',run:'ラン',gym:'筋トレ',pilates:'ピラティス',off:'休み',event:'本番',prep:'調整'};
-const KIND_DOT={genie:'var(--accent)',goltore:'var(--sand)',run:'var(--sky)',gym:'var(--fg)',pilates:'var(--plum)',off:'var(--line)',event:'var(--warn)',prep:'var(--warn)'};
+const KIND_LABEL={genie:'パワールーティン',goltore:'ゴルトレ',run:'ラン',gym:'筋トレ',pilates:'ピラティス',mob:'ほぐし',off:'休み',event:'本番',prep:'調整'};
+const KIND_DOT={genie:'var(--accent)',goltore:'var(--sand)',run:'var(--sky)',gym:'var(--fg)',pilates:'var(--plum)',mob:'var(--plum)',off:'var(--line)',event:'var(--warn)',prep:'var(--warn)'};
 
 // ── ルーター（下のメニュー5つ＋ページ内の切り替え） ──
 const PAGES=['today','month','sleep','body','cond','golf','runstats','marathon'];
@@ -199,9 +199,12 @@ function headerCount(){}
 function chip(kind,text){return `<span class="chip k-${kind}">${esc(text||KIND_LABEL[kind]||kind)}</span>`;}
 function statusMark(st){if(st==='skip')return '<span class="text-xs font-bold text-muted">休み</span>';return st==='done'?'<span class="num text-sm font-bold text-accent">✓</span>':st==='part'?'<span class="num text-xs font-bold text-sand">途中</span>':'';}
 function actOpen(d){ACT_DATE=d;show('today');setTimeout(()=>{const b=$('act-box');b&&b.scrollIntoView({behavior:'smooth',block:'start'});},350);}
+function mobToggle(d){const k='mobdone:'+d;try{localStorage.getItem(k)==='1'?localStorage.removeItem(k):localStorage.setItem(k,'1');}catch(e){}const y=scrollY;show(CUR);setTimeout(()=>scrollTo(0,y),0);}
 function itemRow(it,a,withAction,d){
-  const st=a?itemDone(it,a):null;
+  const mobK=it.kind==='mob'&&d?'mobdone:'+d:null;let mobOn=false;if(mobK){try{mobOn=localStorage.getItem(mobK)==='1';}catch(e){}}
+  const st=mobK?(mobOn?'done':null):a?itemDone(it,a):null;
   let act='';
+  if(mobK&&withAction&&d<=today())act=`<button class="btn-sm" onclick="mobToggle('${d}')">${mobOn?'取り消す':'やった'}</button>`;
   if(withAction){
     if(it.routine)act=`<button class="btn-sm" onclick="show('golf',{routine:'${it.routine}${it.part?':'+it.part:''}'})">メニュー</button>`;
     else if(['run','gym','pilates','event'].includes(it.kind)&&d&&d<=today())act=`<button class="btn-sm" onclick="actOpen('${d}')">記録</button>`;
