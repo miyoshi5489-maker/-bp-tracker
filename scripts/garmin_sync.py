@@ -297,9 +297,12 @@ def _nap_guess(api, d, dto):
         nxt = j + 1
         while j > i and pts[j][1] == pts[j - 1][1]:   # 上がり終わったあとの平らな所は入れない
             j -= 1
-        a, b = pts[i][0], pts[j][0]
-        gain, dur = pts[j][1] - pts[i][1], (b - a) / 1000
-        ok = (lo is None or a >= lo) and 5 <= loc_h(a) and loc_h(b) <= 20 and 900 <= dur <= 3 * 3600 and gain >= 4 and (gain / (dur / 3600) >= 6 or (gain / (dur / 3600) >= 3 and _avg_st(a, b) <= 12)) and rest_ok(a, b)
+        s0 = i
+        while lo is not None and s0 < j and pts[s0][0] < lo:   # 起きて1時間以内の分は外し、その後ろだけ見る
+            s0 += 1
+        a, b = pts[s0][0], pts[j][0]
+        gain, dur = pts[j][1] - pts[s0][1], (b - a) / 1000
+        ok = (lo is None or a >= lo) and 4 <= loc_h(a) and loc_h(b) <= 20 and 900 <= dur <= 3 * 3600 and gain >= 4 and (gain / (dur / 3600) >= 6 or (gain / (dur / 3600) >= 3 and _avg_st(a, b) <= 12)) and rest_ok(a, b)
         if ok:
             out.append({'t': int(dur), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'g': gain, 'k': 'nidone' if wake and a - wake <= 3 * 3600000 else 'nap'})
         i = nxt
@@ -322,6 +325,17 @@ def _nap_guess(api, d, dto):
         else:
             i += 1
     out.sort(key=lambda n: n['st'])
+    mg = []   # 15分以内のすき間でつながる「休んだ」はまとめる
+    for n in out:
+        if mg and n.get('k') == 'rest' and mg[-1].get('k') == 'rest':
+            def mins(s):
+                return int(s[:2]) * 60 + int(s[3:]) if s else 0
+            if mins(n['st']) - mins(mg[-1]['en']) <= 15:
+                mg[-1]['en'] = n['en']
+                mg[-1]['t'] = (mins(n['en']) - mins(mg[-1]['st'])) * 60
+                continue
+        mg.append(n)
+    out = mg
     print('昼寝の推定：', len(out), '回（ボディバッテリーの点', len(pts), '）')
     # 日中のボディバッテリーとストレスを15分ごとに残す（本人だけが読める行・アプリで昼寝の見立てを確かめる）
     curve, last = [], None
