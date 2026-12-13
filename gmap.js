@@ -4,7 +4,8 @@
 //   行った：ラウンドの記録（roundList）から自動＋手で付けたもの（[GMAP] の行・id 900000000000000011）
 // ─────────────────────────────────────────────
 const GMAP_ID=900000000000000011;
-let GM_SEL=null,GM_OPEN=null,GM_Q='',GM_DATA=null,GM_ALL=false;
+const GM_HOME='28'; // 兵庫県
+let GM_SEL=GM_HOME,GM_OPEN=null,GM_Q='',GM_DATA=null,GM_ALL=false;
 const gmNorm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・･\-－ー〜~()（）]/g,'').replace(/俱/g,'倶')
   .replace(/(ゴルフ倶楽部|ゴルフクラブ|ゴルフ場|ゴルフコース|カントリー倶楽部|カンツリー倶楽部|カントリークラブ|カンツリークラブ|倶楽部|クラブ|gc|cc|golfclub|countryclub)$/,'');
 // OpenStreetMap にないゴルフ場（行った所から見つかったら足す）：[名前, 緯度, 経度, 市区町村, 公式サイト, 運営]（位置が分からない所は 0）
@@ -25,17 +26,21 @@ function gmVisits(recs){const t=today(),out={};
   Object.entries(gmUser().v||{}).forEach(([name,v])=>{const f=gmFind(name);const o=add(name,(v&&v.pc)||(f&&f.pc),v&&v.d,0,false);o.manual=true;o.d=o.d.filter(Boolean);});
   Object.values(out).forEach(o=>o.d.sort());
   return out;}
+function gmPlayed(visit){return Boolean(visit&&(visit.manual||visit.d.length));}
 function gmColor(n,plan){if(!n)return plan?'#fff3c4':'#dcd8cf';return n>=30?'#1b5e20':n>=10?'#2e7d32':n>=5?'#43a047':n>=2?'#81c784':'#c8e6c9';}
 async function renderGolfMap(){
   const el=$('golf-body');if(!GM_DATA)el.innerHTML='<div class="text-sm text-muted">地図を読み込み中…</div>';
   const recs=await getRecs();await gmLoad();
-  const V=gmVisits(recs);const played=Object.entries(V).filter(([,o])=>o.d.length);const plans=Object.entries(V).filter(([,o])=>!o.d.length&&o.plan);
+  const V=gmVisits(recs);const played=Object.entries(V).filter(([,o])=>gmPlayed(o));const plans=Object.entries(V).filter(([,o])=>!gmPlayed(o)&&o.plan);
   const cnt={},pl={};played.forEach(([,o])=>{if(o.pc)cnt[o.pc]=(cnt[o.pc]||0)+1;});plans.forEach(([,o])=>{if(o.pc)pl[o.pc]=1;});
   const prefN=Object.keys(cnt).length,total=Object.values(GM_DATA).reduce((p,l)=>p+l.length,0);
+  const homeCourses=new Set((GM_DATA[GM_HOME]||[]).map(c=>c[0]));
+  Object.entries(V).forEach(([name,visit])=>{if(visit.pc===GM_HOME)homeCourses.add(name);});
   const map=`<svg viewBox="${GMAP_VB}" class="block w-full" style="max-height:62vh">${GMAP_PREFS.map(([pc,ja,d])=>`<path d="${d}" fill="${gmColor(cnt[pc],pl[pc])}" stroke="${GM_SEL===pc?'#1b1b1b':'#fff'}" stroke-width="${GM_SEL===pc?1.6:.6}" stroke-linejoin="round" style="cursor:pointer" onclick="gmSel('${pc}')"><title>${ja}</title></path>`).join('')}</svg>`;
   const legend=[[0,'まだ'],[1,'1'],[2,'2〜4'],[5,'5〜9'],[10,'10〜29'],[30,'30〜']].map(([n,t])=>`<span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm" style="background:${gmColor(n)}"></i>${t}</span>`).join('')+`<span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm" style="background:#fff3c4;outline:1px solid #e0b000"></i>予定</span>`;
   const top=GMAP_PREFS.filter(([pc])=>cnt[pc]).sort((a,b)=>cnt[b[0]]-cnt[a[0]]).map(([pc,ja])=>`<button class="btn-sm" onclick="gmSel('${pc}')">${ja} ${cnt[pc]}</button>`).join('');
   el.innerHTML=`<h2 class="h2">🗾 ゴルフ場マップ</h2>
+  <button class="card w-full p-3 text-left" onclick="GM_SEL=null;gmSel(GM_HOME)"><b>ホームの県・兵庫県</b><span class="block">制覇 <b class="num text-[22px]">${cnt[GM_HOME]||0} / ${homeCourses.size}</b> か所</span></button>
   <div class="card grid grid-cols-3 gap-2 p-3 text-center">
     <div><div class="text-[11px] text-muted">行ったゴルフ場</div><b class="num text-[22px]">${played.length}</b><span class="text-[11px]"> か所</span></div>
     <div><div class="text-[11px] text-muted">都道府県</div><b class="num text-[22px]">${prefN}</b><span class="text-[11px]"> / 47</span></div>
@@ -46,10 +51,10 @@ async function renderGolfMap(){
   <div id="gm-pref">${GM_SEL?gmPrefHtml(GM_SEL,V):'<div class="text-center text-[12px] text-muted">都道府県を押すと、そこのゴルフ場が出ます</div>'}</div>
   <div class="text-[10px] text-muted">ゴルフ場の一覧：© OpenStreetMap の協力者（ODbL）。名前や場所がちがう・ない所があります。地図：svg-maps（CC BY 4.0）。</div>`;
   if(GM_Q)gmSearch();}
-function gmRow(c,pc,V){const o=V[c[0]];const on=o&&o.d.length,plan=o&&!on&&o.plan,open=GM_OPEN===c[0];
-  return `<div class="border-t border-line"><button class="flex w-full items-center gap-2 py-2.5 text-left text-[13.5px]" onclick="gmOpen(${JSON.stringify(c[0]).replace(/"/g,'&quot;')})"><span class="w-6 text-center">${on?'⛳':plan?'📅':'・'}</span><span class="flex-1"><b class="${on?'':'font-normal'}">${esc(c[0])}</b>${c[3]?`<small class="ml-1 text-muted">${esc(c[3])}</small>`:''}</span><span class="text-[11px] text-muted">${on?o.d.length+'回':plan?'予定':''}</span></button>${open?gmDetail(c,pc,o):''}</div>`;}
+function gmRow(c,pc,V){const o=V[c[0]];const on=gmPlayed(o),plan=o&&!on&&o.plan,open=GM_OPEN===c[0];
+  return `<div class="border-t border-line"><button class="flex w-full items-center gap-2 py-2.5 text-left text-[13.5px]" onclick="gmOpen(${JSON.stringify(c[0]).replace(/"/g,'&quot;')})"><span class="w-6 text-center">${on?'⛳':plan?'📅':'・'}</span><span class="flex-1"><b class="${on?'':'font-normal'}">${esc(c[0])}</b>${c[3]?`<small class="ml-1 text-muted">${esc(c[3])}</small>`:''}</span><span class="text-[11px] text-muted">${on?(o.d.length?o.d.length+'回':'訪問済み'):plan?'予定':''}</span></button>${open?gmDetail(c,pc,o):''}</div>`;}
 function gmDetail(c,pc,o){const [name,lat,lon,city,url,op]=c;const pref=(GMAP_PREFS.find(p=>p[0]===pc)||[])[1]||'';
-  const hist=o&&o.d.length?o.d.map((d,i)=>`<div>${d.replace(/-/g,'/')}${o.s[i]?`　<b class="num">${o.s[i]}</b>`:''}</div>`).join(''):'<div class="text-muted">まだ行っていません</div>';
+  const hist=o&&o.d.length?o.d.map((d,i)=>`<div>${d.replace(/-/g,'/')}${o.s[i]?`　<b class="num">${o.s[i]}</b>`:''}</div>`).join(''):o&&o.manual?'訪問済み（日付の記録なし）':'<div class="text-muted">まだ行っていません</div>';
   const enc=encodeURIComponent;const nm=JSON.stringify(name).replace(/"/g,'&quot;');
   return `<div class="mb-2 grid gap-2 rounded-xl bg-[var(--soft,#f6f5f2)] p-3 text-[12.5px]">
    <div><b>${esc(name)}</b><div class="text-muted">${esc(pref)}${city?'・'+esc(city):''}${op?'　運営：'+esc(op):''}</div></div>
@@ -63,8 +68,8 @@ function gmDetail(c,pc,o){const [name,lat,lon,city,url,op]=c;const pref=(GMAP_PR
    ${o&&o.manual?'':o&&o.d.length?'<div class="text-[11px] text-muted">ラウンドの記録から自動で⛳になっています。</div>':'<div class="text-[11px] text-muted">ラウンドの記録に入れた所は自動で⛳になります。昔行った所は「行った」で足せます。</div>'}</div>`;}
 function gmPrefHtml(pc,V){const p=GMAP_PREFS.find(x=>x[0]===pc);const list=(GM_DATA&&GM_DATA[pc])||[];
   const names=new Set(list.map(c=>c[0]));const extra=Object.entries(V).filter(([n,o])=>o.pc===pc&&!names.has(n)).map(([n])=>[n,0,0,'','','']);
-  const all=[...extra,...list];const on=all.filter(c=>V[c[0]]&&(V[c[0]].d.length||V[c[0]].plan)),off=all.filter(c=>!(V[c[0]]&&(V[c[0]].d.length||V[c[0]].plan)));
-  const k=on.filter(c=>V[c[0]].d.length).length;const pct=all.length?Math.round(k/all.length*100):0;
+  const all=[...extra,...list];const on=all.filter(c=>V[c[0]]&&(gmPlayed(V[c[0]])||V[c[0]].plan)),off=all.filter(c=>!(V[c[0]]&&(gmPlayed(V[c[0]])||V[c[0]].plan)));
+  const k=on.filter(c=>gmPlayed(V[c[0]])).length;const pct=all.length?Math.round(k/all.length*100):0;
   return `<div class="card px-4 py-3"><div class="flex items-baseline justify-between"><b class="text-[17px]">${p[1]}</b><span class="text-[12px]">制覇 <b class="num">${k}</b> / ${all.length}（${pct}%）</span></div>
    <div class="my-2 h-2 overflow-hidden rounded-full bg-[#ecebe7]"><div class="h-full bg-[#2e7d32]" style="width:${pct}%"></div></div>
    ${on.map(c=>gmRow(c,pc,V)).join('')}
