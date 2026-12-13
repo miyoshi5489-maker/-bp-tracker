@@ -170,8 +170,6 @@ function planDay(s){
   }
 
   if(ph.id==='after'){items.push(it('off','回復期',{detail:'2週間は軽めに'}));}
-  // 12/13 洋平さん：しゃがむ検査（腕を上げて深くしゃがむ）が引っかかった→前傾が起きる・骨盤が前に出る対策として毎日6分（TPI・FMS）
-  if(s>='2026-12-13')items.push(it('mob','しゃがみの可動域（6分）',{detail:'①足首：壁から足先10cm、かかとをつけたまま、ひざを壁に当てる 左右30秒×2（届かなければ足を近づける。10cmで届くのが目安）\n②90/90：座って両ひざを90°に曲げ、ひざを左右にパタンと倒す 10往復（背すじは立てたまま）\n③深くしゃがんで止まる：柱かドアの枠につかまり、かかとを床につけたまま30秒×3（胸を張る・ひざはつま先の向き）',extra:'2週ごとに腕を上げてしゃがむ検査をやり直す。打つ前のウォームアップにも'}));
   return{phase:ph,items,note};
 }
 
@@ -223,7 +221,7 @@ const weekAt=(w,R)=>{const st=sub330Status(R);const o=st.on&&w.mon>=st.from&&SUB
 const runWeeks=R=>RUN_WEEKS.map(w=>weekAt(w,R));
 const runWeek=s=>{const w=RUN_WEEKS.find(w=>w.mon===mondayOf(s));return w?weekAt(w):null;};
 const weekText=w=>{const P=paceAt(w.mon);return w.key.map(k=>`${k[0]} ${k[1]}（${k[2](P)}）`).join('／')+'／'+w.easy+`（${P.easy}）`;};
-function planFor(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.phase)return p;
+function planFor0(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.phase)return p;
   const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label)));
   // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
   const shoe=shoeNote(w);
@@ -232,6 +230,9 @@ function planFor(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.ph
   else if(dd&&!dd.done.length)items.push(it('off','ランはお休み',{detail:dd.blocked?'ゴルフの日・前日':'今週のメニューはほかの日'}));
   return {...p,items};}
 
+
+// 12/13 洋平さん：しゃがむ検査（腕を上げて深くしゃがむ）が引っかかった→前傾が起きる・骨盤が前に出る対策として毎日6分（TPI・FMS）。特別な日も含めて毎日出す
+function planFor(s){const r=planFor0(s);if(s<'2026-12-13'||s===RACE)return r;return {...r,items:[...(r.items||[]),it('mob','しゃがみの可動域（6分）',{detail:'①足首：壁から足先10cm、かかとをつけたまま、ひざを壁に当てる 左右30秒×2（届かなければ足を近づける。10cmで届くのが目安）\n②90/90：座って両ひざを90°に曲げ、ひざを左右にパタンと倒す 10往復（背すじは立てたまま）\n③深くしゃがんで止まる：柱かドアの枠につかまり、かかとを床につけたまま30秒×3（胸を張る・ひざはつま先の向き）',extra:'2週ごとに腕を上げてしゃがむ検査をやり直す。打つ前のウォームアップにも'})]};}
 
 // ── 週プランを毎日のメニューにする（12/3 洋平さんの指示）。走った記録（距離・ペース・心拍）を見て、残りの日を毎回組み直し、
 //   前の週の達成率・心拍・急な増え方から、その週の量を自動で調整する。
