@@ -60,7 +60,7 @@ function swcCard(club,S){const ss=SWING_POSE.filter(x=>x.club===club);const cur=
  const n=SWING_POSE.reduce((p,x)=>p+x.swings.length,0),lv=Math.floor(n/10)+1;const a=cur.avg,tm=v._tm;
  const why={addr:`構えた時の右ひざ ${Math.round(a.kr_addr)}°（目安160〜165°＝両ひざとも15〜20°曲げる・180°＝まっすぐ）`,tempo:`バック ${a.back.toFixed(2)}秒：ダウン ${a.down.toFixed(2)}秒＝${a.tempo.toFixed(1)}：1（ツアーは3：1・ダウン0.25〜0.30秒）`,
   keep:`構え→インパクトで前傾 ${a.spine_chg>0?'+':''}${a.spine_chg.toFixed(1)}°（ツアーはほぼ0〜3°）・頭 ${a.head>0?'+':''}${a.head.toFixed(1)}cm`,pelvis:`インパクトでお尻がボール側へ ${a.pelvis_imp.toFixed(1)}cm（ツアーは99%が出ない＝0cm以下）`,
-  wrist:'正面からの動画で測ります（まだ測っていない）',dist:tm.v!=null?`${tm.k==='1W'?'ドライバー':'4U'}のトータル ${tm.v}y（ツアー平均300y・スクラッチ260y・HC10 233y／トラックマン ${+tm.date.slice(5,7)}/${+tm.date.slice(8)}・直近2週間）`:`直近2週間のトラックマンの記録なし${tm.raw?`（前回 ${tm.raw}y）`:''}`};
+  wrist:'正面からの動画で測ります（まだ測っていない）',dist:!SWC_T.dist[tm.k]?'アイアン・ウェッジは飛距離の物差しがまだないので点を付けない':tm.v!=null?`${({'1W':'ドライバー','3H':'3U','4H':'4U','5H':'5U'})[tm.k]||tm.k}のトータル ${tm.v}y（${tm.k==='1W'?'ツアー平均300y・スクラッチ260y・HC10 233y':'4Uの表（ドライバーの0.78倍）を1番手ずらした目安'}／トラックマン ${+tm.date.slice(5,7)}/${+tm.date.slice(8)}・直近2週間）`:`直近2週間のトラックマンの記録なし${tm.raw?`（前回 ${tm.raw}y）`:''}`};
  const sk=Object.keys(SWC_BADGE).filter(k=>v[k]!=null&&v[k]>=80&&(k==='dist'||(b&&b[k]!=null&&b[k]>=80)));
  const fmt=x=>x==null?'—':x.toFixed(1);
  return `<div class="card shrink-0 p-4" style="width:100%;scroll-snap-align:center"><div class="flex items-start justify-between gap-2"><div><div class="text-[10.5px] tracking-widest text-muted">SWING CARD</div><b class="text-[18px]">${esc(club)}</b>
