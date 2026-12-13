@@ -7,7 +7,10 @@ const GMAP_ID=900000000000000011;
 let GM_SEL=null,GM_OPEN=null,GM_Q='',GM_DATA=null,GM_ALL=false;
 const gmNorm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・･\-－ー〜~()（）]/g,'').replace(/俱/g,'倶')
   .replace(/(ゴルフ倶楽部|ゴルフクラブ|ゴルフ場|ゴルフコース|カントリー倶楽部|カンツリー倶楽部|カントリークラブ|カンツリークラブ|倶楽部|クラブ|gc|cc|golfclub|countryclub)$/,'');
-async function gmLoad(){if(GM_DATA)return GM_DATA;try{const r=await fetch('golfcourses.json?v='+(window.SW_V||''));GM_DATA=r.ok?await r.json():{};}catch(e){GM_DATA={};}return GM_DATA;}
+// OpenStreetMap にないゴルフ場（行った所から見つかったら足す）：[名前, 緯度, 経度, 市区町村, 公式サイト, 運営]（位置が分からない所は 0）
+const GM_EXTRA={'28':[['東条湖カントリー倶楽部',0,0,'加東市','','']]};
+async function gmLoad(){if(GM_DATA)return GM_DATA;try{const r=await fetch('golfcourses.json?v='+(window.SW_V||''));GM_DATA=r.ok?await r.json():{};}catch(e){GM_DATA={};}
+  Object.entries(GM_EXTRA).forEach(([pc,l])=>{const a=GM_DATA[pc]||(GM_DATA[pc]=[]);l.forEach(c=>{if(!a.some(x=>x[0]===c[0]))a.push(c);});a.sort((x,y)=>x[0]<y[0]?-1:1);});return GM_DATA;}
 function gmUser(){return window.GMAP_USER||{v:{}};}
 async function gmSave(u){window.GMAP_USER=u;await upsertRec({id:GMAP_ID,date:'2000-01-11',cat:'run',exercises:[],note:'[GMAP]'+JSON.stringify(u)});}
 // 全国のゴルフ場から名前で探す
@@ -22,7 +25,7 @@ function gmVisits(recs){const t=today(),out={};
   Object.entries(gmUser().v||{}).forEach(([name,v])=>{const f=gmFind(name);const o=add(name,(v&&v.pc)||(f&&f.pc),v&&v.d,0,false);o.manual=true;o.d=o.d.filter(Boolean);});
   Object.values(out).forEach(o=>o.d.sort());
   return out;}
-function gmColor(n,plan){if(!n)return plan?'#fff3c4':'#ecebe7';return n>=30?'#1b5e20':n>=10?'#2e7d32':n>=5?'#43a047':n>=2?'#81c784':'#c8e6c9';}
+function gmColor(n,plan){if(!n)return plan?'#fff3c4':'#dcd8cf';return n>=30?'#1b5e20':n>=10?'#2e7d32':n>=5?'#43a047':n>=2?'#81c784':'#c8e6c9';}
 async function renderGolfMap(){
   const el=$('golf-body');if(!GM_DATA)el.innerHTML='<div class="text-sm text-muted">地図を読み込み中…</div>';
   const recs=await getRecs();await gmLoad();
@@ -54,7 +57,7 @@ function gmDetail(c,pc,o){const [name,lat,lon,city,url,op]=c;const pref=(GMAP_PR
    <div class="flex flex-wrap gap-1.5">
     ${o&&o.manual?`<button class="btn-sm" onclick="gmMark(${nm},'${pc}',false)">「行った」を消す</button>`:`<button class="btn-sm" onclick="gmMark(${nm},'${pc}',true)">⛳ 行った</button>`}
     ${url?`<a class="btn-sm" href="${esc(url)}" target="_blank" rel="noopener">公式サイト</a>`:''}
-    <a class="btn-sm" href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener">地図</a>
+    <a class="btn-sm" href="https://www.google.com/maps/search/?api=1&query=${lat?lat+','+lon:enc(name+' '+pref)}" target="_blank" rel="noopener">地図</a>
     <a class="btn-sm" href="https://www.google.com/search?q=${enc(name+' '+pref+' ゴルフ場')}" target="_blank" rel="noopener">調べる</a>
     <a class="btn-sm" href="https://www.youtube.com/results?search_query=${enc(name+' ラウンド')}" target="_blank" rel="noopener">動画</a></div>
    ${o&&o.manual?'':'<div class="text-[11px] text-muted">ラウンドの記録に入れた所は自動で⛳になります。昔行った所は「行った」で足せます。</div>'}</div>`;}
@@ -66,7 +69,7 @@ function gmPrefHtml(pc,V){const p=GMAP_PREFS.find(x=>x[0]===pc);const list=(GM_D
    <div class="my-2 h-2 overflow-hidden rounded-full bg-[#ecebe7]"><div class="h-full bg-[#2e7d32]" style="width:${pct}%"></div></div>
    ${on.map(c=>gmRow(c,pc,V)).join('')}
    ${off.length?`<button class="mt-1 w-full py-2 text-[12.5px] text-muted" onclick="GM_ALL=!GM_ALL;renderGolfMap()">${GM_ALL?'▲ 行っていない所をとじる':`▼ 行っていない所 ${off.length}か所`}</button>${GM_ALL?off.map(c=>gmRow(c,pc,V)).join(''):''}`:''}
-   ${!list.length?'<div class="py-2 text-[12px] text-muted">ゴルフ場の一覧を準備中です（毎回の取り込みで入ります）。</div>':''}</div>`;}
+   <div class="mt-2 flex gap-1.5 border-t border-line pt-2"><input id="gm-add" class="inp flex-1 !py-1.5 text-[13px]" placeholder="一覧にないゴルフ場を足す（名前）"><button class="btn-sm" onclick="const v=$('gm-add').value.trim();if(v)gmMark(v,'${pc}',true)">⛳ 行った</button></div></div>`;}
 function gmSel(pc){GM_SEL=GM_SEL===pc?null:pc;GM_OPEN=null;GM_ALL=false;renderGolfMap().then(()=>{const e=$('gm-pref');if(GM_SEL&&e)e.scrollIntoView({block:'start',behavior:'smooth'});});}
 function gmOpen(name){GM_OPEN=GM_OPEN===name?null:name;const y=scrollY;renderGolfMap().then(()=>scrollTo(0,y));}
 async function gmMark(name,pc,on){const u=JSON.parse(JSON.stringify(gmUser()));u.v=u.v||{};if(on)u.v[name]={pc,d:''};else delete u.v[name];await gmSave(u);const y=scrollY;await renderGolfMap();scrollTo(0,y);}
