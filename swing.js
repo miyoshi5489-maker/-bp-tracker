@@ -7,7 +7,8 @@ const SWING_LOG=[
        {t:'③テイクバックの内側（10/7の秋野コーチの1番の指摘・継続）',d:'3Uの動画で、クラブが腰の高さに来た時にヘッドが右ももの横＝赤い線（ホーゼル→右ひじ）より内側にある。'}],
   drill:'アイアンは「イチ・ニ・サン」でゆっくり上げきってから「シ」で打つ（バックスイングを今の0.45秒→0.6秒に）。始動はヘッドを手より外に置いたまま、まっすぐ後ろへ30cm。',
   todo:['アイアン：「イチ・ニ・サン・シ」のリズムで10球','始動30cmはヘッドを手の外に置く（鏡か動画で確かめる）','構えの右ひざは今の曲げ方を続ける','次は正面からも同じ番手で撮る'],
-  imgs:[['img/swing/20261213_3h_line.jpg','3U（後ろ）。赤い線＝構えた時のクラブの付け根→右ひじ（線の位置は画面から目で合わせた目安）']]},
+  front:'正面（ドライバー4回）：インパクトで右ひざは構えた時の体のまん中の線より右（後ろ側）に残る（−7〜−15cm）。ただし腰は目標側へ11〜15cm、頭も4〜10cm目標側へ動く（突っ込み気味）。正面のアイアン（2本）は右ひざが線の近くまで出る（−0〜−8cm）。正面は撮る向きが違うので、テンポの比は後ろの数字とは比べない（ダウンは0.30〜0.33秒で同じ）。',
+  imgs:[['img/swing/20261213_3h_line.jpg','3U（後ろ）。赤い線＝構えた時のクラブの付け根→右ひじ（線の位置は画面から目で合わせた目安）'],['img/swing/20261213_dr_front.jpg','ドライバー（正面）。赤い線＝構えた時の体のまん中']]},
  {date:'2026-12-11',title:'数字で見た（後ろ・ドライバー3回／ユーティリティ5回）：前傾が起きる・テンポが速い・右ひざがまっすぐ',src:'練習動画2本の自動解析（体の17点・身長178cmで合わせた目安）',
   good:['骨盤がボール側に出にくい：ドライバーは平均+1.5cm（基準2.5cm以内◎）','頭が上がらない：インパクトで頭は少し下がる方向（起き上がりの頭の動きはない）','ダウンスイングの時間は0.32〜0.37秒で、特別に遅くはない'],
   fix:[{t:'①前傾が起きる（10/3の「伸び上がり」と同じ）',d:'構え→インパクトで背骨が起きる：ドライバー平均−6°、ユーティリティ平均−9.5°（基準±5°以内）。ユーティリティの方が大きい。'},
@@ -308,6 +309,7 @@ function renderSwing(){
     ${(s.imgs||[]).map(([u,c])=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(c)}" class="w-full rounded-lg" loading="lazy"><div class="mt-1 text-[11px] text-muted">${esc(c)}（タップで拡大）</div></a>`).join('')}
     <div class="rounded-lg bg-warn-soft px-3 py-2"><div class="mb-1 text-[13px] font-bold text-warn">直すところ</div>
      <ol class="grid gap-2">${s.fix.map((x,i)=>`<li class="text-[13px] leading-snug"><b>${i+1}. ${esc(x.t)}</b><div class="text-muted">${esc(x.d)}</div></li>`).join('')}</ol></div>
+    ${s.front?`<div class="rounded-lg border border-line px-3 py-2"><div class="mb-1 text-[13px] font-bold">正面から</div><div class="text-[13px] leading-snug">${esc(s.front)}</div></div>`:''}
     <div class="rounded-lg bg-accent-soft px-3 py-2"><div class="mb-1 text-[13px] font-bold text-accent">次の練習</div><div class="text-[13px] leading-snug">${esc(s.drill)}</div></div>
     ${s.todo?`<div class="rounded-lg border border-line px-3 py-2"><div class="mb-1 text-[13px] font-bold">次回までのチェックリスト</div><div class="grid gap-1">${s.todo.map((t,i)=>{const k='swtodo:'+s.date+':'+i;let on=false;try{on=localStorage.getItem(k)==='1';}catch{}return `<label class="flex items-start gap-2 text-[13px] leading-snug"><input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0" ${on?'checked':''} onchange="try{localStorage.setItem('${k}',this.checked?'1':'0')}catch{}"><span>${esc(t)}</span></label>`;}).join('')}</div></div>`:''}
     ${s.coach?`<div class="px-1"><div class="mb-1 text-[13px] font-bold">コーチのドリルの意味</div><dl class="grid gap-1.5">${s.coach.map(([a,b])=>`<div class="text-[13px] leading-snug"><dt class="font-bold">${esc(a)}</dt><dd class="text-muted">${esc(b)}</dd></div>`).join('')}</dl></div>`:''}
