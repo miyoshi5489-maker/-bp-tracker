@@ -307,20 +307,30 @@ def _nap_guess(api, d, dto):
             out.append({'t': int(dur), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'g': gain, 'k': 'nidone' if wake and a - wake <= 3 * 3600000 else 'nap'})
         i = nxt
     # 2つ目：ボディバッテリーが下がらず45分以上止まり、ストレスが休んでいる（平均25以下）＝横になって休んだ・うとうと（12/13 洋平さんの昼寝はこの形）
+    # 3分ごとの値はゆれるので、前後2点ずつ（約15分）の真ん中の値でならしてから見る（12/13：11〜12時の昼寝が細かいゆれで切れていた）
+    sm = []
+    for k in range(len(pts)):
+        w = sorted(v for _, v in pts[max(0, k - 2):k + 3])
+        sm.append((pts[k][0], w[len(w) // 2]))
     i = 0
-    while i < len(pts):
-        a = pts[i][0]
+    while i < len(sm):
+        a = sm[i][0]
         if (lo is not None and a < lo) or not (9 <= loc_h(a) <= 20):
             i += 1
             continue
-        j, mn, mx = i, pts[i][1], pts[i][1]
-        while j + 1 < len(pts) and max(mx, pts[j + 1][1]) - min(mn, pts[j + 1][1]) <= 1 and loc_h(pts[j + 1][0]) <= 20:
+        j, mn, mx = i, sm[i][1], sm[i][1]
+        while j + 1 < len(sm) and max(mx, sm[j + 1][1]) - min(mn, sm[j + 1][1]) <= 1 and loc_h(sm[j + 1][0]) <= 20:
             j += 1
-            mn, mx = min(mn, pts[j][1]), max(mx, pts[j][1])
-        b = pts[j][0]
+            mn, mx = min(mn, sm[j][1]), max(mx, sm[j][1])
+        b = sm[j][0]
+        k0 = i
+        while k0 < j and sm[k0][1] > sm[j][1]:   # まだ下がっている途中は外し、止まった所から数える
+            k0 += 1
+        a = sm[k0][0]
         xs = [v for t, v in stress if a <= t <= b and v >= 0]
-        if (b - a) >= 45 * 60000 and xs and sum(xs) / len(xs) <= 25:
-            out.append({'t': int((b - a) / 1000), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'k': 'rest'})
+        av = sum(xs) / len(xs) if xs else 99
+        if (b - a) >= 45 * 60000 and av <= 25:
+            out.append({'t': int((b - a) / 1000), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'k': 'rest', 's': round(av)})
             i = j + 1
         else:
             i += 1
