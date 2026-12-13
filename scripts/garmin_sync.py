@@ -229,13 +229,18 @@ def sleep(api, prev):
                         except Exception:
                             return ''
                     naps.append({'t': nt, 'st': cv(st_), 'en': cv(en_)})
-        if not naps and i <= 2:
+        if i <= 2:
             try:
-                naps = _nap_guess(api, d, dto)
+                g_ = _nap_guess(api, d, dto)
+                if not naps:
+                    naps = g_
             except Exception as e:
                 print('昼寝の推定ができませんでした:', type(e).__name__)
         if naps:
             days[d]['nap'] = naps
+        if i <= 2 and getattr(_nap_guess, 'curve', None):
+            days[d]['bbc'] = _nap_guess.curve
+            _nap_guess.curve = None
         got += 1
     keep = (today - timedelta(days=90)).isoformat()
     days = {k: v for k, v in days.items() if k >= keep}
@@ -296,6 +301,15 @@ def _nap_guess(api, d, dto):
             out.append({'t': int(dur), 'st': _hm(a + 9 * 3600000), 'en': _hm(b + 9 * 3600000), 'est': 1, 'g': gain})
         i = nxt
     print('昼寝の推定：', len(out), '回（ボディバッテリーの点', len(pts), '）')
+    # 日中のボディバッテリーとストレスを15分ごとに残す（本人だけが読める行・アプリで昼寝の見立てを確かめる）
+    curve, last = [], None
+    for t, lv in pts:
+        h = loc_h(t)
+        if 5 <= h <= 23 and (last is None or t - last >= 15 * 60000):
+            xs = [v for tt, v in stress if t - 7.5 * 60000 <= tt <= t + 7.5 * 60000 and v >= 0]
+            curve.append([_hm(t + 9 * 3600000), lv, round(sum(xs) / len(xs)) if xs else None])
+            last = t
+    _nap_guess.curve = curve
     return out
 
 
