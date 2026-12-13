@@ -1,0 +1,23 @@
+# 全国のゴルフ場の一覧（golfcourses.json）を OpenStreetMap から作る（12/13 洋平さん：ゴルフ場マップ）。scripts/golf_courses.py を変えた時と、手で動かした時だけ。
+name: golf-courses
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/golf_courses.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: {group: golf-courses, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: ゴルフ場の一覧を作る
+        run: python3 scripts/golf_courses.py
+      - name: 保存
+        run: |
+          git config user.name "golf-courses"; git config user.email "actions@users.noreply.github.com"
+          git add golfcourses.json
+          git diff --cached --quiet || (git commit -m "全国のゴルフ場の一覧（OpenStreetMap） [skip ci]" && git pull --rebase -X theirs && git push)
