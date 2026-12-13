@@ -13,7 +13,7 @@ function swcRadar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i
   return `<svg viewBox="0 0 220 200" class="mx-auto w-full" style="max-width:240px">${grid}<polygon points="${shape}" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="2"/>${lab}</svg>`;}
 const SWC_KEY='yohei_swing_scale';
 const SWC_AB=[['addr','アドレス'],['tempo','テンポ'],['keep','前傾キープ'],['pelvis','腰の回転'],['wrist','手首'],['dist','飛距離']];
-const SWC_TM={'ドライバー':'1W'}; // それ以外（ユーティリティ）は 4H
+const SWC_TM={'ドライバー':'1W','3H':'3H','5H':'5H','9I':'9I','PW':'PW','52°':'52°','58°':'58°'}; // それ以外（ユーティリティ）は 4H。アイアン・ウェッジは飛距離の物差しがないので飛距離の点は付けない
 const swcLin=(v,full,zero)=>{if(v==null||isNaN(v))return null;const t=(v-zero)/(full-zero);return Math.round(Math.max(0,Math.min(1,t))*1000)/10;};
 // 両側に基準がある項目：lo〜hi なら100点、外れたら1単位ごとに k 点下がる
 const swcBand=(v,lo,hi,k)=>v==null?null:Math.max(0,Math.round((100-(v<lo?lo-v:v>hi?v-hi:0)*k)*10)/10);
@@ -37,7 +37,9 @@ const SWC_T={
  // 飛距離（トラックマンのトータル）：PGAツアー平均約300y（TrackMan 2023・PGA TOUR 2024）、スクラッチ約260y・HC10 約232y（Golf Digest／Arccos）、HC10 235y・HC20 205y・HC30 175y（USGA 2023）
  dist:{'1W':[[150,30],[175,50],[205,60],[233,70],[260,80],[300,90],[320,100]],
   // ユーティリティ：ドライバーの約0.78倍（洋平さんの4U÷1W：11/23〜12/1は189÷242、12/11は181÷238でどちらも約0.77〜0.78）
-  '4H':[[117,30],[137,50],[160,60],[182,70],[203,80],[234,90],[250,100]]}};
+  '4H':[[117,30],[137,50],[160,60],[182,70],[203,80],[234,90],[250,100]],
+  // 3U・5Uは4Uの表を1番手（約10y）ずらした目安（12/13から番手ごとのカード）
+  '3H':[[127,30],[147,50],[170,60],[192,70],[213,80],[244,90],[260,100]],'5H':[[107,30],[127,50],[150,60],[172,70],[193,80],[224,90],[240,100]]}};
 const SWC_SC={std:{label:'レベル基準'}};
 function swcScale(){return 'std';}
 function swcSet(){if(typeof renderGolf==='function')renderGolf();}
