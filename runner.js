@@ -93,7 +93,7 @@ function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
     return {name:p.name,up:Math.round(upOk*10)/10,days,pen,pt:Math.round((upOk+days*3-pen)*10)/10};}).sort((a,b)=>b.pt-a.pt);}
 function people(){const upOf=n=>{const m=String(n||'').match(/上り\s*(\d+)m/);return m?+m[1]:null;};
   const me={key:'me',name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0,up:upOf(r.note)}))};
-  const FL=window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
+  const FL=window.runningFriends ? window.runningFriends() : window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
   const FR=((window.FRIEND_REC||{}).people)||[];const recOf=p=>p.self?null:(p.rec||(FR.find(x=>x.gname===p.name||x.name===p.name)||{}).rec||null);
   const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>{const R=(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,cad:+r.cad||0,up:r.up!=null?+r.up:null}));R.rec=recOf(p);return {key:p.name,name:NM[p.name]||p.name,me:p.self?'self':false,R};}):[];
   return window.FRIEND_MODE?fr:[me,...fr];} /* 仲間のページ（friend.html）では本人だけ */

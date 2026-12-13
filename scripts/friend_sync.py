@@ -160,6 +160,7 @@ def main():
     now = datetime.now(JST).strftime('%Y-%m-%d %H:%M')
     since = (date.today() - timedelta(days=400)).isoformat()
     people = [{'uid': OWNER, 'name': '洋平さん', 'goal': '3:30', 'runs': _runs(OWNER, since)}]
+    shared_runs = []
     frec = []   # 12/11 回復力を仲間に見せると本人が選んだ人だけ（[GOAL] の shareRec）
     ok = ng = 0
     for u in friends:
@@ -209,6 +210,9 @@ def main():
             except Exception as e:
                 print('友だちの記録を送れませんでした:', type(e).__name__)
         person = {'uid': uid, 'name': goal.get('name') or (u.get('email') or '').split('@')[0], 'goal': goal.get('goal') or '', 'runs': _runs(uid, since)}
+        if goal.get('shareRuns') is True and person['runs']:
+            shared_runs.append({'name': goal.get('name') or '仲間',
+                                'runs': person['runs']})
         if goal.get('shareRec'):
             rec = _rec7((sl or {}).get('days') or (N.get('[SLEEP]') or {}).get('days') or {})
             if rec:
@@ -222,7 +226,7 @@ def main():
         body = {'at': now, 'people': [{**{'uid': p['uid'], 'name': p['name'], 'goal': p['goal'], 'runs': p['runs']}, **({'rec': p['rec']} if p.get('rec') else {})} for p in people if p['uid'] != u['id']]}
         share.append(_row(u['id'], B + 4, '2000-01-01', '[FRIENDS]' + json.dumps(body, ensure_ascii=False, separators=(',', ':'))))
     # 洋平さんのアプリの仲間のカード用（回復力を見せると選んだ人だけ）
-    share.append(_row(OWNER, FREC_ID, '2000-01-10', '[FREC]' + json.dumps({'at': now, 'people': frec}, ensure_ascii=False, separators=(',', ':'))))
+    share.append(_row(OWNER, FREC_ID, '2000-01-10', '[FREC]' + json.dumps({'at': now, 'people': frec, 'sharedRuns': shared_runs}, ensure_ascii=False, separators=(',', ':'))))
     if share:
         try:
             G.http('POST', G.SB_URL + '/rest/v1/training_logs', share, {**_svc(), 'Prefer': 'resolution=merge-duplicates'})

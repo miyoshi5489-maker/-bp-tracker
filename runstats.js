@@ -1,3 +1,15 @@
+window.runningFriends = function() {
+  const live = window.RUN_FRIENDS_LIVE;
+  const shared = window.FRIEND_REC;
+  if (window.FRIEND_MODE || !shared?.sharedRuns?.length) return live;
+  const people = [...(live?.people || [])];
+  for (const friend of shared.sharedRuns) {
+    const index = people.findIndex(p => !p.me && friend.name !== '仲間' && p.name === friend.name);
+    if (index < 0) people.push(friend);
+    else people[index] = {...people[index], ...friend};
+  }
+  return {...live, at: live?.at || shared.at, people};
+};
 // ─────────────────────────────────────────────
 // ラン：篠山マラソン 3時間30分切り だけを考えたページ（記録はGarminから自動）
 // ─────────────────────────────────────────────
@@ -106,7 +118,7 @@ window.renderRunStats=async function(){
   const gap=main?main-GOAL:null;
   const hist=runs.filter(r=>r.runDist>=1&&r.runTime>0).slice(-8).reverse(); // 1km以上のランは全部出す（12/4 洋平さん：1.5kmのジョグが出ない）
   const fShow=(()=>{try{return localStorage.getItem('yohei_run_friends')!=='0';}catch{return true;}})();
-  const FL=window.RUN_FRIENDS_LIVE;
+  const FL=window.runningFriends();
   // 関門
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
   const gates=[
@@ -168,7 +180,7 @@ window.renderRunStats=async function(){
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><div style="background:var(--sky-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--sky)">直近7日</div><div class="num text-[15px] font-bold" style="color:var(--sky)">${f.w7n}回・${km1(f.w7km)}km</div></div><div style="background:var(--accent-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--accent)">今月</div><div class="num text-[15px] font-bold" style="color:var(--accent)">${km1(f.month)}km</div></div><div style="background:var(--sand-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--sand)">6週の最長</div><div class="num text-[15px] font-bold" style="color:var(--sand)">${km1(f.longest)}km</div></div></div>
       <div class="mt-2" style="border-radius:14px;padding:10px 12px;background:var(--plum-soft);cursor:pointer" onclick="predFriend('${esc(f.name)}')"><div class="flex items-baseline justify-between gap-2"><span class="text-[12px] font-bold" style="color:var(--plum)">フルの予想 <span class="font-normal text-muted">${(window.PRED_OPEN||{})[f.name]?'▲ グラフを閉じる':'▼ タップで推移のグラフ'}</span></span><b class="num text-[22px]" style="color:var(--plum)">${f.pro?fmtT(f.pro):'情報なし'}</b></div><div class="text-[11.5px] text-muted">${esc(proWhy(f))||'直近の練習が少なく計算できません'}</div></div>
       ${(window.PRED_OPEN||{})[f.name]?predChart(p.me?MEPR:(p.runs||[]),t,{id:'f'+(p.me?'me2':String(f.name).length+'_'+encodeURIComponent(f.name).replace(/%/g,'')),color:'var(--plum)',compact:1}):''}${f.recent.length?`<div class="mt-1 text-[12px] text-muted">${f.recent.map(r=>`${md(r.d)} ${km1(r.km)}km ${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')}</div>`:''}${window.runnerButton?runnerButton(p.me?'me':p.name,t):''}</div>`;}).join('')}
-    <p class="text-[11px] text-muted">Garminのランニングチャレンジと2人のランから1時間ごとに自動で更新（${md(FL.at.slice(0,10))} ${FL.at.slice(11)||''}）。予想の出し方は洋平さんと同じ（上の「予想タイムの出し方」）。</p>`
+    <p class="text-[11px] text-muted">Garminのチャレンジ更新（${md(FL.at.slice(0,10))} ${FL.at.slice(11)||''}）。予想の出し方は洋平さんと同じ（上の「予想タイムの出し方」）。</p>`
     :'<div class="card p-4 text-[13px] text-muted">Garminのチャレンジをまだ読み込めていません（1時間ごとに自動で読みます）。</div>'):''}
   </div>
 

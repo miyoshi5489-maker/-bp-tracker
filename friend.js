@@ -16,7 +16,14 @@ function weekKm(R,t){const out=[];let mon=mondayOf(t);for(let i=0;i<8;i++){const
 function bars(L,lab){const mx=Math.max(1,...L.map(x=>x[1]));return `<div class="grid gap-1">${L.map(([k,v])=>`<div class="flex items-center gap-2 text-[12px]"><span class="w-16 shrink-0 text-muted">${lab(k)}</span><div class="h-3 rounded" style="width:${Math.max(2,v/mx*100)}%;background:var(--accent)"></div><span class="num">${km1(v)}km</span></div>`).join('')}</div>`;}
 window.renderRunStats=function(){if(typeof ACC!=='undefined'&&ACC)renderAcc();};
 const SB='https://nuqhddzwjknoxrykfcrb.supabase.co';
-const toSec=v=>{const m=String(v||'').trim().match(/^(\d):(\d{2})(?::(\d{2}))?$/);return m?(+m[1])*3600+(+m[2])*60+(+(m[3]||0)):null;};
+function goalTime(value) {
+  const text = String(value ?? '').normalize('NFKC').trim();
+  return text.replace(/^(\d{1,2})(\d{2})$/, '$1:$2');
+}
+function toSec(value) {
+  const match = goalTime(value).match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+  return match ? Number(match[1])*3600 + Number(match[2])*60 + Number(match[3] || 0) : null;
+}
 async function baseId(uid){const h=new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(uid)));const n=((h[0]<<24)>>>0)+(h[1]<<16)+(h[2]<<8)+h[3];return 910000000000000000n+BigInt(n%1000000)*100n;}
 async function myRows(){const H=await AUTH.headers();let out=[];for(let off=0;off<20000;off+=1000){const r=await fetch(SB+'/rest/v1/training_logs?select=*&order=date.desc,id.desc&limit=1000&offset='+off,{headers:H});if(!r.ok)throw new Error('記録を読めませんでした（'+r.status+'）');const p=await r.json();out=out.concat(p);if(p.length<1000)break;}return out;}
 const tag=(L,t)=>{const r=L.find(x=>String(x.note||'').startsWith(t));if(!r)return null;try{return JSON.parse(r.note.slice(t.length));}catch{return null;}};
@@ -35,9 +42,10 @@ async function encCred(pub,obj){const b=x=>Uint8Array.from(atob(x),c=>c.charCode
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));
   const wk=await crypto.subtle.encrypt({name:'RSA-OAEP'},pk,await crypto.subtle.exportKey('raw',k));return {v:1,k:e(wk),iv:e(iv),ct:e(ct)};}
 window.accSave=async function(){const m=$('acc-msg');const say=(t,ok)=>{m.textContent=t;m.style.color=ok?'var(--accent)':'#d32f2f';};
-  try{const name=$('acc-name').value.trim(),gs=$('acc-goal').value.trim(),shareRec=$('acc-rec').checked,em=$('acc-gem').value.trim(),pw=$('acc-gpw').value;
-    if(gs&&!toSec(gs)){say('目標タイムは 3:59 のように「時間:分」で入れてください');return;}
-    await saveRow(ACC.B+2n,'2000-01-12','[GOAL]'+JSON.stringify({name,goal:gs,shareRec}));
+  try{const name=$('acc-name').value.trim(),gs=goalTime($('acc-goal').value),shareRec=$('acc-rec').checked,em=$('acc-gem').value.trim(),pw=$('acc-gpw').value;
+    if($('acc-runs').checked&&!name){say('ランを共有するときは表示する名前を入力してください');return;}
+    if(gs&&!toSec(gs)){say('3時間59分なら359と入力してください。分は00〜59です');return;}
+    await saveRow(ACC.B+2n,'2000-01-12','[GOAL]'+JSON.stringify({name,goal:gs,shareRec,shareRuns:$('acc-runs').checked}));
     if(em||pw){if(!em||!pw){say('Garminのメールとパスワードを両方入れてください');return;}if(!ACC.pub){say('目標は保存しました。Garminをつなぐ準備がまだです（洋平さんの設定待ち）');return;}
       await saveRow(ACC.B+1n,'2000-01-11','[GCRED]'+JSON.stringify(await encCred(ACC.pub,{email:em,password:pw})));$('acc-gpw').value='';}
     say('保存しました。Garminの記録は、次の毎時23分ごろの取り込みから入ります',true);await loadAcc();renderAcc();}catch(e){say(e.message||'保存できませんでした');}};
@@ -60,7 +68,8 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
   <details class="card p-4" ${A.cred&&g?'':'open'}><summary class="cursor-pointer text-[13px] font-bold">⚙️ 目標タイムとGarmin <span class="font-normal text-[11.5px]">${conn}</span></summary>
    <div class="mt-2 grid gap-2 text-[12.5px]">
     <label>表示する名前<input id="acc-name" class="inp" value="${esc(A.goal.name||'')}" placeholder="${esc(name)}"></label>
-    <label>篠山の目標タイム（例 3:59）<input id="acc-goal" class="inp" inputmode="numeric" value="${esc(A.goal.goal||'')}" placeholder="3:59"></label>
+    <label>篠山の目標タイム（3時間59分なら359）<input id="acc-goal" class="inp" inputmode="numeric" value="${esc(A.goal.goal||'')}" placeholder="359" onblur="if(toSec(this.value))this.value=goalTime(this.value)"></label>
+    <label class="flex items-start gap-2 rounded-xl p-2"><input id="acc-runs" type="checkbox" ${A.goal.shareRuns?'checked':''}><span>洋平さんの仲間欄にランを表示する<small class="block">表示名と過去400日分のラン（日付・距離・時間・心拍・上り・ピッチ・VO₂max）を共有します。</small></span></label>
     <label class="flex items-start gap-2 rounded-xl p-2" style="background:var(--line)"><input id="acc-rec" type="checkbox" class="mt-0.5" ${A.goal.shareRec?'checked':''}><span>ランナーカードの「回復力」を仲間に見せる<span class="block text-[10.5px] text-muted">オンにすると、回復力の点数と元の7日平均（安静時心拍・睡眠スコア・睡眠時間）が仲間にも見えます。毎日の睡眠の中身やHRVは見えません。オフなら自分だけ。</span></span></label>
     <label>Garmin Connectのメール<input id="acc-gem" class="inp" type="email" autocomplete="off" autocapitalize="none"></label>
     <label>Garmin Connectのパスワード<input id="acc-gpw" class="inp" type="password" autocomplete="off"></label>
