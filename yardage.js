@@ -44,7 +44,7 @@ function ybSvg(I,hi,m,o){
   let KU=K*.62;
   if(typeof window!=='undefined'&&window.innerWidth<700&&typeof ybMode==='function'&&ybMode()==='day'){
     const hr=IH/I.w,figW=Math.min(.44*window.innerHeight/hr,window.innerWidth-190); // CSS（.yb-fig の height:min(44vh,(100vw-190px)*hr)）と同じ計算
-    const gut=(window.innerWidth-figW)/2-6; // 図の外に使える幅（画面のはしまで・少し余裕）
+    const gut=(window.innerWidth-figW)/2-12; // 図の外に使える幅（画面のはしまで。ふだと図をつなぐすき間の分も見て余裕をとる）
     const lu=typeof hzLabUnits==='function'?hzLabUnits(o.hzk,o.n,DT):0;
     const kmax=lu>0?gut/(lu*(figW/I.w)):1e9;
     KU=Math.max(K*.5,Math.min(K*.95,kmax));
