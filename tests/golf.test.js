@@ -113,6 +113,34 @@ t('当日の行と番手表の番手の食い違いが増えていない',()=>{
     if(auto&&auto!==fin.club)bad.push(`${h[0]}番 作戦${fin.club}/表${auto}`);});
   assert.ok(bad.length<=3,'食い違いが増えた：'+bad.join('・'));
 });
+// ⑥b 図のバンカー・池の距離（出典つき）が、衛星写真で付けたGPSの位置と合っている（12/15：図だけ白ティーの数字で10〜20y手前だった）
+t('図のハザードの距離とGPSの位置が合っている',()=>{
+  const g=G('HOLE_GPS.arima'),bad=[];
+  /* ティーショットの飛球線（ティー→最初の曲がり角）に沿った距離と、ルート全体に沿った距離の2通りで測る */
+  const frames=(h,p)=>{const k=Math.cos(h.t[0]*Math.PI/180),Y=111195/0.9144;
+    const xy=q=>[(q[1]-h.t[1])*k*Y,(q[0]-h.t[0])*Y];const P=xy(p);
+    const A=xy(h.w&&h.w.length?h.w[0]:h.g[1]),L=Math.hypot(A[0],A[1]),u=[A[0]/L,A[1]/L];
+    const line=P[0]*u[0]+P[1]*u[1];
+    const pts=[h.t,...h.w,h.g[1]].map(xy);let acc=0,best=null;
+    for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),v=[(b[0]-a[0])/l,(b[1]-a[1])/l];
+      const tt=Math.max(i===1?-1e9:0,Math.min(i===pts.length-1?1e9:l,(P[0]-a[0])*v[0]+(P[1]-a[1])*v[1]));
+      const q=[a[0]+v[0]*tt,a[1]+v[1]*tt],d=Math.hypot(P[0]-q[0],P[1]-q[1]);
+      if(!best||d<best.d)best={d,along:acc+tt};acc+=l;}
+    return [line,best.along];};
+  for(let n=1;n<=18;n++){const h=g[n];if(!h)continue;
+    G(`hzSrc("arima",${n})`).forEach(z=>{const c=(z.f+z.c)/2,r=(z.c-z.f)/2;
+      const hit=(h.hz||[]).some(q=>q[0]===z.t&&frames(h,[q[1],q[2]]).some(d=>Math.abs(d-c)<=8)&&Math.abs(q[3]-r)<=4);
+      if(!hit)bad.push(`${n}番の${z.t==='b'?'バンカー':'池'} 図は${z.f}〜${z.c}y`);});}
+  assert.deepStrictEqual(bad,[],'図とGPSが合わない：'+bad.join('・'));
+});
+// ⑥c 図にグリーン脇のバンカーがあるホールは、GPSにもバンカーが入っている（12/15：16番だけ空だった）
+t('図にバンカーがあるホールはGPSにも入っている',()=>{
+  const g=G('HOLE_GPS.arima'),bad=[];
+  for(let n=1;n<=18;n++){const h=g[n];if(!h)continue;
+    const fig=G(`((HOLE_MAPS.arima[${n}]||{}).hz||[]).filter(z=>z.t==='b').length`);
+    if(fig&&!(h.hz||[]).some(q=>q[0]==='b'))bad.push(n+'番');}
+  assert.deepStrictEqual(bad,[],'GPSにバンカーがないホール：'+bad.join('・'));
+});
 // ⑦ sw.js の版：JSを変えたのに版が前のコミットのままなら止める
 t('sw.js の版が前のコミットより上がっている',()=>{
   const cp=require('child_process'),cwd=path.join(__dirname,'..');

@@ -47,7 +47,7 @@ function hzLoadAll(key,holes){return Promise.all(holes.map(n=>hzLoad(key,n)));}
 // 表示用の文：ティーから（ティーの位置のずれ dt を引く）
 function hzSide(x){return x>8?'右':x<-8?'左':'中央';}
 function hzSrc(key,n){const m=(typeof HOLE_MAPS!=='undefined'&&HOLE_MAPS[key]&&HOLE_MAPS[key][n])||{};const c=m.c;
-  return (m.hz||[]).filter(h=>(h.t==='b'||h.t==='w')&&!h.nd&&h.y!=null).map(h=>{const e=h.t==='w'?(h.ry||10):6;let x=h.x||0;if(c&&typeof alongPt==='function')x-=alongPt(c,h.y)[0];return {t:h.t,f:h.y-e,c:h.y+e,x,src:1};});}
+  return (m.hz||[]).filter(h=>(h.t==='b'||h.t==='w')&&!h.nd&&h.y!=null).map(h=>{const e=h.t==='w'?(h.ry||10):(h.ry||6);let x=h.x||0;if(c&&typeof alongPt==='function')x-=alongPt(c,h.y)[0];return {t:h.t,f:h.y-e,c:h.y+e,x,src:1};});}
 // 図のグリーン周りのバンカーと出典の距離を、近い組から1対1で対応させる（手前・奥が食い違う組は使わない）
 function hzGMatch(L,src,gl){const used=new Set(),got=new Map();const ov=(z,h)=>z.t===h.t&&z.c>=h.f-20&&z.f<=h.c+20;
   const okp=(h,z)=>!gl||(h.gp==='手前'?z.c<=gl+5:h.gp==='奥'?z.f>=gl-5:true);
