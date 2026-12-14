@@ -250,8 +250,9 @@
 #yb.yb-m .yb-card .yb-body{flex-direction:column;gap:10px}
 #yb.yb-m .yb-card .yb-fig{width:auto!important;height:min(52vh,calc((100vw - 190px) * var(--hr)))!important;aspect-ratio:var(--ar);margin:0 auto;overflow:visible}
 /* 12/14 評価（コースで使う道具として）：「当日」は文字が先・図が後。番手までスクロールなしで読める */
-#yb.yb-m.yb-dayv .yb-card .yb-txt{order:1}
-#yb.yb-m.yb-dayv .yb-card .yb-fig{order:2;height:min(34vh,calc((100vw - 190px) * var(--hr)))!important}
+#yb.yb-m.yb-dayv .yb-card .yb-txt{order:1;flex:none}
+#yb.yb-m.yb-dayv .yb-card .yb-fig{order:2;height:min(44vh,calc((100vw - 190px) * var(--hr)))!important;margin-top:4px}
+#yb.yb-m .yb-card .yb-d1 .yb-dadj{font-size:18px;color:#0d47a1}
 #yb.yb-m .yb-card .yb-ttl{font-size:16px;line-height:1.3}
 #yb.yb-m.yb-dayv .yb-screen .yb-tm,#yb.yb-m.yb-dayv .yb-screen .yb-foot{display:none}
 #yb.yb-m .yb-jump button{min-width:46px;min-height:46px;font-size:17px}

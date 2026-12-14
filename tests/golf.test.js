@@ -47,11 +47,35 @@ t('当日の行：作戦の文から最後の番手が拾える（3H・5Hも）'
 
 // ④ 高低差：「2打目は＋15y」をティーショットに足さない
 t('高低差は書いてある打数からだけ足す',()=>{
-  assert.strictEqual(G(`gpsElev('arima',9,1)`),0);assert.strictEqual(G(`gpsElev('arima',9,2)`),15);assert.strictEqual(G(`gpsElev('arima',9,3)`),15);
+  assert.strictEqual(G(`gpsElev('arima',8,2)`),10);assert.strictEqual(G(`gpsElev('arima',8,3)`),15);assert.strictEqual(G(`gpsElev('arima',9,1)`),0);assert.strictEqual(G(`gpsElev('arima',9,2)`),15);assert.strictEqual(G(`gpsElev('arima',9,3)`),15);
   assert.strictEqual(G(`gpsElev('arima',14,1)`),-15);assert.strictEqual(G(`gpsElev('arima',17,1)`),5);assert.strictEqual(G(`gpsElev('arima',9)`),0);
 });
 
-// ⑤ sw.js の版が数字で入っている
+// ⑤ 高低差：作戦の文の「上りで約Ny長い」と HOLE_ELEV が同じ数字
+t('高低差：作戦の文と HOLE_ELEV が同じ数字',()=>{
+  G("ROUND_BASE('2026-12-15')").holes.forEach(h=>{const m=/(上り|打ち上げ)で約(\d+)y長/.exec(h[6]);if(!m)return;
+    const k=/(\d)打目[^。]{0,12}(上り|打ち上げ)で約/.exec(h[6]);const sh=k?+k[1]:2;const e=G(`gpsElev('arima',${h[0]},${sh})`);assert.strictEqual(e,+m[2],`${h[0]}番：文は${sh}打目+${m[2]}y・HOLE_ELEVは${e}`);});
+});
+// ⑥ 当日の行（作戦の文の番手）と番手表（clubFor）の食い違いが増えていない（12/14：7・10・18番の3つ（高低差込み）。表は「となりとのまん中で区切る」・文は「届く番手」）
+t('当日の行と番手表の番手の食い違いが増えていない',()=>{
+  const x=G("ROUND_BASE('2026-12-15')");const bad=[];
+  x.holes.forEach(h=>{const fin=G(`ybDayFinal(${JSON.stringify(h[6])})`);if(!fin)return;
+    const auto=G(`(()=>{const x=ROUND_BASE('${x.date}'),h=x.holes.find(r=>r[0]===${h[0]});let m=HOLE_MAPS[x.mapKey][${h[0]}];
+      const tc=teeCodeOf(x,h);if(tc&&h[1]>3&&m.t&&m.t[0])m={...m,t:[[m.t[0][0],m.t[0][1],tc,m.t[0][3]],...m.t.slice(1)]};
+      m=tmAdjust(m);m=teeChord(x.mapKey,${h[0]},m);m=ybShotsAdj(x.mapKey,${h[0]},m);
+      const ps=planShots(x,h,m,null,null),L=ps[ps.length-1];return L&&L.rest>=15?(clubFor(L.rest+gpsElev(x.mapKey,${h[0]},2))||{}).c:null;})()`);
+    if(auto&&auto!==fin.club)bad.push(`${h[0]}番 作戦${fin.club}/表${auto}`);});
+  assert.ok(bad.length<=3,'食い違いが増えた：'+bad.join('・'));
+});
+// ⑦ sw.js の版：JSを変えたのに版が前のコミットのままなら止める
+t('sw.js の版が前のコミットより上がっている',()=>{
+  const cp=require('child_process'),cwd=path.join(__dirname,'..');
+  const v=+/yohei-training-v(\d+)/.exec(R('sw.js'))[1];let old=0,changed=false;
+  try{old=+/yohei-training-v(\d+)/.exec(cp.execSync('git show HEAD:sw.js',{cwd,stdio:['ignore','pipe','ignore']}).toString())[1];
+    changed=cp.execSync('git status --porcelain -- . ":!sw.js" ":!tests" ":!CLAUDE.md"',{cwd,stdio:['ignore','pipe','ignore']}).toString().trim()!=='';}catch{}
+  if(changed)assert.ok(v>old,`JSを変えたのに sw.js の版が v${old} のまま`);
+});
+// ⑧ sw.js の版が数字で入っている
 t('sw.js の版（yohei-training-vN）がある',()=>{const m=/yohei-training-v(\d+)/.exec(R('sw.js'));assert.ok(m&&+m[1]>0);});
 
 console.log(`${ok}/${ok+ng} OK`);process.exit(ng?1:0);

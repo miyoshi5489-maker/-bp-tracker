@@ -7,20 +7,25 @@ let GPS={on:false,id:null,pos:null,acc:null,hole:null,manual:null,err:''};
 function gpsD(a,b){const R=6371000,r=Math.PI/180,p1=a[0]*r,p2=b[0]*r,dp=p2-p1,dl=(b[1]-a[1])*r;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))/0.9144;}
 // 点から線分までの距離（y）
 function gpsSeg(p,a,b){const k=Math.cos(p[0]*Math.PI/180),ax=(a[1]-p[1])*k,ay=a[0]-p[0],bx=(b[1]-p[1])*k,by=b[0]-p[0],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;return Math.hypot(ax+t*dx,ay+t*dy)*111195/0.9144;}
+function gpsHoleDist(key,n,p){const h=HOLE_GPS[key]&&HOLE_GPS[key][n];if(!h)return 1e9;const pts=[h.t,...h.w,h.g[1]];let bd=gpsD(p,h.g[1]);for(let i=1;i<pts.length;i++)bd=Math.min(bd,gpsSeg(p,pts[i-1],pts[i]));return bd;}
 function gpsHoleAt(key,p){const C=HOLE_GPS[key];if(!C)return null;let best=null,bd=1e9;for(const n in C){const h=C[n],pts=[h.t,...h.w,h.g[1]];for(let i=1;i<pts.length;i++){const d=gpsSeg(p,pts[i-1],pts[i]);if(d<bd){bd=d;best=+n;}}const dg=gpsD(p,h.g[1]);if(dg<bd){bd=dg;best=+n;}}return bd<70?best:null;}
 // 今日のピン（PIN_SHEETS：グリーン手前からf y・左右x y）→ 緯度経度
 function gpsPin(h,pin){if(!pin)return null;const F=h.g[0],B=h.g[2],k=Math.cos(F[0]*Math.PI/180);const ux=(B[1]-F[1])*k,uy=B[0]-F[0],L=Math.hypot(ux,uy)||1e-9,ex=ux/L,ey=uy/L,m=0.9144/111195;
  return [F[0]+(ey*(pin.f||0)-ex*(pin.x||0))*m,F[1]+(ex*(pin.f||0)+ey*(pin.x||0))*m/k];}
-function gpsElev(key,n,shot){const E=(typeof HOLE_ELEV!=='undefined'&&HOLE_ELEV[key]||{})[n];if(!E)return 0;const t=E.join(' ');const m=t.match(/(?:(\d)打目[^。]{0,6})?約(\d+)y(長く|短く)見る/);
-  if(!m)return 0;if(m[1]&&(!shot||shot<+m[1]))return 0; // 12/14 評価：「2打目は＋15y」をティーショットに足さない
-  return m[3]==='長く'?+m[2]:-m[2];}
+function gpsElev(key,n,shot){const E=(typeof HOLE_ELEV!=='undefined'&&HOLE_ELEV[key]||{})[n];if(!E)return 0;const t=E.join(' ');
+  // 12/14 評価：「2打目は＋10y・3打目は＋15y」のように打数ごとに書けるので、その打数以下で一番大きい打数の分を使う。打数なしの分はいつでも。ティーショットに2打目の分は足さない
+  let best=null;for(const m of t.matchAll(/(?:(\d)打目[^。]{0,6})?約(\d+)y(長く|短く)見る/g)){const k=m[1]?+m[1]:0;if(k&&(!shot||shot<k))continue;if(!best||k>=best.k)best={k,v:m[3]==='長く'?+m[2]:-m[2]};}
+  return best?best.v:0;}
 function gpsStart(){if(!navigator.geolocation){GPS.err='この端末では場所が取れません';gpsDraw();return;}GPS.on=true;GPS.err='';try{localStorage.setItem('yb_gps','1');}catch(e){}
  GPS.id=navigator.geolocation.watchPosition(p=>{GPS.pos=[p.coords.latitude,p.coords.longitude];GPS.acc=p.coords.accuracy;gpsUpdate();},e=>{GPS.err=e.code===1?'場所の許可がありません（設定→Safari→位置情報）':'場所が取れません';gpsDraw();},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});gpsDraw();}
 function gpsStop(){if(GPS.id!=null)navigator.geolocation.clearWatch(GPS.id);GPS={on:false,id:null,pos:null,acc:null,hole:null,manual:null,err:''};try{localStorage.removeItem('yb_gps');}catch(e){}gpsDraw();}
 function gpsKey(){return YB&&YB.date&&typeof ROUND_BASE==='function'?(ROUND_BASE(YB.date)||{}).mapKey:null;}
 function gpsUpdate(){const key=gpsKey();if(!key||!GPS.pos)return gpsDraw();if(GPS.manual)return gpsDraw(); // 手で固定中は自動でめくらない
  const n=gpsHoleAt(key,GPS.pos);
- if(n&&n!==GPS.hole){GPS.hole=n;GPS.manual=null;const b=[...document.querySelectorAll('#yb .yb-jump button')].find(x=>x.textContent.trim()===String(n));if(b&&typeof ybGo==='function')ybGo(+b.dataset.i,true);}
+ if(n&&n!==GPS.hole){ // 12/14 評価：グリーン↔次のティーで行き来しないよう、今のホールより25y以上近く、かつ3回続いた時だけめくる
+  if(GPS.hole){const cur=gpsHoleDist(key,GPS.hole,GPS.pos),cand=gpsHoleDist(key,n,GPS.pos);if(cur-cand<25){GPS._cand=null;return gpsDraw();}
+   if(GPS._cand===n)GPS._cnt=(GPS._cnt||0)+1;else{GPS._cand=n;GPS._cnt=1;}if(GPS._cnt<3)return gpsDraw();}
+  GPS._cand=null;GPS.hole=n;GPS.manual=null;const b=[...document.querySelectorAll('#yb .yb-jump button')].find(x=>x.textContent.trim()===String(n));if(b&&typeof ybGo==='function')ybGo(+b.dataset.i,true);}
  gpsDraw();}
 
 // ── 天気予報（12/11 洋平さん「天気予報もその都度入れて」）：Open-Meteo（無料・鍵なし）をブックを開くたびに読み直す（30分以内は保存した分）。
@@ -56,11 +61,13 @@ function gpsDraw(){const el=document.getElementById('yb-gps');if(!el)return;cons
  const n=GPS.manual||GPS.hole,h=n&&HOLE_GPS[key][n];
  if(!GPS.pos||!h){el.innerHTML=`${ws}<div class="flex items-center justify-between gap-2 text-[13px]"><span>${GPS.err||(GPS.pos?'コースの外です（ホールに近づくと出ます）':'場所を調べています…')}</span><button class="btn-sm !min-h-[44px]" onclick="gpsStop()">止める</button></div>`;return;}
  const p=GPS.pos,[F,C,B]=h.g.map(g=>Math.round(gpsD(p,g)));const pin=typeof pinSheetOf==='function'?pinSheetOf(dt,n):null,pp=gpsPin(h,pin);
- const shot=gpsD(p,h.t)<40?1:2,raw=pp?Math.round(gpsD(p,pp)):C,ev=Math.round(gpsElev(key,n,shot)*Math.min(1,raw/100));const X=typeof ROUND_BASE==='function'?ROUND_BASE(dt):null,HH=X&&X.holes?X.holes.find(r=>r[0]===n):null;const v=WX[ck],hi=v?wxHourIdx(v,dt,wxNowHour(dt,st)):-1;const wa=hi>=0?wxAdj(raw,gpsBearing(p,pp||h.g[1]),v.h.wind_direction_10m[hi],v.h.wind_speed_10m[hi]):null;
+ const shot=gpsD(p,h.t)<40?1:2,raw=pp?Math.round(gpsD(p,pp)):C,ev=Math.round(gpsElev(key,n,shot)*Math.min(1,raw/100));const X=typeof ROUND_BASE==='function'?ROUND_BASE(dt):null,HH=X&&X.holes?X.holes.find(r=>r[0]===n):null;
+ const lay=(typeof HOLE_MAPS!=='undefined'&&HOLE_MAPS[key]&&HOLE_MAPS[key][n]&&HOLE_MAPS[key][n].t&&HOLE_MAPS[key][n].t[1])?HOLE_MAPS[key][n].t[1][2]:null;const v=WX[ck],hi=v?wxHourIdx(v,dt,wxNowHour(dt,st)):-1;const wa=hi>=0?wxAdj(raw,gpsBearing(p,pp||h.g[1]),v.h.wind_direction_10m[hi],v.h.wind_speed_10m[hi]):null;
  const act=raw+ev+(wa?wa.add:0),cf=typeof clubFor==='function'&&act>15?clubFor(act):null;
  const wtxt=wa&&(Math.abs(wa.head)>=0.5||Math.abs(wa.cross)>=1)?`${Math.abs(wa.head)>=0.5?`${wa.head>0?'向かい':'追い'}風${Math.abs(wa.head).toFixed(1)}m/s ${wa.add>0?'+':''}${wa.add}y`:''}${Math.abs(wa.cross)>=1?`${Math.abs(wa.head)>=0.5?'・':''}${wa.cross>0?'右':'左'}から${Math.abs(wa.cross).toFixed(1)}m/s`:''}`:'';
  const hz=h.hz.map(z=>{const q=[z[1],z[2]],d=gpsD(p,q);return {t:z[0],a:Math.round(d-z[3]),b:Math.round(d+z[3]),g:gpsD(q,h.g[1])};}).filter(z=>z.g<C-5&&z.a>0&&z.a<C).sort((a,b)=>a.a-b.a).slice(0,3);
  el.innerHTML=`${ws}<div class="flex items-center justify-between text-[12px]"><b>📍 ${n}番${GPS.manual?'<span class="text-muted">（手で固定）</span>':''}</b><span class="text-muted">誤差±${Math.round((GPS.acc||0)/0.9144)}y</span><span class="flex gap-1">${GPS.manual?`<button class="btn-sm !min-h-[44px]" onclick="GPS.manual=null;gpsUpdate()">自動に戻す</button>`:''}<button class="btn-sm !min-h-[44px]" onclick="gpsStop()">止める</button></span></div>
  <div class="grid grid-cols-3 text-center"><div><div class="text-[11px] text-muted">手前</div><div class="num text-[22px] font-bold">${F}</div></div><div><div class="text-[11px] text-muted">まん中</div><div class="num text-[34px] font-bold leading-none" style="color:#2e7d32">${C}</div></div><div><div class="text-[11px] text-muted">奥</div><div class="num text-[22px] font-bold">${B}</div></div></div>
- <div class="text-center text-[14px]">${pp?`⛳ 今日のピンまで <b class="num">${raw}</b>y　`:''}${ev?`<span style="color:#1565c0">高低差${ev>0?'+':''}${ev}y</span>　`:''}${wtxt?`<span style="color:#6a1b9a">${wtxt}</span>　`:''}→ 実際 <b class="num">${act}</b>y${cf?` → <mark class="yb-mark"><b>${typeof JP_CLUB!=='undefined'&&JP_CLUB[cf.c]||cf.c}</b></mark><span class="text-[12px] text-muted">（${Math.round(cf.total||cf.carry)}y）</span>`:(shot===1&&HH?` → 1打目は <mark class="yb-mark"><b>${esc(HH[5])}</b></mark>`:'')}</div>
+ ${shot===1&&HH?`<div class="text-center text-[15px]"><span class="text-muted">ホール ${HH[2]}y</span>　→ 1打目は <mark class="yb-mark"><b>${esc(typeof JP_CLUB!=='undefined'&&JP_CLUB[HH[5]]||HH[5])}</b></mark>${cf&&cf.c!==(typeof clubCode==='function'?clubCode(HH[5]):HH[5])?`<span class="text-[11px] text-muted">（表なら ${cf.c} ${Math.round(cf.total||cf.carry)}y）</span>`:''}</div>`
+ :`<div class="text-center text-[12.5px]">${pp?`⛳ 今日のピンまで <b class="num">${raw}</b>y　`:''}${ev?`<span style="color:#1565c0">高低差${ev>0?'+':''}${ev}y</span>　`:''}${wtxt?`<span style="color:#6a1b9a">${wtxt}</span>`:''}</div><div class="text-center text-[18px]">→ 実際 <b class="num">${act}</b>y${(HH&&lay&&((/刻/.test(HH[6])&&act>=160&&act<=205)||!cf))?` → 作戦：<mark class="yb-mark"><b>${esc(typeof JP_CLUB!=='undefined'&&JP_CLUB[lay]||lay)}${/刻/.test(HH[6])?'で刻む':''}</b></mark>`:cf?` → <mark class="yb-mark"><b>${typeof JP_CLUB!=='undefined'&&JP_CLUB[cf.c]||cf.c}</b></mark><span class="text-[12px] text-muted">（${Math.round(cf.total||cf.carry)}y）</span>`:''}</div>`}
  ${hz.length?`<div class="text-[12.5px]">${hz.map(z=>z.t==='w'?`<b class="yb-red">池</b> 手前${z.a}・越え${z.b}`:`バンカー 手前${z.a}・越え${z.b}`).join('　／　')}</div>`:''}`;}
