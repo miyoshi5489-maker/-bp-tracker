@@ -5,6 +5,9 @@
 // ─────────────────────────────────────────────
 // ホール：[番, Par, ヤード, ハンデ, 目標, ティーのクラブ, 狙い, 難しさ(easy/mid/hard)]
 const ROUND_DEFS=[
+ {date:'2024-11-26',course:'妙見富士カントリークラブ',tee:'レギュラー・ベント・Par72',
+  result:{score:144,out:81,in:63,holes:[9,14,5,10,8,9,8,10,8,6,6,7,6,10,4,7,9,8],memo:'初ラウンド・曇り'}},
+
  {date:'2026-09-22',course:'三田ゴルフクラブ',time:'',tee:'レギュラー 6,261y・Par72',members:'',plan:'',result:{score:118,putts:0,out:62,in:56,holes:[9,7,7,6,8,5,8,7,5,6,4,8,5,4,6,11,3,9]},sources:[['公式 コース','https://sanda-golf.com/course/'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/642105/course-info/']],
   diff:{stars:4,cr:71.6,par:72,yards:6261,bunkers:76,water:5,green:'姫高麗グリーン（秋は8フィート前後）',terrain:'丘陵（坂あり）',why:['コースレートがParに近い（3つの中で一番難しい）','バンカー76個','姫高麗グリーンは芝目が強く、読みにくい']},
  },
@@ -181,7 +184,13 @@ function roundList(recs){
     m[date] = round;
   }
   // 結果（今日の記入欄で入れたスコア）
-  recs.forEach(r=>(r.exercises||[]).forEach(e=>{if(e.kind==='round'&&num(e.score)>0&&m[r.date])m[r.date].result={...(m[r.date].result||{}),score:num(e.score),putts:num(e.putts)};}));
+  for (const record of recs) {
+    for (const entry of record.exercises || []) {
+      if (entry.kind !== 'round' || !(num(entry.score) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(record.date)) continue;
+      const round = m[record.date] ||= {date:record.date, course:entry.course || ''};
+      round.result = {...round.result, score:num(entry.score), putts:num(entry.putts)};
+    }
+  }
   return Object.values(m).sort((a,b)=>a.date.localeCompare(b.date));
 }
 // 予定表（ホームの「次のゴルフ」）にも追加したラウンドを反映
@@ -333,11 +342,40 @@ function roundDiff(x){const d=x.diff;const gap=d.cr&&d.par?Math.round((d.cr-d.pa
    ${d.green||d.terrain?`<div class="text-[12px] text-muted">${[d.green,d.terrain].filter(Boolean).map(esc).join('　／　')}</div>`:''}
    ${d.why?`<ul class="grid gap-0.5 pl-4 text-[13px] list-disc">${d.why.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}
   </div>`;}
-function roundHistory(list){const done=list.filter(x=>x.result&&x.result.score);if(!done.length)return '';
-  const nx=list.find(x=>x.date>=today()&&!x.result);
-  return `<div class="card grid gap-2 p-4"><div class="lbl">スコアの流れ</div>
-   <div class="flex flex-wrap items-end gap-x-4 gap-y-2">${done.map(x=>`<div><div class="num text-2xl font-semibold ${x.result.score<100?'text-accent':''}">${x.result.score}</div><div class="text-[11px] text-muted">${md(x.date)} ${esc(x.course||'')}</div></div>`).join('<span class="pb-4 text-muted">→</span>')}
-   ${nx&&nx.target?`<span class="pb-4 text-muted">→</span><div><div class="num text-2xl font-semibold text-accent">${nx.target}</div><div class="text-[11px] text-muted">${md(nx.date)} 目標</div></div>`:''}</div></div>`;}
+function roundHistory(list) {
+  const done = list.filter(x => x.result?.score);
+  if (!done.length) return '';
+  const next = list.find(x => x.date >= today() && !x.result);
+  const best = Math.min(...done.map(x => x.result.score));
+  const rows = done.map((round, index) => {
+    const result = round.result;
+    const card = garminRound(round.date);
+    const watch = card && garminScore(card);
+    const holes = card?.detail?.scorecardDetails?.[0]?.scorecard?.holes || [];
+    const half = start => {
+      const scores = holes.filter(h => h.number >= start && h.number < start + 9);
+      if (new Set(scores.map(h => +h.number)).size !== 9 || scores.length !== 9 ||
+          !scores.every(h => Number.isInteger(h.strokes) && h.strokes > 0)) return null;
+      return scores.reduce((sum, h) => sum + h.strokes, 0);
+    };
+    const out = result.out || half(1);
+    const inn = result.in || half(10);
+    const split = out && inn && out + inn === result.score ? `OUT ${out}・IN ${inn}` : '';
+    const source = watch && watch !== result.score ? `Garmin ${watch}打` : card ? 'Garmin' : '';
+    return `<button class="grid w-full items-center gap-2 border-t border-line py-3 text-left" style="grid-template-columns:auto minmax(0,1fr) auto" onclick="roundToggle('${round.date}')">
+      <span class="text-[12px] text-muted">${index+1}回目</span>
+      <span><span class="block text-[12px] text-muted">${round.date.replaceAll('-', '/')}</span>
+      <b class="block text-[14px]">${esc(round.course || 'コース未登録')}</b>
+      <span class="block text-[12px] text-muted">${[split,source].filter(Boolean).join(' ／ ')}</span></span>
+      <span class="text-right"><b class="num block text-2xl">${result.score}</b>${result.score === best ? '<small class="text-accent">ベスト</small>' : ''}</span>
+    </button>`;
+  });
+  return `<section class="card p-4"><h2 class="font-bold">ラウンド別スコア</h2>
+    <div class="text-[12px] text-muted">記録のある日付順・全${done.length}件</div>
+    ${rows.slice(0,5).join('')}
+    ${rows.length > 5 ? `<details><summary class="py-2">6回目以降を見る（${rows.length-5}件）</summary>${rows.slice(5).join('')}</details>` : ''}
+    ${next?.target ? `<div class="border-t border-line pt-2 text-[13px]">次回 ${md(next.date)}　目標 ${next.target}打</div>` : ''}</section>`;
+}
 function roundToggle(d){const opening=ROUND_OPEN!==d;ROUND_OPEN=opening?d:'';
   const hh=document.querySelector('header');if(hh)document.documentElement.style.setProperty('--hh',hh.offsetHeight+'px');
   renderRounds().then(()=>{const el=$('rc-'+d);if(el){const y=el.getBoundingClientRect().top+scrollY-(hh?hh.offsetHeight:57)-8;scrollTo({top:y,behavior:opening?'smooth':'auto'});}});}
