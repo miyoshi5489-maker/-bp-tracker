@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}（${DOW[d.getDay()]}）`;};
 function paceStr(sec){const t=Math.round(sec),m=Math.floor(t/60),s=t%60;return `${m}'${pad(s)}"`;}
-const NICK={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
+const NICK={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん','岡洋平':'岡洋平くん'};
 function monthKm(R){const m={};R.forEach(r=>{const k=r.d.slice(0,7);m[k]=(m[k]||0)+r.km;});return Object.entries(m).sort().slice(-6);}
 function weekKm(R,t){const out=[];let mon=mondayOf(t);for(let i=0;i<8;i++){const e=addDays(mon,6);out.unshift([mon,R.filter(r=>r.d>=mon&&r.d<=e).reduce((a,r)=>a+r.km,0)]);mon=addDays(mon,-7);}return out;}
 function bars(L,lab){const mx=Math.max(1,...L.map(x=>x[1]));return `<div class="grid gap-1">${L.map(([k,v])=>`<div class="flex items-center gap-2 text-[12px]"><span class="w-16 shrink-0 text-muted">${lab(k)}</span><div class="h-3 rounded" style="width:${Math.max(2,v/mx*100)}%;background:var(--accent)"></div><span class="num">${km1(v)}km</span></div>`).join('')}</div>`;}

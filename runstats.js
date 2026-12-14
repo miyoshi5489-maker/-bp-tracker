@@ -58,7 +58,9 @@ const gpOf=r=>{const m=(r.note||'').match(/Garmin予想フル (\d+):(\d\d):(\d\d
 // VO2max（VDOT）からフルの時間：ダニエルズの式（スタミナが十分ある前提なので、速めに出る目安）
 const vdotMarathon=v=>{const f=t=>{const vel=42195/t;return (-4.6+0.182258*vel+0.000104*vel*vel)/(0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.1932605*t))-v;};let a=100,b=500;for(let i=0;i<60;i++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m;}return (a+b)/2*60;};
 // 一緒に篠山を走る仲間（Garminのランニングチャレンジ）。Garmin自動取り込みが1時間ごとに RUN_FRIENDS_LIVE を作る
-const FRIEND_NAMES={'西田勇貴':'西田勇貴くん','大喜多佑介':'大喜多佑介くん'};
+const FRIEND_NAMES={'西田勇貴':'西田勇貴くん','大喜多佑介':'大喜多佑介くん','岡洋平':'岡洋平くん'};
+// Garminの名前にスペースが入っていても拾う（12/14 岡洋平くんを追加）
+const friendName=n=>FRIEND_NAMES[n]||FRIEND_NAMES[String(n||'').replace(/\s/g,'')]||n;
 // ── 予想タイム（洋平さんも仲間も同じ計算。VO2maxからの予想は出さない＝洋平さんの指示）
 // 練習からの見立て：(a) 直近8週の週平均距離と平均ペース（タンダの式：フルのペース秒/km＝17.1＋140×e^(−0.0053×週km)＋0.55×練習の平均ペース）
 //   と (b) 直近6週で一番良い5km以上のランを、その時の心拍の余裕で全力に直してからフルへ（リーゲルの式）、の平均
@@ -79,14 +81,14 @@ const proWhy=x=>[x.tanda?`①練習量とペース（タンダの式）：直近
 // 2026年の月ごとの距離（1月〜今月）と合計。洋平さんはアプリの記録、仲間はGarminのラン（取れていない月は「—」）
 function yearTable(FL,runs,t){const Y=t.slice(0,4);const ms=[];for(let i=1;i<=+t.slice(5,7);i++)ms.push(`${Y}-${String(i).padStart(2,'0')}`);
   const fr=FL.people.filter(p=>!p.me);const cols=[{name:'洋平さん',km:m=>runs.filter(r=>r.date.startsWith(m)).reduce((s,r)=>s+(+r.runDist||0),0),ok:()=>true},
-    ...fr.map(p=>({name:(FRIEND_NAMES[p.name]||p.name),km:m=>(p.runs||[]).filter(r=>r.d.startsWith(m)).reduce((s,r)=>s+(+r.km||0),0),ok:m=>{const full=p.full!=null?p.full:(p.runs||[]).length<120;const from=p.from||(p.runs||[]).map(r=>r.d).sort()[0]||'9999';return !!full||from<=m+'-01';}}))];
+    ...fr.map(p=>({name:friendName(p.name),km:m=>(p.runs||[]).filter(r=>r.d.startsWith(m)).reduce((s,r)=>s+(+r.km||0),0),ok:m=>{const full=p.full!=null?p.full:(p.runs||[]).length<120;const from=p.from||(p.runs||[]).map(r=>r.d).sort()[0]||'9999';return !!full||from<=m+'-01';}}))];
   const cell=(c,m)=>c.ok(m)?km1(c.km(m)):'—';const all=c=>ms.every(m=>c.ok(m));
   return `<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">${Y}年</th>${cols.map(c=>`<th class="px-2 py-2 text-right">${esc(c.name.replace(/くん$/,''))}</th>`).join('')}</tr></thead><tbody>
     ${ms.map(m=>`<tr class="border-t border-line"><td class="px-3 py-1.5">${+m.slice(5)}月${m===t.slice(0,7)?'<span class="text-[10px] text-muted">（今月）</span>':''}</td>${cols.map(c=>`<td class="num px-2 py-1.5 text-right">${cell(c,m)}</td>`).join('')}</tr>`).join('')}
     <tr class="border-t-2 border-line font-bold"><td class="px-3 py-2">合計</td>${cols.map(c=>`<td class="num px-2 py-2 text-right">${all(c)?km1(ms.reduce((s,m)=>s+c.km(m),0))+'km':'—'}</td>`).join('')}</tr>
   </tbody></table><p class="px-3 pb-2 text-[11px] text-muted">単位km。洋平さんはアプリの記録、2人はGarminのランから（「—」は読み込めていない月）。</p></div>`;}
 window.RUNPRED=(R,t)=>runPred(R,t);window.PREDCHART=(R,t,o)=>predChart(R,t,o);window.PROWHY=x=>proWhy(x);window.FMTT=s=>fmtT(s);
-const friendView=(p,t)=>({name:FRIEND_NAMES[p.name]||p.name,score:p.score,...runPred(p.runs||[],t)});
+const friendView=(p,t)=>({name:friendName(p.name),score:p.score,...runPred(p.runs||[],t)});
 
 // 週の距離：計画（うすい枠）と実際（塗り）
 function weekChart(rows,curIdx){

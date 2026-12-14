@@ -3,7 +3,7 @@
 (function(){
 const G=window.HarucchiGame;
 const SB='https://nuqhddzwjknoxrykfcrb.supabase.co';
-const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
+const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん','岡洋平':'岡洋平くん'};
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch{return d;}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,7 +34,7 @@ function fromCache(){ // 通信できない時：はしるもんの前回分 →
 function build(D){
   const course=ld('harucchi_course','run');
   const me={key:'me',name:'洋平さん',me:true,course,runs:course==='walk'?(D.steps||[]):D.mine};
-  const fr=D.FL&&D.FL.people?D.FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||p.name,runs:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,vo2:+r.vo2||0,up:+r.up||0,t:r.t||''}))})):[];
+  const fr=D.FL&&D.FL.people?D.FL.people.filter(p=>!p.me).map(p=>({key:p.name,name:NM[p.name]||NM[String(p.name||'').replace(/\s/g,'')]||p.name,runs:(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,vo2:+r.vo2||0,up:+r.up||0,t:r.t||''}))})):[];
   AT=D.FL&&D.FL.at||'';
   const today=G.todayJST();
   const opt={rest:ld('harucchi_rest',[]),busy:ld('harucchi_busy',[])};

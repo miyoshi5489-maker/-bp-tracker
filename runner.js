@@ -1,5 +1,5 @@
 // ── ランナーカード（12/9 洋平さん「Garminのデータでゲーム要素。友人と私も出るように」・グリルミーで決めた形）
-// 3人（洋平さん・西田くん・大喜多くん）を同じ物差しで比べる。物差しは「プロ基準（S＝プロ）」と「市民ランナー基準」を切り替え。
+// 洋平さんと仲間（西田くん・大喜多くん・岡洋平くん）を同じ物差しで比べる。物差しは「プロ基準（S＝プロ）」と「市民ランナー基準」を切り替え。
 // 共通の5能力：スピード・持久力・心肺・安定感・継続力。洋平さんだけ回復力・効率も（睡眠・HRV・ピッチは本人のGarminだけ）。
 // ゲーム要素：特殊能力（金・青・赤）、先週からの▲▼、週の対決（伸び＋走った日数、急増・休みなしは減点）、レベルと称号、ケガリスク。
 (function(){
@@ -93,9 +93,9 @@ function battle(P,t,s){const mon=mondayOf(t);const prev=addDays(mon,-1);
     return {name:p.name,up:Math.round(upOk*10)/10,days,pen,pt:Math.round((upOk+days*3-pen)*10)/10};}).sort((a,b)=>b.pt-a.pt);}
 function people(){const upOf=n=>{const m=String(n||'').match(/上り\s*(\d+)m/);return m?+m[1]:null;};
   const me={key:'me',name:'洋平さん',me:true,R:(window.RUN_RECS||[]).map(r=>({d:r.date,km:+r.runDist||0,sec:+r.runTime||0,hr:+r.runHr||0,up:upOf(r.note)}))};
-  const FL=window.runningFriends ? window.runningFriends() : window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん'};
+  const FL=window.runningFriends ? window.runningFriends() : window.RUN_FRIENDS_LIVE;const NM={'西田勇貴':'西田くん','大喜多佑介':'大喜多くん','岡洋平':'岡洋平くん'};const nmOf=n=>NM[n]||NM[String(n||'').replace(/\s/g,'')]||n;
   const FR=((window.FRIEND_REC||{}).people)||[];const recOf=p=>p.self?null:(p.rec||(FR.find(x=>x.gname===p.name||x.name===p.name)||{}).rec||null);
-  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>{const R=(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,cad:+r.cad||0,up:r.up!=null?+r.up:null}));R.rec=recOf(p);return {key:p.name,name:NM[p.name]||p.name,me:p.self?'self':false,R};}):[];
+  const fr=FL&&FL.people?FL.people.filter(p=>!p.me).map(p=>{const R=(p.runs||[]).map(r=>({d:r.d,km:+r.km||0,sec:+r.sec||0,hr:+r.hr||0,cad:+r.cad||0,up:r.up!=null?+r.up:null}));R.rec=recOf(p);return {key:p.name,name:nmOf(p.name),me:p.self?'self':false,R};}):[];
   return window.FRIEND_MODE?fr:[me,...fr];} /* 仲間のページ（friend.html）では本人だけ */
 function radar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};
   const grid=[.33,.66,1].map(s=>`<polygon points="${keys.map((_,i)=>pt(i,s).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`).join('');

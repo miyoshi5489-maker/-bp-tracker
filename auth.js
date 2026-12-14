@@ -118,7 +118,7 @@ function showNewPass(){
     if(err){m.textContent=err;m.classList.remove('hidden');return;}
     document.getElementById('auth-gate').remove();if(await routeFriend())return;if(window.AFTER_LOGIN){window.AFTER_LOGIN();return;}if(typeof show==='function')show('today');};
 }
-// 12/10 洋平さんの指示：洋平さん以外（西田くん・大喜多くん）がログインしたら、自分のランニングページ（friend.html）へ
+// 12/10 洋平さんの指示：洋平さん以外（西田くん・大喜多くん・岡洋平くん）がログインしたら、自分のランニングページ（friend.html）へ
 const OWNER='8065f21a-74a6-45c5-bfad-3007d5c31ef4';
 async function myId(){const s=load();if(!s||!s.access_token)return null;if(s.user&&s.user.id)return s.user.id;
   try{const r=await fetch(URL_+'/auth/v1/user',{headers:await headers()});if(!r.ok)return null;const u=await r.json();const t=load();if(t){t.user={id:u.id,email:u.email};save(t);}return u.id;}catch{return null;}}
