@@ -65,10 +65,10 @@ const friendName=n=>FRIEND_NAMES[n]||FRIEND_NAMES[String(n||'').replace(/\s/g,''
 // 練習からの見立て：(a) 直近8週の週平均距離と平均ペース（タンダの式：フルのペース秒/km＝17.1＋140×e^(−0.0053×週km)＋0.55×練習の平均ペース）
 //   と (b) 直近6週で一番良い5km以上のランを、その時の心拍の余裕で全力に直してからフルへ（リーゲルの式）、の平均
 const runPred=(R0,t)=>{const R=R0.filter(r=>r.km>=0.2&&r.sec>0).sort((a,b)=>a.d<b.d?1:-1);const P=r=>r.sec/r.km;const okp=r=>P(r)>=210&&P(r)<=600;
-  const d8=addDays(t,-55);const R8=R.filter(r=>r.d>=d8&&r.d<=t);const first=R8.length?R8[R8.length-1].d:t;const wks=Math.max(1,Math.min(8,(diffDays(first,t)+1)/7));
+  const d8=addDays(t,-55);const R8=R.filter(r=>r.d>=d8&&r.d<=t);const first=R8.length?R8[R8.length-1].d:t;const wks=R.some(r=>r.d<d8)?8:Math.max(1,Math.min(8,(diffDays(first,t)+1)/7)); // 12/14 評価：8週より前にも走っていれば、窓は固定で8週（休み明けに週の距離が水増しされていた）
   const K=R8.reduce((x,r)=>x+r.km,0)/wks;const M=R8.filter(r=>r.km>=2&&okp(r));const Pm=M.length?M.reduce((x,r)=>x+r.sec,0)/M.reduce((x,r)=>x+r.km,0):0;
   const tanda=Pm&&K?(17.1+140*Math.exp(-0.0053*K)+0.55*Pm)*42.195:null;
-  const R12=R.filter(r=>r.d>=addDays(t,-83)&&r.km>=3&&r.hr>0&&okp(r));const hrTop=R12.length?Math.max(...R12.map(r=>r.hr)):0;
+  const R12=R.filter(r=>r.d>=addDays(t,-83)&&r.km>=3&&r.hr>0&&okp(r));const hrS=R12.map(r=>r.hr).sort((a,b)=>b-a);const hrTop=hrS.length?(hrS.length>=3?hrS[1]:hrS[0]):0; // 12/14 評価：いちばん高い1本（ベルトのノイズ）で全部が全力換算になっていたので2番目を使う
   // (b) ヴィッカーズとヴァートシックの式（2016・約2,500人の市民ランナー）：短い距離のタイムを全力に直し、リーゲル(1.07)のフルの速さに、週の距離を足して直す
   //   フルの速さ(m/秒)＝0.16018617＋0.83076202×リーゲルのフルの速さ＋0.06423826×(週のマイル÷10)。週の距離が少ないほど、短い距離のタイムよりフルが遅くなる
   const mpw=K/1.609344;
@@ -132,7 +132,7 @@ window.renderRunStats=async function(){
     {d:RACE,t:'篠山マラソン',goal:'3時間30分切り',lim:GOAL,dist:42.195},
   ]  .map(g=>({...g,goal:g.lim?`${g.goal}　＝ 1km ${paceStr(Math.floor(g.lim/g.dist))} より速く`:g.goal}))
   .map(g=>{const r=g.d<=t||(g.span&&addDays(g.d,g.span[0])<=t)?runOn(g.d,g.span,g.fast):null;let res='',st='';
-    if(r&&g.fast&&r.runDist>=g.dist*0.95){res=fmtT(r.runTime*Math.pow(g.dist/r.runDist,1.06))+'（10km換算）';st='ok';}
+    if(r&&g.fast&&r.runDist>=g.dist*0.95){const tt=r.runTime*Math.pow(g.dist/r.runDist,1.06);res=fmtT(tt)+'（10km換算）';st=(g.lim&&tt>g.lim)?'ng':'ok';} // 12/14 評価：速さを見ずに「✓達成」にしていた
     else if(r&&r.runDist>=g.dist*0.95){const tt=g.lim?r.runTime*Math.pow(g.dist/r.runDist,1.06):r.runTime;res=g.lim?fmtT(tt):`${km1(r.runDist)}km`;st=g.lim?(tt<=g.lim?'ok':'ng'):'ok';}
     else if((g.span?addDays(g.d,g.span[1]):g.d)<t)st='miss';return {...g,res,st,left:diffDays(t,g.d)};});
   // 今週
@@ -188,7 +188,7 @@ window.renderRunStats=async function(){
   
   ${window.runDetailCard?runDetailCard():''}
   <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
-    <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/10の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
+    <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/17の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
     ${hist.length?`<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">練習</th><th class="px-3 py-2 text-right">その時の予想</th></tr></thead><tbody>${hist.map(r=>{const x=runPred(runs.filter(z=>z.date<=r.date).map(z=>({d:z.date,km:z.runDist,sec:z.runTime,hr:z.runHr})),r.date);return `<tr class="border-t border-line"><td class="px-3 py-2">${md(r.date)} ${km1(r.runDist)}km</td><td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="text-[11px] text-muted">Garminで走るたびに自動で更新されます。</p>`:''}
   </div>
 

@@ -74,13 +74,13 @@ function skills(R,t,o,me){const out=[];const add=(c,n,why)=>out.push({c,n,why});
   const acwr=riskBase(R,t).acwr;if(acwr>1.3)add('red','急増注意','直近7日の距離が4週平均の1.3倍を超えた');
   if(noRest(R,t)>=7)add('red','休みなし',`${noRest(R,t)}日続けて走っている`);
   if(me&&o.sH&&o.sH<6.5)add('red','睡眠不足',`7日平均の睡眠 ${o.sH.toFixed(1)}時間`);
-  if(me&&o.longCad&&o.longCad<170)add('red','ひざ注意','長めのランでピッチが170未満（左ひざに負担がかかりやすい）');
+  if(me&&o.longCad&&o.longCad<172)add('red','ひざ注意','長めのランでピッチが172未満（左ひざに負担がかかりやすい）');
   if(daysIn(R,addDays(t,-14),t)<=2)add('red','サボり気味','14日で走ったのが2日以下');
   return out;}
 function noRest(R,t){let n=0;const s=new Set(R.filter(r=>r.km>=1).map(r=>r.d));for(let i=0;i<30;i++){if(s.has(addDays(t,-i)))n++;else break;}return n;}
 function riskBase(R,t){const a=kmIn(R,addDays(t,-7),t),c=kmIn(R,addDays(t,-28),t)/4;return {acwr:c>0?a/c:0};}
 // ケガリスク（％）：急な増え方（ガベットの急性/慢性比）＋休みなし＋睡眠（洋平さん）
-function injury(R,t,o,me){const {acwr}=riskBase(R,t);let p=acwr<0.8?10:acwr<=1.3?15:acwr<=1.5?35:60;const nr=noRest(R,t);if(nr>=6)p+=15;if(me&&o.sH&&o.sH<6.5)p+=10;if(me&&o.longCad&&o.longCad<170)p+=5;p=Math.min(90,p);
+function injury(R,t,o,me){const {acwr}=riskBase(R,t);let p=acwr<0.8?10:acwr<=1.3?15:acwr<=1.5?35:60;const nr=noRest(R,t);if(nr>=6)p+=15;if(me&&o.sH&&o.sH<6.5)p+=10;if(me&&o.longCad&&o.longCad<172)p+=5;p=Math.min(90,p);
   return {p,label:p>=60?'危険':p>=35?'高め':p>=20?'ふつう':'低い',color:p>=60?'#d32f2f':p>=35?'#e08a00':'var(--accent)'};}
 // レベルと称号：直近365日の距離50kmで1レベル。称号は予想タイム（みよトレの予想の式）から
 function level(R,t){const km=kmIn(R,addDays(t,-365),t);const lv=Math.floor(km/50)+1;const p=window.RUNPRED?window.RUNPRED(R.filter(r=>r.d<=t),t).pro:null;

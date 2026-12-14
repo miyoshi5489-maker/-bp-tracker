@@ -40,7 +40,7 @@ function verdict(A){const out=[];
   else if(A.dec!=null&&A.t1&&A.t2&&A.t2<A.t1*0.97)out.push(`心拍のずれ ${A.dec.toFixed(1)}%：後半にペースを上げた（ビルドアップ）ので、心拍が上がるのは当たり前。疲れの目安には使わない`);
   else if(A.dec!=null)out.push(A.dec<=5?`<b style="color:var(--accent)">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半もペースと心拍の関係が崩れていない（5%以内＝有酸素の土台OK）`:`<b style="color:#e65100">心拍のずれ ${A.dec.toFixed(1)}%</b>：後半、同じ心拍で遅くなった（5%超）。疲れ・暑さ・水分不足のサイン`);
   const sp=A.t2-A.t1;if(A.n>=20)out.push(sp<0?`後半が ${Math.round(-sp)}秒 速い（ネガティブスプリット）`:`後半が ${Math.round(sp)}秒 遅い`);
-  if(A.avgC)out.push(`ピッチ 平均${A.avgC}歩/分${A.avgC<165?'（少なめ。歩幅で稼ぐ走りで、脚の負担が大きめ）':A.avgC>=175?'（よく回っている）':''}`);
+  if(A.avgC)out.push(`ピッチ 平均${A.avgC}歩/分${A.avgC<172?'<b class="text-warn">（172を割っています。ひざ（お皿の上）対策は172以上）</b>':'（172以上・ひざ対策の目安をクリア）'}`);
   return out;}
 /* ランごとの評価（洋平さんが「読み取って評価も入れて」と言ったラン）。日付ごと */
 window.RUN_NOTES={

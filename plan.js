@@ -105,7 +105,7 @@ function planDay(s){
   if(s==='2026-11-27')return{phase:ph,items:[it('genie','ジーニー ⑤⑥ジャンプ・回旋（15分）',{routine:'genie',part:'power'}),pplItem('base','pull',{extra:'ラウンド2日前。重さは控えめ、各2セットでOK'})]};
   if(s===ROUND)return{phase:ph,items:[it('event','ラウンド本番（東条湖CC OUT 7:08）',{detail:'朝：①可動域の3種＋骨盤分離 片足10回＋ヒップツイスト 10回。3ホールごとに補食。目標100切り！'})]};
   if(s===RACE)return{phase:ph,items:[it('event','篠山マラソン',{detail:"目標3時間30分切り（4'58/km）。最初の5kmは5'05で入り、そこからイーブン。30km以降に余裕があれば上げる。テストの結果しだいで3時間40分（5'12/km）に切り替える",km:42.195})]};
-  if(s==='2026-12-17')return{phase:ph,items:[it('run','10kmタイムトライアル（朝）',{km:14,detail:'アップ2km→10kmを全力の一歩手前で（1km 4\'54"より速く＝49分以内）→ダウン2km。49分以内なら1月から1段上のペースへ、46分以内（1km 4\'36"）なら2月のペースへ'})]};
+  if(s==='2026-12-17')return{phase:ph,items:[it('run','10kmタイムトライアル（朝）',{km:14,detail:'アップ2km→10kmを全力の一歩手前で→ダウン2km。47分以内（1km 4\'42"）で3時間30分プランの条件①。46分以内（1km 4\'36"）なら2月のペースへ'})]};
   if(s==='2027-01-28')return{phase:ph,items:[it('run','ハーフのタイムトライアル（朝）',{km:24,detail:'アップ1.5km→21.1kmをレースのつもりで（1km 4\'52"より速く＝1時間43分以内）→ダウン1.5km。届けば2月から3時間30分のペース（1km 4\'58"）へ。補給の練習も'})]};
   if(s==='2026-10-19')return{phase:ph,items:[it('prep','ラウンド前日の調整',{detail:'⓪ほぐし＋骨盤分離＋ヒップツイストだけ。練習場は60球まで',routine:'genie',part:'short'})]};
   if(s==='2026-10-18')return{phase:ph,items:[it('off','完全OFF',{detail:'ストレッチと散歩のみ'})]};
@@ -181,7 +181,7 @@ const LSD="7'00〜7'30/km・話しながら走れる速さ。ゆっくりでも�
 const RUN_WEEKS=[
   {mon:'2026-11-30',km:30,title:'12月の入り',key:[['LSD','90分（約13km）',()=>LSD],['テンポ走','8km（うち5kmを速め）',P=>P.tempo]],easy:'イージー2〜3回（5〜6km）'},
   {mon:'2026-12-07',km:33,title:'距離を伸ばす（10km本気走は12/8に6kmで中止→12/17にリベンジ）',key:[['LSD','100分（約14km）',()=>LSD]],easy:'イージー2回（5km）'}, // 12/8：10km本気走は坂と入りの速さで6kmで中止。洋平さんの希望で翌週12/17にリベンジ
-  {mon:'2026-12-14',km:36,title:'10kmリベンジ（12/17）とLSD',key:[['LSD','120分（約17km）',()=>LSD],['10km本気走リベンジ（12/17木の朝）','10km（アップ2km・ダウン1kmで計13km）。目標47分00秒\n①アップ：2kmジョグ 6\'30"〜6\'50"/km（心拍130くらいまで）\n②流し：100m×2本（1本20〜25秒＝4\'00"/kmくらいの気持ちよい速さ。全力ではない）。間は歩いて1分\n③2〜3分歩いて息を整えてからスタート\n④1〜2km：4\'50"/km（2kmで9分40秒）。心拍165まで。ここで速く入らない\n⑤3〜8km：4\'40"/km（5kmで23分40秒・8kmで37分40秒）。心拍170まで。上りはペースを落として心拍を守り、下りで取り返そうとしない\n⑥9〜10km：4\'40"/kmより上げて出し切る\n⑦ダウン：1kmジョグ 7\'00"/kmより遅く\n・いつものコース（12/8の記録）：2km・5kmは下り、3km（+22m）・4km（+14m）・6km（+18m）は上り。下りの2kmで4\'50"を守り、3〜4kmの上りは心拍170までなら遅れてよい。5kmの下りも4\'35"より速くしない\n・30〜60分前にバナナかゼリー＋水\n・ズームフライ6で',()=>'平均4\'42"/km'],],easy:'イージー2回（6km）。本気走の前日は休みか軽く'}, // 12/8の中止を受けて、マラソンペース走の代わりに10km本気走（洋平さんの希望 12/8）
+  {mon:'2026-12-14',km:36,title:'10kmリベンジ（12/17）とLSD',key:[['LSD','120分（約17km）',()=>LSD],['10km本気走リベンジ（12/17木の朝）','10km（アップ2km・ダウン1kmで計13km）。目標47分00秒\n①アップ：2kmジョグ 6\'30"〜6\'50"/km（心拍130くらいまで）\n②流し：100m×2本（1本20〜25秒＝4\'00"/kmくらいの気持ちよい速さ。全力ではない）。間は歩いて1分\n③2〜3分歩いて息を整えてからスタート\n④1〜2km：4\'50"/km（2kmで9分40秒）。心拍165まで。ここで速く入らない\n⑤3〜8km：4\'40"/km（5kmで23分40秒・8kmで37分40秒）。心拍170まで。上りはペースを落として心拍を守り、下りで取り返そうとしない\n⑥9〜10km：4\'40"/kmより上げて出し切る\n⑦ダウン：1kmジョグ 7\'00"/kmより遅く\n・いつものコース（12/8の記録）：2km・5kmは下り、3km（+22m）・4km（+14m）・6km（+18m）は上り。下りの2kmで4\'50"を守り、3〜4kmの上りは心拍170までなら遅れてよい。5kmの下りも4\'35"より速くしない\n・47分は「3時間30分プランに切り替える条件」で、今日の目標ではない。今の練習から出る予想は10kmで約54分なので、48〜49分でも大きな前進。12/8（6kmで中止）の入りは4\'33"〜4\'42"だったので、今日はそれより遅く入る\n・12/15にラウンド（6〜8時間立って約10km歩く）の2日後。脚が重い日は④を4\'55"/kmにして、心拍を優先する\n・ピッチは172以上（左ひざ・お皿の上の対策）。走っている間の違和感が3/10を超えたらやめる\n・30〜60分前にバナナかゼリー＋水\n・ズームフライ6で',()=>'平均4\'42"/km'],],easy:'イージー2回（6km）。本気走の前日は休みか軽く'}, // 12/8の中止を受けて、マラソンペース走の代わりに10km本気走（洋平さんの希望 12/8）
   {mon:'2026-12-21',km:38,title:'★ハーフをレースペースで',key:[['ハーフ走（12/23水の夜か24木の朝）','21.1kmを '+RP+'（1時間44分50秒）',()=>RP]],easy:'週の前半はイージー3回（5〜8km）＋流し。2日前からは軽く',star:'half'},
   {mon:'2026-12-28',km:32,title:'年末年始・回復',key:[['LSD','150分（約21km）',()=>LSD]],easy:'イージー3回（4〜6km）'},
   {mon:'2027-01-04',km:44,title:'★30km走①',key:[['30km走（1/6水の夜か7木の朝）','30km。ゆっくり入り、最後の5kmだけ5\'10"/km。本番のズームフライ6で、ジェルも本番と同じに',P=>P.long],['テンポ走','8km（うち6km）',P=>P.tempo]],easy:'イージー2回（3日前から軽く）',star:'30a'},
@@ -305,7 +305,7 @@ function weekSchedule(mon,R,t){
   const P=paceAt(mon);const days=[...Array(7)].map((_,i)=>addDays(mon,i));
   const keys=w.key.map(keyInfo).map(k=>sizeKey(k,adj,P));
   const target=adj.target;
-  const blocked=d=>{const p=planDay(d);return d===RACE||p.items.some(i=>i.kind==='event'||i.kind==='prep');};
+  const blocked=d=>{const p=planDay(d);return d===RACE||d===addDays(RACE,-1)||p.items.some(i=>i.kind==='event'||i.kind==='prep');}; // 12/14 評価：本番の前日にもランを置かない
   const di=d=>days.indexOf(d);
   // 理想の日：関門→木、ロング→関門がある週は日・ない週は木、そのほかのポイント→空いている日（日→土）
   const hasGate=keys.some(k=>k.type==='gate');
@@ -336,7 +336,12 @@ function weekSchedule(mon,R,t){
   const keyLeft=keys.filter(k=>!k.done&&!dropped.includes(k)).reduce((s,k)=>s+k.km,0);
   let left=target-sumKm(runsIn(R,mon,addDays(mon,6)))-keyLeft;
   const pref=[1,5,2,4,6,3,0].map(i=>days[i]);
-  const free=pref.filter(d=>future.includes(d)&&!plan[d].length&&!blocked(d)&&di(d)!==0);
+  // 12/14 評価：イージーが1本しか入らない週は、ポイント練習の「翌日」（リカバリー）を先に埋める。
+  //            決まりは「ポイントの翌日はリカバリージョグ／前日は30分ジョグか休み」で、休んでいいのは前日の方
+  const hardAt=x=>plan[x]&&plan[x].some(q=>q.type==='gate'||q.type==='long'||q.type==='q')||hard.has(x);
+  const rank=d=>hardAt(addDays(d,-1))?0:hardAt(addDays(d,1))?2:1;
+  const free=pref.filter(d=>future.includes(d)&&!plan[d].length&&!blocked(d)&&di(d)!==0)
+    .map((d,i)=>[d,i]).sort((x,y)=>rank(x[0])-rank(y[0])||x[1]-y[1]).map(x=>x[0]);
   let n=Math.min(Math.max(0,E.n-easyDone),free.length);
   // イージーは1回30分以上（約4.5km・ダニエルズ）。それより少なくなるなら回数を減らす
   const tiredEasy=keys.filter(k=>k.type==='easy'&&!k.done);n+=tiredEasy.length;

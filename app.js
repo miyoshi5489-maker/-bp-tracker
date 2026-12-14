@@ -315,7 +315,9 @@ async function renderToday(){
   ${p.phase?`<div class="rounded-xl bg-accent-soft px-4 py-2.5 text-sm"><b class="text-accent">${esc(p.phase.name)}</b>　${esc(p.phase.sub)}</div>`:''}
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今週</h2><button class="btn-sm" onclick="show('runstats')">ランを見る</button></div>
     <div class="card grid grid-cols-7 gap-1 p-3 text-center">${days.map(d=>{const pp=planFor(d);const mk=dayMarks(bd[d],d);return `<button onclick="MONTH='${d.slice(0,7)}';MSEL='${d}';show('month')" class="grid content-start gap-0.5 rounded-2xl py-1.5 ${d===t?'today-tile':''}"><div class="text-[11px] text-muted">${DOW[parse(d).getDay()]}</div><div class="num text-sm font-semibold">${parse(d).getDate()}</div><div class="grid min-h-[34px] content-start justify-items-center gap-0.5">${mk.any?marksHtml(mk,1):`<div class="flex justify-center gap-0.5 pt-1 opacity-50">${pp.items.filter(i=>i.kind!=='off'&&!i.week).slice(0,3).map(i=>`<span class="dot" style="background:${KIND_DOT[i.kind]}"></span>`).join('')}</div>`}</div></button>`;}).join('')}</div>
+    <div id="act-box" class="grid gap-5"></div>
     <div class="flex flex-wrap justify-center gap-x-3 text-[11px] text-muted"><span>🏃 ラン（km）</span><span>🏌️ 打ちっぱなし・トラックマン</span><span>⛳ ラウンド</span><span>💪 筋トレ</span><span>タップで月のカレンダー</span></div></div>`;
+  if(typeof renderActual==='function')renderActual(ACT_DATE||t); // 12/14 評価：記録の入力欄（actual.js）が置き場所なしで一度も描かれていなかった
 }
 
 // ── ゴルフ ──
