@@ -12,6 +12,9 @@ const REST_MAX=14;
 // 12/12 記念の姿：その距離を初めて走った日から3日間（生まれてから。いちばん長い距離のものを出す）
 const KINEN=[['k5',5,'5km'],['k10',10,'10km'],['kh',21,'ハーフ'],['kf',42,'フル'],['ku',43,'ウルトラ']],KINEN_DAYS=3;
 const LEGEND_SEC={me:3.5*3600,pal:4*3600};   // 12/12 伝説の姿：フル（42km以上）を洋平さんは3時間30分・2人は4時間以内で完走した完全体
+const MOSS_DAYS=7,MOSS_KM=10;
+const SORE_KM=15;
+const BD_DAYS=[30,100,365];   // 12/14 お誕生日：生まれてから30日・100日・1年の日   // 12/14 筋肉痛：前の日に15km以上走った翌日（こども）   // 12/14 きのこ・苔：サボり育ちのおとなが7日走らないと。合計10kmで戻る
 const ZOMBIE_DAYS=3,ZOMBIE_KM=10;   // ひみつ：寝込みが3日続くとゾンビに。合計10km走るまで戻らない（こども以降）         // おやすみモードは最大2週間
 const HATCH_DAYS=14;       // たまごは2週間あたためる（この間の走り方で、生まれる子が決まる）
 // 進化の条件（合計距離と体力の伸び。完全体はフル完走）
@@ -31,6 +34,8 @@ const diff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00
 const monday=s=>{const w=new Date(s+'T00:00:00Z').getUTCDay();return addDays(s,-((w+6)%7));};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const r1=x=>Math.round(x*10)/10;
+function isSpring(d){const m=+d.slice(5,7);return m>=3&&m<=5;}
+function isWinter(d){const m=+d.slice(5,7);return m===12||m<=2;}
 function todayJST(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
 
 function kmBetween(runs,a,b,min){let km=0;const by={};for(const r of runs)if(r.d>=a&&r.d<=b){km+=r.km;by[r.d]=(by[r.d]||0)+r.km;}return{km,n:Object.values(by).filter(x=>x>=(min||0)).length};}
@@ -97,7 +102,7 @@ function simulate(p,today,opt){
   const runs=(p.runs||[]).filter(r=>r.d&&r.km>0).sort((a,b)=>a.d<b.d?-1:1);
   const C=courseOf(p),walk=p.course==='walk',G3=C.gates;
   const base=fitBase(runs);base.w=walk?walkBase(runs):0;const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
-  let kinen={},legend=false,zombie=false,zKm=0,zEver=false,sickRun=0,branch='',cnt={days:0,tired:0,lazy:0,timed:0,am:0,pm:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
+  let sprEver=false,bdEver=false,soreEver=false,moss=false,mKm=0,mossEver=false,winEver=false,kinen={},legend=false,zombie=false,zKm=0,zEver=false,sickRun=0,branch='',cnt={days:0,tired:0,lazy:0,timed:0,am:0,pm:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
   for(let d=START;d<=today;d=addDays(d,1)){
     const km=(byDay[d]||[]).reduce((a,r)=>a+r.km,0);
     if(km>=C.active){belly=Math.min(100,belly+km*C.perKm);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
@@ -118,6 +123,13 @@ function simulate(p,today,opt){
     const st=resting(opt.rest,d)?'ok':belly<SICK?'sick':belly<FAT?'fat':'ok';
     if(st!==cond&&stage>0)ev.push({d,t:st==='sick'?'寝込んでしまった':st==='fat'?'ごろごろして、ぽっちゃりしてきた':'元気になった！'});
     cond=st;
+    if(stage>=2&&!walk&&Math.max(0,...(byDay[addDays(d,-1)]||[]).map(r=>r.km))>=SORE_KM)soreEver=true;   // 12/14 筋肉痛を見たことがある
+    if(stage===2&&st==='ok'&&isWinter(d))winEver=true;
+    if(stage===2&&st==='ok'&&isSpring(d))sprEver=true;   // 12/14 春の姿
+    if(hatched&&stage>=2&&BD_DAYS.includes(diff(hatched,d)))bdEver=true;   // 12/14 お誕生日の姿   // 12/14 冬の姿（季節）を見たことがある
+    // 12/14 きのこ・苔（失敗進化）：サボり育ちのおとなが7日以上走らないと。なってからの合計10kmで元に戻る
+    if(moss){mKm+=km;if(mKm>=MOSS_KM||stage!==3||branch!=='l'){moss=false;if(mKm>=MOSS_KM)ev.push({d,t:'きのこと苔が取れた！'});}}
+    else if(stage===3&&branch==='l'&&diff(last,d)>=MOSS_DAYS&&!resting(opt.rest,d)){moss=true;mossEver=true;mKm=0;ev.push({d,t:'じっとしすぎて、きのこが生えてきた…'});}
     // ゾンビ（ひみつの姿）：寝込みが3日続いたら。なってからの合計10kmで元に戻る
     sickRun=st==='sick'&&stage>0?sickRun+1:0;
     if(zombie){zKm+=km;if(zKm>=ZOMBIE_KM){zombie=false;ev.push({d,t:'ゾンビから元に戻った！'});}}
@@ -145,9 +157,13 @@ function simulate(p,today,opt){
     pct:Math.round((g.fit==null?clamp(total/g.km,0,1):(clamp(total/g.km,0,1)+clamp(fit.pts/g.fit,0,1))/2)*100)};} // 距離と体力の半分ずつ
   else if(stage===3)next=C.final.long?{full:true,pct:Math.round(clamp(maxRun/42.195,0,1)*100),longest:r1(maxRun)}:{finalKm:C.final.total,kmLeft:Math.max(0,r1(C.final.total-total)),pct:Math.round(clamp(total/C.final.total,0,1)*100)};
   const past=runs.filter(r=>r.d<=today&&r.km>=C.active);const lastRun=past.length?past[past.length-1].d:'';
-  return{kinen:(KINEN.filter(([k])=>kinen[k]&&diff(kinen[k],today)<KINEN_DAYS).map(([k])=>k).pop())||'',kinenEver:Object.keys(kinen),legend,heal:healing(opt.rest,today),zombie,zombieKm:zombie?r1(Math.max(0,ZOMBIE_KM-zKm)):0,zombieEver:zEver,branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
+  const spr=stage===2&&isSpring(today)&&(mood==='normal'||mood==='happy');   // 12/14 春の姿：3〜5月のこども
+  const bd=!!hatched&&stage>=2&&mood!=='sleep'&&BD_DAYS.includes(diff(hatched,today));   // 12/14 お誕生日：生まれて30・100・365日の日
+  const win=stage===2&&isWinter(today)&&(mood==='normal'||mood==='happy');   // 12/14 冬の姿：12〜2月のこども（ふつう・ごきげんの日）
+  const sore=stage===2&&!walk&&mood!=='sleep'&&mood!=='fat'&&Math.max(0,...(byDay[addDays(today,-1)]||[]).map(r=>r.km))>=SORE_KM;   // 12/14 筋肉痛：前の日に15km以上
+  return{bd,bdEver,bdN:bd?diff(hatched,today):0,spr,sprEver,sore,soreEver,moss:moss&&stage===3,mossKm:moss?r1(Math.max(0,MOSS_KM-mKm)):0,mossEver,win,winEver:winEver||win,kinen:(KINEN.filter(([k])=>kinen[k]&&diff(kinen[k],today)<KINEN_DAYS).map(([k])=>k).pop())||'',kinenEver:Object.keys(kinen),legend,heal:healing(opt.rest,today),zombie,zombieKm:zombie?r1(Math.max(0,ZOMBIE_KM-zKm)):0,zombieEver:zEver,branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
     needKm:(mood==='fat'||mood==='sleep')?Math.ceil((FAT-belly)/C.perKm):0,course:p.course||'run'};
 }
-const API={KINEN,LEGEND_SEC,COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK,ZOMBIE_DAYS,ZOMBIE_KM};
+const API={isSpring,BD_DAYS,isWinter,KINEN,LEGEND_SEC,COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK,ZOMBIE_DAYS,ZOMBIE_KM,MOSS_DAYS,MOSS_KM,SORE_KM};
 root.HarucchiGame=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -75,6 +75,11 @@ const MON={
   l:['明日から本気出すもん','ソファがあったかいもん…'],
   x:['伝説になったもん…うれし涙が止まらないもん','金メダル、ずっと首にかけておくもん'],
   m:['朝日といっしょに走るもん！','ねぐせのまま走るもん','早起きは三文の得だもん'],
+  moss:['きのこが生えてきたもん…','ここ、ふかふかで動けないもん','10km走ったらきのこ取れるもん…','苔のおふとん、あったかいもん'],
+  sore:['脚がぷるぷるするもん…','きのう、がんばりすぎたもん','湿布はったもん。えらいもん？','階段がこわいもん…でも誇らしいもん'],
+  spr:['はなびらがのってるもん','はっ…はっ…くしゅんだもん','春は走るのにちょうどいいもん'],
+  bd:['きょうはお誕生日だもん！','ケーキ、落とさないもん…そーっと','生まれてきてよかったもん'],
+  win:['マフラーあったかいもん！','白い息がでるもん、ほわ〜','さむくても走るもん','ほっぺがつめたいもん'],
   n:['夜はこれからだもん','お月さまが見てるもん','目がさえて眠れないもん…']};
 // 日・季節・仲間で変わるセリフ（12/10：1週間で同じにならないように）
 function monExtra(p){const t=G.todayJST(),m=+t.slice(5,7),d=+t.slice(8,10),w=new Date(t+'T00:00:00Z').getUTCDay(),h=new Date(Date.now()+9*3600e3).getUTCHours(),L=[];
@@ -89,10 +94,11 @@ function monExtra(p){const t=G.todayJST(),m=+t.slice(5,7),d=+t.slice(8,10),w=new
 function monList(p){const s=p.s;
   if(s.rest)return MON.rest;if(s.stage===0)return MON.egg;
   if(s.zombie)return MON.zombie;
+  if(s.moss&&s.mood!=='sleep')return MON.moss;
   if(s.heal&&s.mood!=='sleep')return MON.heal;
   if(s.mood==='sleep')return MON.sleep;if(s.mood==='fat')return MON.fat;if(s.mood==='tired')return MON.tired;
   const base=s.lastRun===G.todayJST()?(isWalk(p)?MON.walked:MON.ran):s.mood==='happy'?MON.happy:MON.normal;
-  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[]),...(s.legend?MON.x:[]),...monExtra(p)];}
+  return [...base,...(MON[s.type]||[]),...(s.branch?MON[s.branch]:[]),...(s.legend?MON.x:[]),...(s.sore?MON.sore:[]),...(s.sore?MON.sore:[]),...(s.win?MON.win:[]),...(s.spr?MON.spr:[]),...(s.bd?[...MON.bd,...MON.bd,...MON.bd]:[]),...monExtra(p)];}
 const MON_TAP={};
 function monLine(p){const L=monList(p);let h=0;const k=G.todayJST()+p.key;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return L[(h+(MON_TAP[p.key]||0))%L.length];}
 function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
@@ -100,6 +106,7 @@ function say(p){const s=p.s,num=p.me,w=s.week,tg=w.target;
   if(s.stage===0){if(s.hatchIn>0)return `あと<b>${s.hatchIn}日</b>で生まれるよ。最初の2週間の走り方で、どの子が生まれるか決まる！`;
     return num?`もうすぐ生まれる！あと<b>${U(p,s.next.kmLeft)}</b>${V(p)}いたら、からが割れるよ`.replace('走いた','走った'):'もうすぐ生まれる！あと少し走ったら、からが割れるよ';}
   if(s.heal&&!s.zombie&&s.mood!=='sleep')return 'おやすみ明け、おかえり！まだ病み上がりだから、最初の3日はゆっくり短めにね';
+  if(s.moss&&!s.zombie)return num?`7日じっとしていたら、きのこと苔が生えてきた…。あと<b>${U(p,s.mossKm)}</b>${isWalk(p)?'歩いたら':'走ったら'}取れるよ`:'じっとしすぎて、きのこが生えてきた…。たくさん走ったら取れるよ';
   if(s.zombie)return num?`寝込みが続いて、ゾンビになっちゃった…。あと<b>${U(p,s.zombieKm)}</b>${isWalk(p)?'歩いたら':'走ったら'}元に戻るよ`:'寝込みが続いて、ゾンビになっちゃった…。たくさん走ったら元に戻るよ';
   if(s.mood==='sleep')return num?`${isWalk(p)?'歩かない':'走らない'}日が続いて、寝込んじゃった…。<b>${U(p,s.needKm)}</b>${isWalk(p)?'歩いて':'走って'}くれたら元気になるよ`:'走らない日が続いて、寝込んじゃった…';
   if(s.mood==='fat')return num?`ごろごろしすぎて、ぽっちゃりしてきた…。<b>${U(p,s.needKm)}</b>${isWalk(p)?'歩いたら':'走ったら'}元に戻るよ`:'ごろごろしすぎて、ぽっちゃりしてきた…';
@@ -119,15 +126,17 @@ function nextText(p){const s=p.s,n=s.next;if(!n)return '完全体になったよ
 
 function render(){
   $('hc-date').textContent=`${md(G.todayJST())}（${'日月火水木金土'[new Date(G.todayJST()+'T00:00:00Z').getUTCDay()]}）`;
-  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,legend:p.s.legend,kinen:p.s.kinen,zombie:p.s.zombie,heal:p.s.heal,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
+  $('pals').innerHTML=PEOPLE.map(p=>`<button class="pal${p.key===SEL?' sel':''}" data-k="${esc(p.key)}">${drawChara({kind:p.kind,stage:p.s.stage,mood:p.s.mood,egg:eggOf(p.s),branch:p.s.branch,legend:p.s.legend,kinen:p.s.kinen,zombie:p.s.zombie,heal:p.s.heal,win:p.s.win,moss:p.s.moss,sore:p.s.sore,spr:p.s.spr,bd:p.s.bd,size:p.me?112:96})}<span class="tag">${esc(p.name)}</span>${p.key===SEL?`<span class="mon">${esc(monLine(p))}</span>`:''}</button>`).join('');
   // なかよしの日：3人とも今日走った時だけ、4タイプが一緒に走る絵を庭に出す（12/11）
-  const tgEl=$('together');if(tgEl){const t=G.todayJST(),all=PEOPLE.length>=3&&PEOPLE.every(x=>x.s.lastRun===t);tgEl.innerHTML=all?'<img src="img/together.png" alt="なかよしの日">':'';}
+  const tgEl=$('together');if(tgEl){const t=G.todayJST(),all=PEOPLE.length>=3&&PEOPLE.every(x=>x.s.lastRun===t);// 12/14 なかよし合体：日曜に、3人とも今週の目安（距離と回数）を達成していたら
+    const sun=new Date(t+'T00:00:00Z').getUTCDay()===0,fus=sun&&PEOPLE.length>=3&&PEOPLE.every(x=>x.s.stage>0&&x.s.week&&x.s.week.target&&x.s.week.km>=x.s.week.target.km&&x.s.week.n>=x.s.week.target.n);
+    tgEl.innerHTML=fus?'<img src="img/fusion.png" alt="なかよし合体" style="height:84px;margin-top:-4px">':all?'<img src="img/together.png" alt="なかよしの日">':'';}
   document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{if(SEL===b.dataset.k)MON_TAP[SEL]=(MON_TAP[SEL]||0)+1;SEL=b.dataset.k;sv('harucchi_sel',SEL);render();});
   const p=PEOPLE.find(x=>x.key===SEL);if(!p){$('detail').innerHTML='<div class="loading">まだ誰もいません</div>';return;}
   const s=p.s,w=s.week,tg=w.target,K=CHARA_KINDS[p.kind]||{name:'なぞのたまご',about:''};
   const busyOn=ld('harucchi_busy',[]).includes(G.monday(G.todayJST()));
-  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,legend:s.legend,kinen:s.kinen,zombie:s.zombie,heal:s.heal,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
-      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':s.branch==='m'?'#ffefd6':s.branch==='n'?'#dfe6ff':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span>${s.zombie?'<span class="pill" style="background:#e3e8e3;color:#4a5a4a">ゾンビ</span>':''}${s.kinen?'<span class="pill" style="background:#e6f4ff;color:#1c6fb8">記念</span>':''}${s.legend?'<span class="pill" style="background:#fff3bf;color:#a07800">伝説</span>':''}</div></div></div>
+  let h=`<div class="card2"><div class="who">${drawChara({kind:p.kind,stage:s.stage,mood:s.mood,egg:eggOf(s),branch:s.branch,legend:s.legend,kinen:s.kinen,zombie:s.zombie,heal:s.heal,win:s.win,moss:s.moss,sore:s.sore,spr:s.spr,bd:s.bd,size:96})}<div><b>${esc(p.name)}のはしるもん</b><div>
+      <span class="pill" style="background:#fff1e8;color:#e8590c">${STAGE_NAMES[s.stage]}</span><span class="pill" style="background:#eef3f8">${K.name}</span>${s.branch?`<span class="pill" style="background:${s.branch==='b'?'#fff6d6':s.branch==='o'?'#ffe3e3':s.branch==='m'?'#ffefd6':s.branch==='n'?'#dfe6ff':'#ece6ff'}">${G.BRANCHES[s.branch]}</span>`:''}<span class="pill" style="background:${s.mood==='sleep'||s.mood==='fat'?'#fde8e8':s.mood==='tired'?'#fff4d6':'#e6f6ee'}">${s.rest?'おやすみ中':s.stage?MOOD_NAMES[s.mood]:'あたため中'}</span>${s.zombie?'<span class="pill" style="background:#e3e8e3;color:#4a5a4a">ゾンビ</span>':''}${s.moss?'<span class="pill" style="background:#e8efd8;color:#5a6b2a">きのこ</span>':''}${s.bd?`<span class="pill" style="background:#ffe8f0;color:#c2255c">お誕生日（${s.bdN}日）</span>`:''}${s.sore?'<span class="pill" style="background:#f1f3f5;color:#495057">筋肉痛</span>':''}${s.kinen?'<span class="pill" style="background:#e6f4ff;color:#1c6fb8">記念</span>':''}${s.legend?'<span class="pill" style="background:#fff3bf;color:#a07800">伝説</span>':''}</div></div></div>
     <div class="say"><div class="monq" id="monq">「${esc(monLine(p))}」</div>${say(p)}</div>${s.stage?`<div class="note">${esc(K.name)}の子：最初の2週間で${esc(s.typeWhy)}から生まれた。${esc(K.about)}</div>`:''}</div>`;
   h+=`<div class="card2"><p class="h3">メーター</p>
     <div class="meter"><b>おなか</b><span class="icons">${icons(s.stage?s.belly:60,'🍙')}</span><span class="num">${p.me?`最後の${isWalk(p)?'ウォーキング':'ラン'} ${md(s.lastRun)}`:''}</span></div>
@@ -145,7 +154,7 @@ function render(){
     <div class="btns"><button class="btn${busyOn?' on':''}" id="b-busy">${busyOn?'忙しい週：ON':'今週は忙しい'}</button><button class="btn${s.rest?' on':''}" id="b-rest">${s.rest?'おやすみ：ON':'おやすみモード'}</button></div>
     <div class="note">「今週は忙しい」…今週の目安を6割・回数を1回減らします。<br>「おやすみモード」…ケガや体調不良の時に。最大2週間、おなかが減りません。</div></div>`;
   if(s.events.length)h+=`<div class="card2"><p class="h3">できごと</p>${s.events.map(e=>`<div class="ev"><span>${md(e.d)}</span><b>${esc(e.t)}</b></div>`).join('')}</div>`;
-  const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch)),zSeen=new Set(PEOPLE.filter(x=>x.s.zombieEver).map(x=>x.kind));const xSeen=new Set(PEOPLE.filter(x=>x.s.legend).map(x=>x.kind));const kSeen=new Set(PEOPLE.flatMap(x=>(x.s.kinenEver||[]).map(k=>x.kind+k)));const KT=Object.keys(CHARA_KINDS).filter(k=>window.POM_K&&POM_K.k5.has(k));
+  const seen=new Set(PEOPLE.filter(x=>x.s.stage>=3).map(x=>x.kind+x.s.branch)),zSeen=new Set(PEOPLE.filter(x=>x.s.zombieEver).map(x=>x.kind));const xSeen=new Set(PEOPLE.filter(x=>x.s.legend).map(x=>x.kind));const kSeen=new Set(PEOPLE.flatMap(x=>(x.s.kinenEver||[]).map(k=>x.kind+k)));const KT=Object.keys(CHARA_KINDS).filter(k=>window.POM_K&&POM_K.k5.has(k));const sSeen=new Set(PEOPLE.filter(x=>x.s.soreEver).map(x=>x.kind));const mSeen=new Set(PEOPLE.filter(x=>x.s.mossEver).map(x=>x.kind));const pSeen=new Set(PEOPLE.filter(x=>x.s.sprEver).map(x=>x.kind));const bSeen=new Set(PEOPLE.filter(x=>x.s.bdEver).map(x=>x.kind));const wSeen=new Set(PEOPLE.filter(x=>x.s.winEver).map(x=>x.kind));const WT=Object.keys(CHARA_KINDS).filter(k=>window.POM_WIN&&POM_WIN.has(k));
   h+=`<div class="card2"><p class="h3">はしるもん図鑑（${seen.size}/20）</p><div class="zukan">${Object.entries(CHARA_KINDS).map(([k,c])=>{const who=PEOPLE.filter(x=>x.kind===k).map(x=>x.name);
     return `<div class="zk${k===p.kind?' on':''}"><div class="zk-top">${drawChara({kind:k,stage:2,mood:'normal',size:58})}<div><b>${c.name}</b><div class="zk-who">${esc(who.join('・'))}</div></div></div>
       <div class="zk-row">${['b','o','l','m','n'].map(b=>`<div class="zk-f${seen.has(k+b)?'':' dark'}" title="${G.BRANCHES[b]}">${drawChara({kind:k,stage:4,branch:b,mood:'normal',size:52})}<span>${seen.has(k+b)?G.BRANCHES[b].replace('育ち',''):'？'}</span></div>`).join('')}</div></div>`;}).join('')}</div>
@@ -153,7 +162,15 @@ function render(){
     <div class="note" style="margin-top:2px">フルマラソンを目標タイム（洋平さん3時間30分・ほかの人4時間）で完走した完全体だけがなれる姿。</div>
     ${KT.map(k=>`<p class="h3" style="margin-top:12px">記念（${CHARA_KINDS[k].name}・${G.KINEN.filter(([x])=>kSeen.has(k+x)).length}/5）</p><div class="zk-row">${G.KINEN.map(([x,,nm])=>`<div class="zk-f${kSeen.has(k+x)?'':' dark'}" title="記念">${drawChara({kind:k,stage:2,kinen:x,mood:'normal',size:52})}<span>${kSeen.has(k+x)?nm:'？'}</span></div>`).join('')}</div>`).join('')}
     <div class="note" style="margin-top:2px">5km・10km・ハーフ・フル・ウルトラを生まれてから初めて走った日から3日間、記念の姿になります。</div>
+    ${WT.length?`<p class="h3" style="margin-top:12px">季節（${WT.filter(k=>wSeen.has(k)).length+WT.filter(k=>pSeen.has(k)).length}/${WT.length*2}）</p><div class="zk-row" style="flex-wrap:wrap">${WT.map(k=>`<div class="zk-f${wSeen.has(k)?'':' dark'}" style="width:25%" title="季節">${drawChara({kind:k,stage:2,win:true,mood:'normal',size:52})}<span>${wSeen.has(k)?'冬':'？'}</span></div>`).join('')}${WT.map(k=>`<div class="zk-f${pSeen.has(k)?'':' dark'}" style="width:25%" title="季節">${drawChara({kind:k,stage:2,spr:true,mood:'normal',size:52})}<span>${pSeen.has(k)?'春':'？'}</span></div>`).join('')}</div>
+    <div class="note" style="margin-top:2px">こども（ふつう・ごきげんの日）は、12〜2月はマフラーの冬の姿、3〜5月は桜の春の姿になります。</div>
+    <p class="h3" style="margin-top:12px">お誕生日（${bSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${bSeen.has(k)?'':' dark'}" style="width:25%" title="お誕生日">${drawChara({kind:k,stage:2,bd:true,mood:'normal',size:52})}<span>${bSeen.has(k)?'お誕生日':'？'}</span></div>`).join('')}</div>
+    <div class="note" style="margin-top:2px">生まれて30日・100日・1年の日は、頭にケーキをのせたお誕生日の姿（おとな以上は🎂）。</div>`:''}
     <p class="h3" style="margin-top:12px">ひみつ（${zSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${zSeen.has(k)?'':' dark'}" style="width:25%" title="ひみつ">${drawChara({kind:k,stage:2,zombie:true,mood:'normal',size:46})}<span>${zSeen.has(k)?'ゾンビ':'？'}</span></div>`).join('')}</div>
+    <p class="h3" style="margin-top:12px">筋肉痛（${sSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${sSeen.has(k)?'':' dark'}" style="width:25%" title="筋肉痛">${drawChara({kind:k,stage:2,sore:true,mood:'normal',size:52})}<span>${sSeen.has(k)?'筋肉痛':'？'}</span></div>`).join('')}</div>
+    <div class="note" style="margin-top:2px">こどもの時に15km以上走ると、次の日は筋肉痛の姿になります。</div>
+    <p class="h3" style="margin-top:12px">失敗進化（${mSeen.size}/4）</p><div class="zk-row">${Object.keys(CHARA_KINDS).map(k=>`<div class="zk-f${mSeen.has(k)?'':' dark'}" style="width:25%" title="失敗進化">${drawChara({kind:k,stage:3,branch:'l',moss:true,mood:'normal',size:52})}<span>${mSeen.has(k)?'きのこ':'？'}</span></div>`).join('')}</div>
+    <div class="note" style="margin-top:2px">サボり育ちのおとなが7日以上走らないと、きのこと苔が生えてきます。10km走ると元に戻ります。</div>
     <div class="note">最初の2週間の走り方で生まれる子が決まり（🟡コツコツ＝走った日数／🔵スピード＝いつもより速い／🟢じっくり＝1回の距離／🟤山のぼり＝坂）、おとな・完全体は育て方で5通りに大きく変身します（ちょうどいい／走りすぎ／サボり／朝ラン＝5〜8時のランが6割以上／夜ラン＝20時すぎのランが6割以上）。まだ誰も会っていない姿は影だけ。</div></div>`;
   h+=`<div class="card2"><p class="h3">育ち方のきまり</p><div class="note" style="margin-top:0;font-size:12.5px">
     🍙 <b>おなか</b>：走った距離で増えます。走らない日が2日目に入ると減りはじめ、減るとぽっちゃり→寝込みます。走れば戻ります。<br>
