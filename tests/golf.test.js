@@ -51,6 +51,16 @@ t('高低差は書いてある打数からだけ足す',()=>{
   assert.strictEqual(G(`gpsElev('arima',14,1)`),-15);assert.strictEqual(G(`gpsElev('arima',17,1)`),5);assert.strictEqual(G(`gpsElev('arima',9)`),0);
 });
 
+// ④b GPSの枠の番手：1打目は作戦・刻むホールは作戦の2打目・番手表より遠ければ作戦・ほかは表
+t('GPSの枠の番手の決め方（gpsClub）',()=>{
+  const H=n=>JSON.stringify(G(`ROUND_BASE('2026-12-15').holes.find(h=>h[0]===${n})`));
+  const r=(n,act,shot)=>G(`(({c,why})=>[c,why])(gpsClub('arima',${n},${H(n)},${act},${shot},clubFor(${act})))`);
+  assert.deepStrictEqual([...r(4,165,1)],['4H','作戦']);   // 表なら5Hでも作戦の4H
+  assert.deepStrictEqual([...r(12,173,2)],['58°','刻む']);
+  assert.deepStrictEqual([...r(18,334,2)],['3H','作戦']);   // 番手表より遠い
+  assert.deepStrictEqual([...r(1,143,2)],['7I','表']);
+  assert.strictEqual(G(`gpsClub('arima',4,${H(4)},165,1,clubFor(165)).alt.c`),'5H');
+});
 // ⑤ 高低差：作戦の文の「上りで約Ny長い」と HOLE_ELEV が同じ数字
 t('高低差：作戦の文と HOLE_ELEV が同じ数字',()=>{
   G("ROUND_BASE('2026-12-15')").holes.forEach(h=>{const m=/(上り|打ち上げ)で約(\d+)y長/.exec(h[6]);if(!m)return;
