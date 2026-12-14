@@ -18,8 +18,13 @@ async function gmLoad(){if(GM_DATA)return GM_DATA;try{const r=await fetch('golfc
 function gmUser(){return window.GMAP_USER||{v:{}};}
 async function gmSave(u){window.GMAP_USER=u;await upsertRec({id:GMAP_ID,date:'2000-01-11',cat:'run',exercises:[],note:'[GMAP]'+JSON.stringify(u)});}
 // 全国のゴルフ場から名前で探す
+// 12/14：短い方が長い方の一部というだけで当てると、別の県の似た名前に当たっていた
+//       （「妙見富士カントリークラブ」→ 静岡の「富士カントリークラブ」）。
+//       ぴたりと合う所を先に全部さがし、それが無い時だけ、4文字以上かつ7割以上そっくりな所を当てる。
+function gmNear(n,m){if(n.length<4||m.length<4)return false;if(!(m.includes(n)||n.includes(m)))return false;
+  return Math.min(n.length,m.length)/Math.max(n.length,m.length)>=0.7;}
 function gmFind(name){const n=gmNorm(name);if(!n)return null;let hit=null;
-  for(const [pc,list] of Object.entries(GM_DATA||{}))for(const c of list){const m=gmNorm(c[0]);if(m===n)return {pc,c};if(!hit&&n.length>=3&&m.length>=3&&(m.includes(n)||n.includes(m)))hit={pc,c};}
+  for(const [pc,list] of Object.entries(GM_DATA||{}))for(const c of list){const m=gmNorm(c[0]);if(m===n)return {pc,c};if(!hit&&gmNear(n,m))hit={pc,c};}
   return hit;}
 // 行った・予定のゴルフ場：{名前:{pc, d:[日付], s:[スコア], plan}}
 function gmVisits(recs){const t=today(),out={};
