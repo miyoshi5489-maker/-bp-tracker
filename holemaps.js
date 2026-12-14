@@ -193,10 +193,11 @@ const PIN_SHEETS={
 // その日のグリーンの速さ（フィート）。当日、受付・スタート室の掲示やピンシートの写真をもらって Claude がここに入れる
 //   例：'2026-11-29':{ft:9.5,src:'スタート室の掲示'}。いつもの速さは GREEN_USUAL（コース情報）
 const GREEN_SPEED_DAY={
+  '2026-12-15':{ft:8.6,mm:4,src:'スタート室の掲示（洋平さん）'}
 };
 const GREEN_USUAL={arima:{ft:9,src:'GDO：9〜11月の晴天時の平均'},tojo:{ft:8.5,src:'GDO・楽天GORA：秋の平均'},taka:{ft:9,src:'GDO：9〜11月の晴天時の平均'}};
 function greenSpeedNote(d,key){const g=GREEN_SPEED_DAY[d];if(!g)return '';const u=(GREEN_USUAL[key]||{}).ft;const df=u?g.ft-u:0;
-  return `今日のグリーン ${g.ft}フィート`+(u?`（いつもは約${u}）`:'')+'。'+(df>=0.5?'いつもより速い：下りは触るだけ、強く打たない':df<=-0.5?'いつもより遅い：カップを30cm過ぎる強さで':'いつもどおりの強さで');}
+  return `今日のグリーン ${g.ft}フィート`+(g.mm?`・芝の長さ${g.mm}mm`:'')+(u?`（いつもは約${u}）`:'')+'。'+(df>=0.5?'いつもより速い：下りは触るだけ、強く打たない':df<=-0.5?'いつもより遅い：カップを30cm過ぎる強さで':df<=-0.25?'ほんの少しだけ遅い：カップを20cm過ぎる強さで':'いつもどおりの強さで');}
 // ピンシートが入っているか（写真から入れた PIN_SHEETS か、アプリで入れた値）
 function hasPinSheet(d,n){try{if(localStorage.getItem(pinKey(d,n)))return true;}catch{}return !!pinSheetOf(d,n);}
 function pinSheetOf(d,n){const k=pinKey(d,n);try{const v=JSON.parse(localStorage.getItem('pinsheet:'+d)||'null');if(v&&v[n])return v[n];}catch{}return (PIN_SHEETS[d]||{})[n]||null;}
