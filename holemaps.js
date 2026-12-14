@@ -391,7 +391,7 @@ function hmZoomTo(z,px,py){const sc=$('hm-scroll');const inn=$('hm-in');if(!sc||
   HM.z=Math.max(1,Math.min(6,z));inn.style.width=HM.base*HM.z+'px';
   const nr=inn.getBoundingClientRect();sc.scrollLeft+=(nr.left+fx*nr.width)-px;sc.scrollTop+=(nr.top+fy*nr.height)-py;
   cancelAnimationFrame(HM_RAF);HM_RAF=requestAnimationFrame(hmOverlay);}
-function hmOverlay(){const c=HM&&HM.ctx;const inn=$('hm-in');if(!c||!inn)return;const k=hmWide()?2.3:1.75;const L=Math.max(0.8*k/2.3,Math.min(3.2*k/2.3,k/(inn.offsetWidth/c.IL.w))); // スマホは文字を少し小さく（マップを大きく）if(HM.L&&Math.abs(HM.L-L)<0.05&&inn.querySelector('svg'))return;HM.L=L;
+function hmOverlay(){const c=HM&&HM.ctx;const inn=$('hm-in');if(!c||!inn)return;const k=hmWide()?2.3:1.75;const L=Math.max(0.8*k/2.3,Math.min(3.2*k/2.3,k/(inn.offsetWidth/c.IL.w))); /* スマホは文字を少し小さく（マップを大きく） */ if(HM.L&&Math.abs(HM.L-L)<0.05&&inn.querySelector('svg'))return;HM.L=L;
   const old=inn.querySelector('svg');const tmp=document.createElement('div');tmp.innerHTML=illusView(c.IL,c.hi,c.m,{...c.opt,L});const nv=tmp.firstElementChild;old.replaceWith(nv);
   nv.addEventListener('click',e=>{if(HM.pinchAt&&Date.now()-HM.pinchAt<400)return;if(HM.dragAt&&Date.now()-HM.dragAt<300)return;const pt=nv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(nv.getScreenCTM().inverse());HM.tap=[q.x,q.y];HM.L=0;hmOverlay();});}
 let HM_RAF=0;

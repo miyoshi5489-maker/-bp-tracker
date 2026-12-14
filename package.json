@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build:css": "tailwindcss -i ./src/input.css -o ./app.css --minify",
-    "test": "node tests/voice.test.js && node tests/golf.test.js && node tests/run.test.js"
+    "test": "node tests/voice.test.js; a=$?; node tests/golf.test.js; b=$?; node tests/run.test.js; c=$?; exit $((a|b|c))"
   },
   "devDependencies": {
     "tailwindcss": "3.4.16"

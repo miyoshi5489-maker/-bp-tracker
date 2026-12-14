@@ -100,5 +100,32 @@ t('週のメニューの数字（全部の週）',()=>{
   });
   assert.deepStrictEqual(bad,[],'\n     '+bad.join('\n     '));
 });
+
+// ⑥ 行末コメントの事故：行の途中の「//」が後ろのコードを飲み込んでいないか
+//    （gps.js・plan.js・app.js・holemaps.js で4回起きた。1行が長いので目では見つけられない）
+t('行の途中の「//」が後ろのコードを消していない',()=>{
+  const bad=[];
+  const files=fs.readdirSync(ROOT).filter(x=>x.endsWith('.js'));
+  for(const f of files){R(f).split('\n').forEach((ln,i)=>{
+    let q=null,at=-1;
+    for(let j=0;j<ln.length;j++){const c=ln[j];
+      if(q){if(c==='\\'){j++;continue;}if(c===q)q=null;continue;}
+      if(c==='"'||c==="'"||c==='`'){q=c;continue;}
+      if(c==='/'&&ln[j+1]==='/'){at=j;break;}
+      if(c==='/'&&ln[j+1]==='*'){const e=ln.indexOf('*/',j+2);if(e<0)break;j=e+1;continue;}}
+    if(at<0)return;
+    const rest=ln.slice(at+2);
+    if(!/;/.test(rest))return;
+    if(/(^|[^0-9A-Za-z_$.])(return|if\s*\(|for\s*\(|while\s*\()/.test(rest)||/[A-Za-z_$][A-Za-z0-9_$.]*\s*\([^()]*\)\s*;/.test(rest))
+      bad.push(`${f}:${i+1}  …${rest.trim().slice(0,70)}`);});}
+  assert.deepStrictEqual(bad,[],'コメントの後ろにコードが残っている（そこは動かない）：\n     '+bad.join('\n     '));
+});
+// ⑦ getRecs が記録を返す（返さないと「今日」もラン画面も「読み込み中…」で止まる）
+t('app.js の getRecs が記録を返し、未送信バッジも出す',()=>{
+  const m=/async function getRecs\(force\)\{[\s\S]*?\n\}/.exec(R('app.js'));
+  assert.ok(m,'getRecs が見つからない');
+  assert.ok(/\n\s*CACHE=mergePend\(list\)[\s\S]*return CACHE;/.test(m[0]),'getRecs の中で「return CACHE;」が生きていない（記録が undefined で返る）');
+  assert.ok(/pendBadge\(\);/.test(m[0]),'getRecs の中で pendBadge() が生きていない');
+});
 console.log(`${ok}/${ok+ng} OK`);process.exit(ng?1:0);
 })();
