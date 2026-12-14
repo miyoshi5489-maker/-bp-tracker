@@ -89,10 +89,12 @@ const POM_WIN=new Set(['ko','sp','me','mt']);window.POM_WIN=POM_WIN;
 const POM_MOSS=new Set(['ko','sp','me','mt']);
 // 12/14 春の姿（3〜5月のこども）・お誕生日（生まれて30・100・365日）の絵があるタイプ
 const POM_SPR=new Set(['ko','sp','me','mt']),POM_BD=new Set(['ko','sp','me','mt']);window.POM_SPR=POM_SPR;window.POM_BD=POM_BD;
+const POM_SUM=new Set(['ko','sp','me','mt']),POM_SHELL=new Set(['ko','sp','me','mt']);window.POM_SUM=POM_SUM;window.POM_SHELL=POM_SHELL;   // 12/14 夏の姿・ぬけがら
 function pomImg(o){
   const st=o.stage||0,m=o.mood||'normal',size=o.size||120,t=POM[o.kind]?o.kind:'ko';
   let file,extra='',cls='hc-bob',tf='';
-  if(st===0){file=o.egg||'egg';cls=file==='egg'?'hc-bob':'hc-wobble';}
+  if(o.shellOnly&&POM_SHELL.has(t)){file=t+'_shell';cls='';}   // 図鑑：ぬけがらだけ
+  else if(st===0){file=o.egg||'egg';cls=file==='egg'?'hc-bob':'hc-wobble';}
   else{const br=POM_BR[o.branch]&&!POM_BR[o.branch].has(t)?'b':(o.branch||'b');   // 朝ラン・夜ラン育ちは絵ができたタイプだけ（ほかは今までの絵）
     file=st>=3?`${t}_${br}${st}`:t+'_s'+st;
     if(o.zombie&&st>=2){file=t+'_zombie';cls='hc-slow';}   // ひみつ：寝込みが3日続いた
@@ -106,10 +108,12 @@ function pomImg(o){
     else if(o.sore&&st===2&&m!=='fat'&&POM_MOSS.has(t)){file=t+'_sore';cls='hc-slow';}   // 筋肉痛：前の日に15km以上走った（こども）
     else if(o.spr&&st===2&&(m==='normal'||m==='happy')&&POM_SPR.has(t)){file=t+'_spr';cls=m==='happy'?'hc-jump':'hc-bob';}   // 春の姿：3〜5月
     else if(o.win&&st===2&&(m==='normal'||m==='happy')&&POM_WIN.has(t)){file=t+'_win';cls=m==='happy'?'hc-jump':'hc-bob';}   // 冬の姿：12〜2月
+    else if(o.sum&&st===2&&(m==='normal'||m==='happy')&&POM_SUM.has(t)){file=t+'_sum';cls='hc-slow';}   // 夏の姿：6〜8月
     else if(st===2&&['happy','fat','tired'].includes(m)){file=t+'_'+m;cls=m==='happy'?'hc-jump':m==='tired'?'hc-slow':'hc-bob';}
     else if(m==='fat'){tf='transform:scale(1.22,.96);transform-origin:50% 100%;';}
     else if(m==='tired'){cls='hc-slow';extra='<span class="hc-fx" style="right:4%;top:8%">💦</span>';}
     else if(m==='happy'){cls='hc-jump';extra='<span class="hc-fx" style="left:0;top:4%">✨</span><span class="hc-fx" style="right:0;top:20%">✨</span>';}}
+  if(o.shell&&st===4&&!o.shellOnly&&POM_SHELL.has(t))extra+=`<img src="img/${t}_shell.png" alt="ぬけがら" draggable="false" style="position:absolute;left:-34%;bottom:0;width:42%;opacity:.85">`;   // ぬけがら：完全体になった日から3日間、横に転がる
   if(o.bd&&st>=3&&m!=='sleep')extra+='<span class="hc-fx" style="left:2%;top:0">🎂</span>';   // おとな以上のお誕生日
   return `<span class="hc-pom" style="width:${size}px;height:${size}px"><span class="${cls}" style="display:block;width:100%;height:100%"><img src="img/${file}.png" alt="${st?POM[t].name:'なぞのたまご'}" draggable="false" style="width:100%;height:100%;object-fit:contain;object-position:50% 100%;${tf}"></span>${extra}</span>`;
 }
