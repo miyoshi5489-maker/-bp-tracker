@@ -180,5 +180,62 @@ t('ランの中身が崩れても部品が落ちない',()=>{
     assert.ok(!/NaN|Infinity|undefined/.test(h),'NaN・Infinity・undefined が出た：'+tag);}
   G('window.RUN_DETAIL=null;window.RUN_RECS=[];');
 });
+
+// ⑫〜⑯ 2回目の評価（12/15）で足した分。plan.js を別の箱に読み直して、localStorage と SCHED_CACHE を1件ずつ分ける
+const KNEE={};
+const fresh=()=>{const c={console,Math,Date,JSON,Number,String,Object,Array,Set,Map,RegExp,parseInt,parseFloat,isNaN,isFinite,Boolean,Promise,
+  localStorage:{getItem:k=>(k in KNEE?KNEE[k]:null),setItem(k,v){KNEE[k]=String(v);},removeItem(k){delete KNEE[k];}},
+  document:{addEventListener(){},getElementById:()=>null,querySelectorAll:()=>[],querySelector:()=>null,createElement:()=>({}),body:{appendChild(){}}},
+  setInterval:()=>1,clearInterval(){},setTimeout:()=>1,addEventListener(){},navigator:{},scrollY:0,scrollTo(){}};
+  vm.createContext(c);vm.runInContext('window=this;globalThis.window=this;',c);
+  vm.runInContext(R('plan.js'),c,{filename:'plan.js'});return c;};
+const bld=U=>{const o=[];let d='2026-10-19';for(let w=0;w<8;w++){[1,3,6].forEach((x,i)=>o.push(mk(U.addDays(d,x),[8,7,15][i],[8,7,15][i]*400,140)));d=U.addDays(d,7);}return o;};
+const clrKnee=()=>{for(const k of Object.keys(KNEE))delete KNEE[k];};
+
+// ⑫ ひざ：入れたら本当に量が減る／とびとびの日を「続けて」と数えない
+t('ひざの違和感で週の量が減る（とびとびは「続けて」と数えない）',()=>{
+  clrKnee();const c=fresh(),P=c.window.PLAN,U=P.util;const base=bld(U);
+  const t0=P.weekSchedule('2026-12-14',base,'2026-12-14').target;
+  KNEE['knee:2026-12-14']='4';KNEE['knee:2026-12-12']='4';KNEE['knee:2026-12-11']='4'; /* 12/13 は入力なし */
+  const a=P.weekAdjust('2026-12-14',base,'2026-12-14');
+  assert.ok(!a.notes.some(x=>/続けて/.test(x)),'12/13が抜けているのに「続けて4以上」と数えた：'+a.notes.filter(x=>/ひざ/.test(x)));
+  KNEE['knee:2026-12-13']='4';
+  const b=P.weekAdjust('2026-12-14',base,'2026-12-14');
+  assert.ok(b.notes.some(x=>/続けて/.test(x)),'本当に4日続いた時に減らしていない');
+  const t1=P.weekSchedule('2026-12-14',base,'2026-12-14').target;
+  assert.ok(t1<t0,`ひざを入れても週の目標が変わらない（${t0}km → ${t1}km。キャッシュのキーにひざが入っていない）`);
+  clrKnee();
+});
+// ⑬ ゆっくりの10kmジョグを「測った10km」にしない（ペース表ぜんぶが遅くなる）
+t('10kmのジョグで練習ペースが崩れない',()=>{
+  const c=fresh(),P=c.window.PLAN,base=bld(P.util);
+  const jog=base.concat([mk('2026-12-18',10,10*390,135)]); /* 6'30"/km のふつうのジョグ */
+  assert.strictEqual(P.paceAt('2026-12-19',jog),P.PACE_STAGES[0],'ジョグを「測った10km」にしてペースを作り直した');
+  const hard=base.concat([mk('2026-12-16',10.1,46*60+30,172)]);
+  assert.notStrictEqual(P.paceAt('2026-12-18',hard),P.PACE_STAGES[0],'12/16（水＝走ってよい日）の本気走をペースに反映していない');
+  assert.strictEqual(P.sub330Status(hard).okTen,true,'3時間30分の判定と食い違っている');
+});
+// ⑭ 2月になっても、走れた記録がなければ速いペースを出さない
+t('記録がなければ2月でもペースが上がらない',()=>{
+  const c=fresh(),P=c.window.PLAN;
+  assert.strictEqual(P.paceAt('2027-02-01',[]),P.PACE_STAGES[0],'日付だけで段階が上がった（インターバル4\'14"/kmが出る）');
+  assert.ok(!/\bPACE\b/.test((/const \{[^}]*\}=window\.PLAN;/.exec(R('app.js'))||[''])[0]),
+    'app.js が読み込み時の PACE を取り出している（記録が入っても「練習のペース」が変わらない）');
+});
+// ⑮ 週のメニューは渡した記録だけで決まる（グローバルで中身が変わらない）
+t('週のメニューは渡した記録だけで決まる',()=>{
+  const recs=(()=>{const c=fresh();return bld(c.window.PLAN.util).concat([mk('2026-12-17',10.1,46*60+30,172)]);})();
+  const out=[[],recs].map(g=>{const c=fresh();c.window.RUN_RECS=g;
+    return c.window.PLAN.weekSchedule('2027-01-04',recs,'2027-01-10').days.flatMap(d=>d.plan).map(p=>p.detail).join('|');});
+  assert.strictEqual(out[0],out[1],'window.RUN_RECS の中身でメニューの文が変わる（渡した記録が使われていない）');
+});
+// ⑯ すべての .js が JS として読める（/* の閉じ忘れ。app.js・holemaps.js はここで動かさないので素通りしていた）
+t('すべての .js が JS として読める',()=>{
+  const bad=[];const walk=d=>fs.readdirSync(d,{withFileTypes:true}).forEach(e=>{
+    if(e.name==='node_modules'||e.name[0]==='.')return;const q=path.join(d,e.name);
+    if(e.isDirectory())walk(q);
+    else if(e.name.endsWith('.js')){try{new vm.Script(fs.readFileSync(q,'utf8'),{filename:q});}catch(err){bad.push(path.relative(ROOT,q)+' … '+err.message);}}});
+  walk(ROOT);assert.deepStrictEqual(bad,[],'\n     '+bad.join('\n     '));
+});
 console.log(`${ok}/${ok+ng} OK`);process.exit(ng?1:0);
 })();

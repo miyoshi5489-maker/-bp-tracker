@@ -60,7 +60,10 @@ function actItem(it,i,s,d){
   const showDetail=!st||it.kind!=='gym';
   return `<div class="grid gap-2.5 py-3.5">
     <div class="flex items-start gap-2"><div class="pt-0.5">${chip(it.kind)}</div><div class="min-w-0 flex-1"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
-      ${showDetail&&it.detail?`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`:''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>${menuBtn}</div>
+      ${/* 12/15 評価：上の「今日やること」と同じ文が、ここでは全文のまま2回目に出ていた（12/17は296px）。itemRow と同じ形に畳む */''}
+      ${showDetail&&it.detail?(String(it.detail).length>60
+        ? `<details class="text-[13px] text-muted"><summary class="flex min-h-[44px] cursor-pointer list-none items-center font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div></details>`
+        : `<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>${menuBtn}</div>
     <div class="flex gap-1 rounded-xl bg-line p-1" role="group" aria-label="${esc(it.label)}の結果">${b('done','✓ やった','bg-accent text-surface shadow-sm')}${b('change','↻ 変えてやった','bg-surface text-fg ring-2 ring-inset ring-fg')}${b('skip','— やってない','bg-surface text-muted')}</div>
     ${body}</div>`;
 }
@@ -75,7 +78,7 @@ async function renderActual(d){
   const y=addDays(today(),-1);const isToday=d===today();
   box.innerHTML=`
    <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="h2">${isToday?'今日の記録をつける':md(d)+'の記録をつける'}</h2>
-     <div class="flex items-center gap-1">${[[today(),'今日'],[y,'昨日']].map(([v,l])=>`<button class="btn-sm ${d===v?'!border-fg !text-fg':''}" onclick="actRead();renderActual('${v}')">${l}</button>`).join('')}<input type="date" value="${d}" onchange="actRead();renderActual(this.value)" aria-label="日付を選ぶ" class="min-h-[40px] rounded-lg border border-line bg-field px-2 text-[13px]"></div></div>
+     <div class="flex items-center gap-1">${[[today(),'今日'],[y,'昨日']].map(([v,l])=>`<button class="btn-sm ${d===v?'!border-fg !text-fg':''}" onclick="actRead();renderActual('${v}')">${l}</button>`).join('')}<input type="date" value="${d}" onchange="actRead();renderActual(this.value)" aria-label="日付を選ぶ" class="min-h-[44px] rounded-lg border border-line bg-field px-2 text-[13px]"></div></div>
    <div class="card px-4 py-1">
      <div class="flex items-center justify-between border-b border-line py-2.5 text-sm"><span class="text-muted">終わったら「やった」を押して記入</span>${saved?'<span class="chip k-genie">保存済み</span>':'<span class="chip k-off">まだ保存していません</span>'}</div>
      <div class="divide-y divide-line">${items.length?items.map((it,i)=>actItem(it,i,S.items[i],d)).join(''):'<div class="py-4 text-sm text-muted">この日は休みの予定です。やったことがあれば下に書いてください。</div>'}</div>

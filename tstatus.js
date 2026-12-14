@@ -63,7 +63,7 @@ function card(R,t,o,who){const S=statusAt(R,t,o);const V0=who==='me'&&window.con
    <div class="mt-1 flex items-center gap-2"><span style="width:14px;height:14px;border-radius:50%;background:${T.c};flex:none"></span><span class="text-[24px] font-bold">${T.jp}</span></div>
    <div class="text-[12.5px] leading-relaxed">${T.why}</div>
    ${S.key!=='none'?`<div class="mt-1 text-[11px] text-muted">負荷の比（7日÷28日の週平均）${S.ratio.toFixed(2)}・VO2max ${S.vNow?S.vNow.toFixed(0):'—'}${S.dv!=null?`（${S.dv>=0?'+':''}${S.dv.toFixed(1)}）`:''}${S.daysTo>=0&&S.daysTo<200?`・篠山まで${S.daysTo}日`:''}</div>`:''}
-   <div class="mt-2 grid gap-1" style="grid-template-columns:repeat(7,1fr)">${bar}</div>
+   <div class="mt-2 grid gap-0.5" style="grid-template-columns:repeat(7,1fr)">${bar}</div>
    <div class="mt-1 flex justify-between text-[10.5px] text-muted"><span>${md(H[0].d)}</span><span>〜</span><span>今日</span></div>
    <div id="${id}" class="mt-0.5 text-center text-[11.5px] text-muted" style="min-height:18px">過去4週間（1日ずつ・押すとその日が出ます）</div><div class="mt-2 grid gap-0.5 rounded-lg p-2 text-[10.5px] leading-snug" style="background:var(--line)">${LEGEND.map(([k,t])=>`<div${used.includes(k)?' style="font-weight:700"':''}><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TS[k].c}"></span> ${TS[k].jp}：${t}</div>`).join('')}</div>
    <div class="mt-2 text-[12.5px] leading-relaxed"><b>🏃 メニュー</b>：${T.run}</div>

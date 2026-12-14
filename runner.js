@@ -17,7 +17,7 @@ const SCALE_KEY='yohei_runner_scale';
 const SC={
  pro:{label:'プロ基準',speed:[40*60,13*60+30],end:[160,35],cardio:[0.7,1.9],cont:[26],steady:[60,8],rec:[75,40],eff:[155,188]},
  cit:{label:'市民ランナー基準',speed:[40*60,18*60],end:[60,30],cardio:[0.7,1.45],cont:[20],steady:[60,15],rec:[75,48],eff:[152,180]}};
-const RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#8bc34a'],[40,'E','#9c6ade'],[30,'F','#90a4ae'],[0,'G','#90a4ae']];
+const RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#4a7018'],[40,'E','#9c6ade'],[30,'F','#4e6472'],[0,'G','#4e6472']];
 const rank=v=>RANKS.find(r=>v>=r[0]);
 const AB=[['speed','スピード'],['end','持久力'],['cardio','心肺'],['steady','安定感'],['cont','継続力']];
 const AB_ME=[['rec','回復力'],['eff','効率']];
@@ -81,7 +81,7 @@ function noRest(R,t){let n=0;const s=new Set(R.filter(r=>r.km>=1).map(r=>r.d));f
 function riskBase(R,t){const a=kmIn(R,addDays(t,-7),t),c=kmIn(R,addDays(t,-28),t)/4;return {acwr:c>0?a/c:0};}
 // ケガリスク（％）：急な増え方（ガベットの急性/慢性比）＋休みなし＋睡眠（洋平さん）
 function injury(R,t,o,me){const {acwr}=riskBase(R,t);let p=acwr<0.8?10:acwr<=1.3?15:acwr<=1.5?35:60;const nr=noRest(R,t);if(nr>=6)p+=15;if(me&&o.sH&&o.sH<6.5)p+=10;if(me&&o.longCad&&o.longCad<172)p+=5;p=Math.min(90,p);
-  return {p,label:p>=60?'危険':p>=35?'高め':p>=20?'ふつう':'低い',color:p>=60?'#d32f2f':p>=35?'#e08a00':'var(--accent)'};}
+  return {p,label:p>=60?'危険':p>=35?'高め':p>=20?'ふつう':'低い',color:p>=60?'var(--warn)':p>=35?'var(--warn2)':'var(--accent)'};}
 // レベルと称号：直近365日の距離50kmで1レベル。称号は予想タイム（みよトレの予想の式）から
 function level(R,t){const km=kmIn(R,addDays(t,-365),t);const lv=Math.floor(km/50)+1;const p=window.RUNPRED?window.RUNPRED(R.filter(r=>r.d<=t),t).pro:null;
   const title=!p?'見習いランナー':p<3*3600?'サブスリーランナー':p<3.5*3600?'サブ3.5ランナー':p<4*3600?'サブフォー候補':p<4.5*3600?'フルマラソン完走者':'挑戦者';
@@ -143,7 +143,7 @@ function criteria(p,t,s){const S=SC[s],o=raw(p.R,t,p.me),v=score(o,s,p.me);const
    <div class="mt-1 text-[10.5px] text-muted">0点と100点の間を、そのまま点数にしています。90点以上S・80点A・70点B・60点C・50点D・40点E・30点F・それ未満G。総合は共通の5項目（スピード〜継続力）の平均（3人を同じ条件で比べるため）。</div></details>`;}
 function runnerCardFor(key,t){const P=people();const p=P.find(x=>x.key===key);if(!p)return '';const s=getScale();
   const B=battle(P,t,s);const mvp=battle(P,addDays(mondayOf(t),-1),s)[0];
-  const btn=k=>`<button ${k===s?'data-on':''} class="pill ${k===s?'text-white':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};(window.RUNNER_RERENDER||window.renderRunStats)()">${SC[k].label}</button>`;
+  const btn=k=>`<button ${k===s?'data-on':''} class="pill ${k===s?'text-surface':''}" style="background:${k===s?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${SCALE_KEY}','${k}')}catch{};(window.RUNNER_RERENDER||window.renderRunStats)()">${SC[k].label}</button>`;
   return `<div class="mt-2 grid gap-2" data-swgroup><div class="flex items-center justify-between"><span class="text-[11px] text-muted">物差し</span><div class="flex gap-1" data-swbtns>${btn('cit')}${btn('pro')}</div></div>
    ${card(p,t,s)}
    ${criteria(p,t,s)}

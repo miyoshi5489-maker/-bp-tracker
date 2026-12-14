@@ -33,12 +33,12 @@ function tokens(p,dark){
     '--bg':hsl(h,ns*0.8,7),'--surface':hsl(h,ns*0.8,11),'--field':hsl(h,ns*0.8,14),'--fg':hsl(h,ns*0.5,92),'--muted':hsl(h,ns*0.5,66),'--line':hsl(h,ns*0.7,20),
     '--accent-soft':hsl(h,A[1]*0.5,17),'--accent2-soft':hsl(B[0],B[1]*0.5,17),'--pop-soft':hsl(C[0],C[1]*0.5,17),'--photo':'#070908',
     '--sand':hsl(40,58,64),'--sand-soft':hsl(40,32,15),'--sky':hsl(206,62,69),'--sky-soft':hsl(206,32,16),
-    '--plum':hsl(275,42,74),'--plum-soft':hsl(275,20,17),'--warn':hsl(12,62,66),'--warn-soft':hsl(12,32,16),
+    '--plum':hsl(275,42,74),'--plum-soft':hsl(275,20,17),'--warn':hsl(12,62,66),'--warn-soft':hsl(12,32,16),'--warn2':hsl(38,76,57),
   }:{
-    '--bg':hsl(h,ns,96),'--surface':'#FFFFFF','--field':'#FFFFFF','--fg':hsl(h,ns*0.8,11),'--muted':hsl(h,ns*0.6,40),'--line':hsl(h,ns,88),
+    '--bg':hsl(h,ns,96),'--surface':'#FFFFFF','--field':'#FFFFFF','--fg':hsl(h,ns*0.8,11),'--muted':hsl(h,ns*0.6,37),'--line':hsl(h,ns,88),
     '--accent-soft':hsl(h,clamp(A[1],20,80)*0.8,93),'--accent2-soft':hsl(B[0],clamp(B[1],20,80)*0.8,93),'--pop-soft':hsl(C[0],clamp(C[1],20,90)*0.9,91),'--photo':'#0D100E',
-    '--sand':hsl(40,64,37),'--sand-soft':hsl(40,62,91),'--sky':hsl(206,64,34),'--sky-soft':hsl(206,52,92),
-    '--plum':hsl(275,30,41),'--plum-soft':hsl(275,34,93),'--warn':hsl(12,56,42),'--warn-soft':hsl(12,58,92),
+    '--sand':hsl(40,64,29),'--sand-soft':hsl(40,62,91),'--sky':hsl(206,64,34),'--sky-soft':hsl(206,52,92),
+    '--plum':hsl(275,30,41),'--plum-soft':hsl(275,34,93),'--warn':hsl(12,56,42),'--warn-soft':hsl(12,58,92),'--warn2':hsl(40,100,33),
   };
   return {...base,'--accent':ink(A,dark),'--accent2':ink(B,dark),'--pop':ink(C,dark),
     '--grad-a':fill(A,dark),'--grad-b':fill(B,dark),'--pop-fill':hsl(C[0],C[1],clamp(C[2],50,62)),
