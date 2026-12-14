@@ -73,7 +73,8 @@ function gpsDraw(){const el=document.getElementById('yb-gps');if(!el)return;cons
  if(!GPS.pos||!h){el.innerHTML=`${ws}<div class="flex items-center justify-between gap-2 text-[13px]"><span>${GPS.err||(GPS.pos?'コースの外です（ホールに近づくと出ます）':'場所を調べています…')}</span><button class="btn-sm !min-h-[44px]" onclick="gpsStop()">止める</button></div>`;return;}
  const p=GPS.pos,[F,C,B]=h.g.map(g=>Math.round(gpsD(p,g)));const pin=typeof pinSheetOf==='function'?pinSheetOf(dt,n):null,pp=gpsPin(h,pin);
  const raw=pp?Math.round(gpsD(p,pp)):C;const X=typeof ROUND_BASE==='function'?ROUND_BASE(dt):null,HH=X&&X.holes?X.holes.find(r=>r[0]===n):null;
- const shot=gpsShot(p,h,X,HH,key,n,raw),ev=gpsElev(key,n,shot); // 高低差は作戦の文と同じ満額（12/14 評価：2か所で違う計算にしない）const v=WX[ck],hi=v?wxHourIdx(v,dt,wxNowHour(dt,st)):-1;const wa=hi>=0?wxAdj(raw,gpsBearing(p,pp||h.g[1]),v.h.wind_direction_10m[hi],v.h.wind_speed_10m[hi]):null;
+ const shot=gpsShot(p,h,X,HH,key,n,raw),ev=gpsElev(key,n,shot); /* 高低差は作戦の文と同じ満額（12/14 評価：2か所で違う計算にしない） */
+ const v=WX[ck],hi=v?wxHourIdx(v,dt,wxNowHour(dt,st)):-1;const wa=hi>=0?wxAdj(raw,gpsBearing(p,pp||h.g[1]),v.h.wind_direction_10m[hi],v.h.wind_speed_10m[hi]):null;
  const act=raw+ev+(wa?wa.add:0),cf=typeof clubFor==='function'&&act>15?clubFor(act):null,gc=gpsClub(key,n,HH,act,shot,cf);const JP=c=>typeof JP_CLUB!=='undefined'&&JP_CLUB[c]||c;
  const wtxt=wa&&(Math.abs(wa.head)>=0.5||Math.abs(wa.cross)>=1)?`${Math.abs(wa.head)>=0.5?`${wa.head>0?'向かい':'追い'}風${Math.abs(wa.head).toFixed(1)}m/s ${wa.add>0?'+':''}${wa.add}y`:''}${Math.abs(wa.cross)>=1?`${Math.abs(wa.head)>=0.5?'・':''}${wa.cross>0?'右':'左'}から${Math.abs(wa.cross).toFixed(1)}m/s`:''}`:'';
  const hz=h.hz.map(z=>{const q=[z[1],z[2]],d=gpsD(p,q);return {t:z[0],a:Math.round(d-z[3]),b:Math.round(d+z[3]),g:gpsD(q,h.g[1])};}).filter(z=>z.g<C-5&&z.a>0&&z.a<C).sort((a,b)=>a.a-b.a).slice(0,3);
