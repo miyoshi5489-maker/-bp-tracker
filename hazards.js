@@ -107,6 +107,10 @@ function hzLabelText(key,n,dt){const L=HZ_CACHE[hzKey(key,n)];if(!L)return '';dt
   (z&&z.rows||[]).filter(g=>g.k==='gap').forEach((g,gi)=>{const c=GAPC[gi%4];rows.push({f:g.f+.5,html:`<tr style="background:${c[1]}"><td style="color:${c[2]};font-weight:bold">すき間 <b style="color:${c[0]}">${g.w}</b>y</td><td>${g.f}〜${g.c}</td><td></td></tr>`});});
   rows.sort((a,b)=>a.f-b.f);if(!rows.length)return '<div>グリーンまでバンカー・池なし</div>';
   return `<table class="hzt"><thead><tr><th></th><th>ティーから（y）</th><th>グリーン中央まで（y）</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table>`;}
+// ふだ1枚の幅（u=1のとき）。図の外に出すふだが画面からはみ出さないよう、呼ぶ側で大きさを決めるために使う（12/14 洋平さん「サイズバグ」）
+function hzLabUnits(key,n,dt){const L=HZ_CACHE[hzKey(key,n)];if(!L)return 0;
+  const B=hzBaseItems(key,n,dt||0);const cw=t=>[...String(t||'')].reduce((s,ch)=>s+(/[\x00-\x7f]/.test(ch)?2.9:4.6),0);
+  return (B.items||[]).reduce((m,o)=>Math.max(m,Math.max(cw(o.txt),cw(o.sub)*.8)+7),0);}
 function hzSvg(key,n,dt,u,wrap,W,mode,H){
   // mode 'out'：図の外の余白にラベルを出して、線でバンカー・池を指す（図が隠れない）
   const L=HZ_CACHE[hzKey(key,n)];if(!L)return '';dt=dt||0;u=u||1;W=W||200;const out=mode==='out';

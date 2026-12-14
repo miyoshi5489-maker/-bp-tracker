@@ -40,7 +40,15 @@ function ybSvg(I,hi,m,o){
   v+=hmRoute([prev,...pts,P].map(q=>q.join(',')).join(' '),.42*K);
   v+=`<circle cx="${T0[0]}" cy="${T0[1]}" r="${1.1*K}" fill="#fff" stroke="#111" stroke-width="${.3*K}"/>`;
   v+=`<line x1="${P[0]}" y1="${P[1]}" x2="${P[0]}" y2="${P[1]-3.6*K}" stroke="#111" stroke-width="${.25*K}"/><path d="M${P[0]} ${P[1]-3.6*K} l${2*K} ${.7*K} l${-2*K} ${.7*K}z" fill="#e53935"/>`;
-  const KU=(typeof window!=='undefined'&&window.innerWidth<700&&typeof ybMode==='function'&&ybMode()==='day')?K*.95:K*.62; // 12/14 評価：当日（スマホ）はふだを読める大きさに
+  // 12/14：当日（スマホ）はふだを読める大きさにするが、左右の余白からはみ出さない所まで（洋平さん「サイズバグ」）
+  let KU=K*.62;
+  if(typeof window!=='undefined'&&window.innerWidth<700&&typeof ybMode==='function'&&ybMode()==='day'){
+    const hr=IH/I.w,figW=Math.min(.44*window.innerHeight/hr,window.innerWidth-190); // CSS（.yb-fig の height:min(44vh,(100vw-190px)*hr)）と同じ計算
+    const gut=(window.innerWidth-figW)/2-6; // 図の外に使える幅（画面のはしまで・少し余裕）
+    const lu=typeof hzLabUnits==='function'?hzLabUnits(o.hzk,o.n,DT):0;
+    const kmax=lu>0?gut/(lu*(figW/I.w)):1e9;
+    KU=Math.max(K*.5,Math.min(K*.95,kmax));
+  }
   if(o.hzk&&typeof hzSvg==='function')v+=`<g class="hzi">${hzSvg(o.hzk,o.n,DT,KU,null,I.w)}</g><g class="hzo">${hzSvg(o.hzk,o.n,DT,KU,null,I.w,'out',IH)}</g>`;
   pts.forEach((q,i)=>{v+=`<circle cx="${q[0]}" cy="${q[1]}" r="${1.9*K}" fill="#ffd54a" stroke="#e65100" stroke-width="${.35*K}"/><text x="${q[0]}" y="${q[1]+.9*K}" font-size="${2.6*K}" font-weight="bold" fill="#111" text-anchor="middle">${i+1}</text>`;});
   return v+'</svg>';
