@@ -22,6 +22,8 @@ vm.runInContext(`var PLAN=window.PLAN,U=PLAN.util;
  var byDate=r=>{const m={};(r||[]).forEach(x=>(m[x.date]=m[x.date]||[]).push(x));return m;};`,ctx);
 for(const f of ['runstats.js','tstatus.js','rundetail.js','runner.js','fplan.js'])vm.runInContext(R(f),ctx,{filename:f});
 const G=s=>vm.runInContext(s,ctx);
+const PLANX=ctx.window.PLAN;
+const G2=(fn,recs,t)=>{ctx.__a=recs;return vm.runInContext(`PLAN.${fn}('2026-12-14',this.__a,'${t}')`,ctx);};
 let ng=0,ok=0;const t=(n,fn)=>{try{fn();ok++;console.log('ok   '+n);}catch(e){ng++;console.log('NG   '+n+'\n     '+(e&&e.message));}};
 const mk=(d,km,sec,hr,cat)=>({id:+d.replace(/-/g,''),date:d,cat:cat||'run',exercises:[],runDist:km,runTime:sec,runHr:hr||0,note:''});
 // 直近8週ぶんの地ならし（週3本・約30km）
@@ -126,6 +128,57 @@ t('app.js の getRecs が記録を返し、未送信バッジも出す',()=>{
   assert.ok(m,'getRecs が見つからない');
   assert.ok(/\n\s*CACHE=mergePend\(list\)[\s\S]*return CACHE;/.test(m[0]),'getRecs の中で「return CACHE;」が生きていない（記録が undefined で返る）');
   assert.ok(/pendBadge\(\);/.test(m[0]),'getRecs の中で pendBadge() が生きていない');
+});
+
+// ⑧ ゆっくりのLSDを「本気走をやった」と数えない／タイムを直したらメニューも作り直す
+t('ゆっくりのLSDを本気走に数えない（キャッシュの取り違えも）',()=>{
+  const slow=base.concat([mk('2026-12-16',13,13*435,140)]); /* 7'15"/km の LSD */
+  const fast=base.concat([mk('2026-12-16',13,13*282,172)]); /* 4'42"/km の本気走 */
+  const a=G2('weekSchedule',slow,'2026-12-16'),b=G2('weekSchedule',fast,'2026-12-16');
+  assert.notStrictEqual(a,b,'距離が同じでタイムだけ違う記録に、同じ答えを返している（キャッシュのキーにタイムが入っていない）');
+  const gate=k=>k.keys.find(x=>x.type==='gate'),long=k=>k.keys.find(x=>x.type==='long');
+  assert.ok(!gate(a).done,'7\'15"/km の LSD を「10km本気走をやった」と数えている');
+  assert.ok(long(a).done,'7\'15"/km の13kmを LSD に数えていない');
+  assert.ok(gate(b).done,'4\'42"/km の13kmを本気走に数えていない');
+  assert.ok(a.days.some(d=>d.plan.some(p=>/本気走/.test(p.name))),'本気走をやっていないのに、予定から消えている');
+  /* 距離だけ手で入れた記録（タイムなし）も本気走に化けない */
+  const noT=base.concat([{id:1,date:'2026-12-16',cat:'run',exercises:[],runDist:13,runTime:0,runHr:0,note:''}]);
+  assert.ok(!gate(G2('weekSchedule',noT,'2026-12-16')).done,'タイムなしの記録を本気走に数えている');
+});
+// ⑨ 関門（runstats.js の gates）の距離が、その週のポイント練習と合っている
+t('関門の距離が週のプランと合っている',()=>{
+  const src=R('runstats.js');const seg=src.slice(src.indexOf('const gates=['));
+  const gs=[...seg.slice(0,seg.indexOf('].map')).matchAll(/\{d:(?:'([\d-]+)'|RACE)[\s\S]*?dist:([\d.]+)/g)].map(m=>({d:m[1],dist:+m[2]}));
+  assert.ok(gs.length>=5,'関門が読み取れない');
+  const bad=[];
+  gs.forEach(g=>{if(!g.d||g.d>=PLANX.RACE)return;const w=PLANX.runWeek(g.d);if(!w)return bad.push(`${g.d} の週が RUN_WEEKS にない`);
+    const kms=w.key.map(k=>+((String(k[1]).match(/約?(\d+(?:\.\d+)?)km/)||[])[1]||0));
+    if(!kms.some(k=>Math.abs(k-g.dist)<=1.5))bad.push(`${g.d} の関門 ${g.dist}km が、その週のポイント練習（${kms.join('・')}km）にない`);});
+  assert.deepStrictEqual(bad,[],'\n     '+bad.join('\n     '));
+});
+// ⑩ 月の目標が、週のプランの合計とも、画面に出る文とも合っている（前は4通りに割れていた）
+t('月の目標が週のプランの合計と合っている',()=>{
+  const src=R('runstats.js');const m=/const MON_GOAL=\[(.*?)\];/.exec(src);assert.ok(m,'MON_GOAL が読めない');
+  const goals=[...m[1].matchAll(/\['(\d{4}-\d{2})',(\d+)\]/g)].map(x=>[x[1],+x[2]]);
+  assert.ok(goals.length>=2,'MON_GOAL が2件ない');
+  const U=PLANX.util,bad=[];
+  goals.forEach(([k,g])=>{const end=U.addDays(U.addDays(k+'-01',31).slice(0,7)+'-01',-1);
+    const plan=PLANX.plannedKm(k+'-01',end);
+    if(Math.abs(plan-g)>g*0.1)bad.push(`${k} の目標 ${g}km が、週プランの合計 ${Math.round(plan)}km と1割以上ちがう`);});
+  assert.deepStrictEqual(bad,[],'\n     '+bad.join('\n     '));
+});
+// ⑪ ランの中身が崩れていても部品が落ちない（1本に s がないだけでラン画面が全部止まっていた）
+t('ランの中身が崩れても部品が落ちない',()=>{
+  const cases=[null,{},{runs:{}},{runs:{a1:{d:'2026-12-10',km:10}}},{runs:{a1:{d:'2026-12-10',km:10,s:[]}}},
+    {runs:{a1:{d:'2026-12-10',km:10,s:[null,[30,140,176,5]]}}}];
+  for(const D of cases){const tag=JSON.stringify(D)||'null';
+    ctx.__RD=D;G('window.RUN_DETAIL=this.__RD;window.RUN_RECS=[];');
+    assert.doesNotThrow(()=>G('window.runDetailCard&&window.runDetailCard()'),'runDetailCard が落ちた：'+tag);
+    ctx.__R2=base.concat([mk('2026-12-13',10,3600,140)]);G('window.RUN_RECS=this.__R2;');
+    assert.doesNotThrow(()=>G("window.runnerButton&&window.runnerButton('me','2026-12-14')"),'runnerButton が落ちた：'+tag);
+    const h=String(G('window.runDetailCard?window.runDetailCard():""'))+String(G('window.runnerButton?window.runnerButton("me","2026-12-14"):""'));
+    assert.ok(!/NaN|Infinity|undefined/.test(h),'NaN・Infinity・undefined が出た：'+tag);}
+  G('window.RUN_DETAIL=null;window.RUN_RECS=[];');
 });
 console.log(`${ok}/${ok+ng} OK`);process.exit(ng?1:0);
 })();

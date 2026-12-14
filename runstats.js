@@ -124,11 +124,11 @@ window.renderRunStats=async function(){
   // 関門
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
   const gates=[
-    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標47分。アップ2km（6\'30"〜6\'50"）＋流し100m×2本→1〜2km 4\'50"（心拍165まで）→3〜8km 4\'40"（心拍170まで・上りは心拍を守る）→9〜10kmで出し切る。いつものコースは2km・5kmが下り、3・4・6kmが上り。通過：2km 9分40秒・5km 23分40秒・8km 37分40秒。12/8は1〜2kmを4\'33"〜4\'42"で入って心拍171、3kmの上りで178になり6kmで中止',dist:10,span:[-10,3],fast:1,lim:2820},
+    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標は50分台前半（5\'00"〜5\'10"/km）。アップ2km＋流し100m×2本→1〜2km 5\'10"（心拍165まで）→3〜7km 5\'00"（心拍172まで・上りは心拍を守る）→8〜10kmで上げて出し切る。通過：2km 10分20秒・5km 25分20秒・7km 35分20秒。5kmまでに心拍175を超えたらペースを10秒/km落とす。47分は3時間30分プランに切り替える条件で、今日の目標ではない',dist:10,span:[-10,3],fast:1,lim:2820},
     {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-10,7]}, /* 12/14 評価：3時間30分の条件②は12/14〜12/31を見るのに、ここは12/23〜24だけで食い違っていた */
     {d:'2027-01-07',t:'30km走①（1/6水の夜か7木の朝）',goal:'ゆっくり入って、最後まで歩かずに走りきる',dist:30,span:[-1,0]},
     {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:"最後の10kmを5'05\"/km",dist:30,span:[-1,0]},
-    {d:'2027-02-11',t:'レースペースで36km（2/10水の夜か11木・祝の朝）',goal:'2時間58分48秒以内',lim:10728,dist:36,span:[-1,0]},
+    {d:'2027-02-11',t:'30kmの壁の練習（2/10水の夜か11木・祝の朝）',goal:'32km。はじめの20kmはLSDより少し速いくらいで入り、残り12kmを 4\'58"/km。歩かずに終える',dist:32,span:[-1,0]}, /* 12/15 評価：2/11は「36kmをレースペース」をやめたのに関門だけ36kmのままで、32kmを走っても「記録なし」になっていた */
     {d:RACE,t:'篠山マラソン',goal:'3時間30分切り',lim:GOAL,dist:42.195},
   ]  .map(g=>({...g,goal:g.lim?`${g.goal}　＝ 1km ${paceStr(Math.floor(g.lim/g.dist))} より速く`:g.goal}))
   .map(g=>{const r=g.d<=t||(g.span&&addDays(g.d,g.span[0])<=t)?runOn(g.d,g.span,g.fast):null;let res='',st='';
@@ -138,7 +138,7 @@ window.renderRunStats=async function(){
   // 今週
   const mon=mondayOf(t);const week=[...Array(7)].map((_,i)=>addDays(mon,i));
   const RW=window.PLAN.runWeeks(runs);const S3=window.PLAN.sub330Status(runs);const curW=window.PLAN.runWeek(t);const wDone=m=>runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((x,r)=>x+r.runDist,0);
-  const MON_GOAL=[['2026-12',150],['2027-01',230]];const monKm=k=>runs.filter(r=>r.date.startsWith(k)).reduce((x,r)=>x+r.runDist,0);
+  const MON_GOAL=[['2026-12',165],['2027-01',230]];const monKm=k=>runs.filter(r=>r.date.startsWith(k)).reduce((x,r)=>x+r.runDist,0);
   // 週の距離（10/26〜本番）
   const w0='2026-10-26';const wk=[];for(let m=w0;m<=mondayOf(RACE);m=addDays(m,7)){const e=addDays(m,6);wk.push({d:m,plan:plannedKm(m,e),v:runs.filter(r=>r.date>=m&&r.date<=e).reduce((s,r)=>s+r.runDist,0)});}
   const curIdx=wk.findIndex(x=>x.d===mon);const thisW=wk[curIdx]||{v:0,plan:0};
@@ -153,7 +153,10 @@ window.renderRunStats=async function(){
     return {kmw:R.reduce((s,r)=>s+r.runDist,0)/wks,nw:new Set(R.map(r=>r.date)).size/wks,ef:H.length?H.reduce((s,r)=>s+eff(r),0)/H.length:0,hard:M.length?M.filter(r=>pace(r)<300).length/wks:0,b10};};
   const race20=runs.find(r=>/バレンタイン/.test(r.note||''));
   const peak=race20?sumUp(addDays(race20.date,-70),addDays(race20.date,-1)):null,now=sumUp(addDays(t,-69),t);
-  const P=window.PLAN.paceAt(t);const nextP=window.PLAN.PACE_STAGES.find(x=>x.from>t);
+  const P=window.PLAN.paceAt(t);const PS=window.PLAN.PACE_STAGES;
+  /* 12/15 評価：段階は日付でなく走れた記録で開く。今どこにいて、次が開く条件は何かを出す */
+  const pi=PS.indexOf(P);const ni=pi>=0?pi+1:PS.findIndex(x=>!window.PLAN.paceGateOpen(PS.indexOf(x)));
+  const nextP=PS[ni>0?ni:1]||null;const nextOpen=nextP?window.PLAN.paceGateOpen(PS.indexOf(nextP)):false;
   const dot=st=>st==='ok'?'<span class="text-accent">✓ 達成</span>':st==='ng'?'<span class="text-warn">未達</span>':st==='miss'?'<span class="text-muted">記録なし</span>':'';
   el.innerHTML=`
   <div class="hero p-5"><div class="relative z-[1] grid gap-3">
@@ -220,17 +223,17 @@ window.renderRunStats=async function(){
       <div>${S3.okHalf?'✓':'□'} ②ハーフ（12/23〜24）を平均4'58"/km以内${S3.half?`：${md(S3.half.date)} ${km1(S3.half.runDist)}km・${paceStr(S3.half.runTime/S3.half.runDist)}/km`:''}</div>
       <div class="mt-1 text-[12px] text-muted">2つそろうと、次の週から自動で差し替え：週の距離を約15%増やし（いちばん多い週62km）、レースペースで走る距離を増やします（30km走は最後の10〜12kmをレースペース、1月末にロング26km・うち16kmをレースペース）。急に増やしすぎない決まりと疲れの判定はそのまま効くので、体が追いつかない週は自動で減ります。</div></div>
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${RW.map(w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].replace(/（.*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;}).join('')}</tbody></table></div>
-    <p class="text-[11px] text-muted">月の目標：12月150km・1月200km。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
+    <p class="text-[11px] text-muted">月の目標：${MON_GOAL.map(([k,g])=>`${+k.slice(5)}月${g}km`).join('・')}。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
   </div>
 
   <div class="grid gap-2"><h2 class="h2">週の距離（計画と実際）</h2>
     <div class="card p-3">${weekChart(wk,curIdx)}
-      <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted"><span><i class="mr-1 inline-block h-2.5 w-3 rounded-sm align-middle" style="background:var(--accent-soft);outline:1px dashed var(--accent)"></i>計画</span><span><i class="mr-1 inline-block h-2.5 w-3 rounded-sm align-middle" style="background:var(--accent)"></i>走った距離</span><span>直近6週の最長 <b class="num text-fg">${km1(longest)}km</b>（本番前に36km）</span></div></div></div>
+      <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted"><span><i class="mr-1 inline-block h-2.5 w-3 rounded-sm align-middle" style="background:var(--accent-soft);outline:1px dashed var(--accent)"></i>計画</span><span><i class="mr-1 inline-block h-2.5 w-3 rounded-sm align-middle" style="background:var(--accent)"></i>走った距離</span><span>直近6週の最長 <b class="num text-fg">${km1(longest)}km</b>（本番前に32km）</span></div></div></div>
 
   <div class="grid gap-2"><h2 class="h2">今の練習ペース</h2>
     <div class="card px-4"><div class="py-2.5 text-[12px] font-bold text-accent">${esc(P.name)}<span class="ml-1 font-normal text-muted">${esc(P.why)}</span></div>
     ${[['イージー','easy'],['ロング走','long'],['マラソンペース','mp'],['テンポ走','tempo'],['インターバル','interval']].map(([n,k])=>`<div class="flex items-center justify-between border-t border-line py-2.5"><span class="text-[14px]">${n}</span><span class="num text-[14px] font-semibold">${P[k]}</span></div>`).join('')}
-    ${nextP?`<div class="border-t border-line py-2.5 text-[12px] text-muted">次の段階：${esc(nextP.name)}（マラソンペース ${nextP.mp}）</div>`:''}</div></div>
+    ${nextP?`<div class="border-t border-line py-2.5 text-[12px] text-muted">次の段階：${esc(nextP.name)}（マラソンペース ${nextP.mp}）<br><span class="${nextOpen?'text-accent':''}">${nextOpen?'✓ 条件クリア。'+md(nextP.from)+'から切り替わります':'条件：'+esc(nextP.why)}</span></div>`:''}</div></div>
 
   ${peak?`<div class="grid gap-2"><h2 class="h2">一番良かった頃と比べる</h2>
     <div class="card p-4 text-[13px]"><div class="mb-2 leading-relaxed">${md(race20.date).replace(/（.）/,'')}（${race20.date.slice(0,4)}年）の神戸バレンタインラブラン：<b class="num">${km1(race20.runDist)}km ${fmtT(race20.runTime)}（${paceStr(pace(race20))}/km・心拍${race20.runHr}）</b>。マラソンに直すと約 <b class="num">${fmtT(riegel(race20))}</b> の力です。</div>

@@ -200,6 +200,18 @@ function headerCount(){}
 function chip(kind,text){return `<span class="chip k-${kind}">${esc(text||KIND_LABEL[kind]||kind)}</span>`;}
 function statusMark(st){if(st==='skip')return '<span class="text-xs font-bold text-muted">休み</span>';return st==='done'?'<span class="num text-sm font-bold text-accent">✓</span>':st==='part'?'<span class="num text-xs font-bold text-sand">途中</span>':'';}
 function actOpen(d){ACT_DATE=d;show('today');setTimeout(()=>{const b=$('act-box');b&&b.scrollIntoView({behavior:'smooth',block:'start'});},350);}
+// ひざの違和感（0〜10）。洋平さんの決定「距離は下げない。代わりに違和感3/10以下・翌朝に悪化なしを守る」の、守る側のしくみ
+function kneeSet(d,v){const k='knee:'+d;try{String(localStorage.getItem(k))===String(v)?localStorage.removeItem(k):localStorage.setItem(k,String(v));}catch(e){}
+  const y=scrollY;show(CUR);setTimeout(()=>scrollTo(0,y),0);}
+function kneeGet(d){try{const v=localStorage.getItem('knee:'+d);return v==null?null:+v;}catch(e){return null;}}
+function kneeCard(t){const v=kneeGet(t);const n7=[...Array(7)].map((_,i)=>kneeGet(addDays(t,-i))).filter(x=>x!=null);
+  const hi=n7.filter(x=>x>=4).length;
+  const msg=v==null?'走ったあと、左ひざ（お皿の上）の違和感を10点満点で入れてください'
+    :v<=3?'3以下なので、予定どおりで大丈夫です'
+    :'4以上。きょうは距離を短くするか休み、ピッチを172以上に。これが続くと予定の量が自動で減ります';
+  return `<div class="card p-4"><div class="flex items-baseline justify-between"><b class="text-[13px]">🦵 ひざの違和感（0〜10）</b>${hi>=2?'<span class="text-[11px] text-warn">7日で'+hi+'回 4以上</span>':''}</div>
+    <div class="mt-2 flex gap-1">${[...Array(11)].map((_,i)=>`<button class="flex-1 rounded-lg py-2 text-[13px] font-bold" style="min-height:44px;background:${v===i?(i<=3?'var(--accent)':'var(--warn)'):'var(--line)'};color:${v===i?'#fff':'inherit'}" onclick="kneeSet('${t}',${i})">${i}</button>`).join('')}</div>
+    <p class="mt-2 text-[11.5px] text-muted">${msg}</p></div>`;}
 function mobToggle(d){const k='mobdone:'+d;try{localStorage.getItem(k)==='1'?localStorage.removeItem(k):localStorage.setItem(k,'1');}catch(e){}const y=scrollY;show(CUR);setTimeout(()=>scrollTo(0,y),0);}
 function itemRow(it,a,withAction,d){
   const mobK=it.kind==='mob'&&d?'mobdone:'+d:null;let mobOn=false;if(mobK){try{mobOn=localStorage.getItem(mobK)==='1';}catch(e){}}
@@ -296,6 +308,7 @@ async function renderToday(){
   el.innerHTML=`
   ${(()=>{const V=typeof condVerdict==='function'?condVerdict():null;return V?`<button class="card w-full p-4 text-left" onclick="show('cond')"><div class="flex items-baseline justify-between"><span class="lbl">ゆうべの体調</span><span class="text-[11px] text-muted">くわしく ›</span></div><div class="text-[22px] font-bold" style="color:${V.go[1]}">${esc(V.go[0])}</div><div class="text-[12.5px] text-muted">${V.out.slice(0,2).map(x=>esc(x[1])).join('・')}</div></button>`:'';})()}
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今日やること</h2><span class="text-[12px] text-muted">${md(t)}</span></div>${dayCard(t,dayActual(bd[t]),{action:true})}</div>
+  ${kneeCard(t)}
   ${(()=>{const rb=nr&&typeof ROUND_BASE==='function'?(ROUND_BASE(nr)||{}):{};const tg=rb.target||'';
     const L=typeof D300_LOG!=='undefined'?D300_LOG:[];const best=L.reduce((m,x)=>Math.max(m,x.best||0),0);const goal=280;const pct=best?Math.min(100,Math.round(best/goal*100)):0;
     const words=['小さな積み重ねが、スコアを連れてくる。','今日の1回が、本番の1打になる。','余裕は、準備から生まれる。','昨日の自分を1つだけ超える。'];

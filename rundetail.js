@@ -6,7 +6,7 @@
 const P=s=>{if(!s||!isFinite(s))return '—';s=Math.round(s);return `${Math.floor(s/60)}'${String(s%60).padStart(2,'0')}"`;};
 const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0;
 const sd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)));};
-function analyze(R){const S=R.s.filter(x=>x[0]>0);const n=S.length;if(n<5)return null;
+function analyze(R){const S=(((R||{}).s)||[]).filter(x=>x&&x[0]>0);const n=S.length;if(n<5)return null;
   const pace=S.map(x=>x[0]*10);// 1kmあたりの秒
   const hr=S.map(x=>x[1]).filter(Boolean),cadRaw=S.map(x=>x[2]).filter(Boolean),cad=cadRaw.map(c=>c<120?c*2:c);
   const el=S.map(x=>x[3]);const dEl=S.map((x,i)=>i&&x[3]!=null&&S[i-1][3]!=null?x[3]-S[i-1][3]:0);

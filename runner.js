@@ -46,8 +46,8 @@ function raw(R,t,me){const REC=R.rec;R=R.filter(r=>r.d<=t&&r.km>0&&r.sec>0);cons
   if(!me){/* 12/11 仲間のカードにも効率（ランの平均ピッチ・走りのデータなので見せ合ってよい）。回復力は睡眠なので本人だけ */const cr=R.filter(r=>r.d>addDays(t,-42)&&r.cad>0);if(cr.length){o.cadRaw=avg(cr.map(r=>r.cad));o.cad=avg(cr.map(r=>cadAt12(r.cad,r.km/(r.sec/3600))));}}
   if(me&&me!=='self'){const S=(window.GARMIN_SLEEP||{}).days||{},H=(window.GARMIN_WELL||{}).hist||{};const ds=[...Array(7)].map((_,i)=>addDays(t,-i));
     o.rhr=avg(ds.map(d=>{const x=(S[d]||{}).rhr??(H[d]||{}).rhr;return x>=35&&x<=70?x:null;}));/* 時計を夜つけていない日の昼の心拍（90〜130台）は外す */o.sScore=avg(ds.map(d=>(S[d]||{}).s));o.sH=avg(ds.map(d=>(S[d]||{}).t?S[d].t/3600:null));
-    const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const segs=D.flatMap(r=>r.s.filter(x=>x[0]>0&&x[2]));const cc=c=>c<120?c*2:c;o.cadRaw=segs.length?avg(segs.map(x=>cc(x[2]))):null;o.cad=segs.length?avg(segs.map(x=>cadAt12(cc(x[2]),360/x[0]))):null;
-    const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>r.s.filter(x=>x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
+    const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t&&r.d>addDays(t,-42));const segs=D.flatMap(r=>((r.s)||[]).filter(x=>x&&x[0]>0&&x[2]));const cc=c=>c<120?c*2:c;o.cadRaw=segs.length?avg(segs.map(x=>cc(x[2]))):null;o.cad=segs.length?avg(segs.map(x=>cadAt12(cc(x[2]),360/x[0]))):null;
+    const lsd=D.filter(r=>r.km>=10);o.longCad=lsd.length?avg(lsd.flatMap(r=>((r.s)||[]).filter(x=>x&&x[2]).map(x=>x[2]<120?x[2]*2:x[2]))):null;}
   return o;}
 function score(o,s,me){const S=SC[s];const v={};
   v.speed=o.t5?lin(5000/o.t5,5000/S.speed[0],5000/S.speed[1]):0;
@@ -70,7 +70,7 @@ function skills(R,t,o,me){const out=[];const add=(c,n,why)=>out.push({c,n,why});
   if(o.cv!=null&&o.cv<15&&o.wk>=15)add('blue','安定走','8週の週の距離のブレが15％未満');
   const w=o.wks;if(w[0]>w[1]&&w[1]>w[2]&&w[2]>w[3]&&w[0]<=avg(w.slice(1,5))*1.3)add('blue','積み上げ型','4週続けて週の距離が少しずつ増えた');
   if(me&&o.cadRaw>=175)add('blue','回転型','ピッチ平均175以上');
-  if(me){const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t).sort((a,b)=>a.d<b.d?1:-1)[0];if(D&&D.s.length>=40){const h=Math.floor(D.s.length/2);const a=D.s.slice(0,h).reduce((s,x)=>s+x[0],0),b=D.s.slice(h,h*2).reduce((s,x)=>s+x[0],0);if(b<a)add('blue','後半型','最新のランで後半の方が速い');}}
+  if(me){const D=Object.values((window.RUN_DETAIL||{}).runs||{}).filter(r=>r.d<=t).sort((a,b)=>a.d<b.d?1:-1)[0];if(D&&(D.s||[]).length>=40){const h=Math.floor(D.s.length/2);const a=D.s.slice(0,h).reduce((s,x)=>s+x[0],0),b=D.s.slice(h,h*2).reduce((s,x)=>s+x[0],0);if(b<a)add('blue','後半型','最新のランで後半の方が速い');}}
   const acwr=riskBase(R,t).acwr;if(acwr>1.3)add('red','急増注意','直近7日の距離が4週平均の1.3倍を超えた');
   if(noRest(R,t)>=7)add('red','休みなし',`${noRest(R,t)}日続けて走っている`);
   if(me&&o.sH&&o.sH<6.5)add('red','睡眠不足',`7日平均の睡眠 ${o.sH.toFixed(1)}時間`);
