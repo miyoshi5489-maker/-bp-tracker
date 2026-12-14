@@ -167,6 +167,9 @@ window.renderRunStats=async function(){
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
+  ${/* 12/15 評価：ページが11,500px（約17画面）あるのに目次がなく、一番下の「今すぐ取り込む」まで16回スワイプが要った */''}
+  <div class="flex flex-wrap gap-1.5" data-noswipe>${[['rs-week','今週'],['rs-gate','関門'],['rs-plan','プラン'],['rs-friends','仲間'],['rs-recent','記録']].map(([i,l])=>`<button class="pill" style="background:var(--line)" onclick="var e=document.getElementById('${i}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})">${l}</button>`).join('')}</div>
+  <div id="rs-week" style="scroll-margin-top:60px"></div>
   ${(()=>{const sc=curW?window.PLAN.weekSchedule(curW.mon,runs,t):null;if(!sc)return '<div class="card p-4 text-[13px] text-muted">週プランは11/30の週から始まります。</div>';
     const pct=sc.target?Math.round(sc.doneKm/sc.target*100):0;const nx=window.PLAN.nextWeekPreview(curW.mon,runs,t);
     const row=d=>{const run=d.done;const isT=d.d===t;const st=d.status==='done'?'<span class="text-accent font-bold">✓</span>':d.status==='today'?'<span class="chip k-genie">今日</span>':'';
@@ -193,15 +196,33 @@ window.renderRunStats=async function(){
       return `<div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">来週のラン：${esc(nx.w.title)}　<span class="num">${nx.target}km</span></div><div class="mt-1 text-[12px] text-muted">${esc(nx.adj.notes.join('。'))}。${sun?'今日（日曜）の時点のメニューです。今日走った分が入ると組み直します。':'日曜には毎日のメニューが開いた状態で出ます。'}</div>
       ${scN?`<details class="mt-2" ${sun?'open':''}><summary class="flex min-h-[44px] cursor-pointer list-none items-center text-[12.5px] font-bold text-accent">来週の毎日のメニュー</summary><div class="mt-1">${scN.days.map(row).join('')}</div></details>`:''}</div>`;})():''}
     </div>`;})()}
+  <div id="rs-gate" style="scroll-margin-top:60px"></div>
+  <div class="grid gap-2"><h2 class="h2">次の関門</h2>
+    <div class="card divide-y divide-line px-4">${gates.map(g=>`<div class="flex items-center gap-3 py-3"><div class="w-14 shrink-0 text-center"><div class="num text-[13px] font-bold">${+g.d.slice(5,7)}/${+g.d.slice(8)}</div><div class="text-[10px] text-muted">${g.left>0?'あと'+g.left+'日':g.left===0?'今日':''}</div></div>
+      <div class="min-w-0 flex-1"><div class="font-bold">${g.t}</div><div class="text-[12px] text-muted">${g.goal}</div></div><div class="shrink-0 text-right text-[12px] font-bold">${g.res?`<div class="num text-sm">${g.res}</div>`:''}${dot(g.st)}</div></div>`).join('')}</div></div>
 
-  ${predChart(MEPR,t)}${window.tstatusMe?tstatusMe(t):''}
-  
-  ${window.runDetailCard?runDetailCard():''}
-  <div class="grid gap-2"><h2 class="h2">予想タイムの出し方</h2>
-    <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/17の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
-    ${hist.length?`<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">練習</th><th class="px-3 py-2 text-right">その時の予想</th></tr></thead><tbody>${hist.map(r=>{const x=runPred(runs.filter(z=>z.date<=r.date).map(z=>({d:z.date,km:z.runDist,sec:z.runTime,hr:z.runHr})),r.date);return `<tr class="border-t border-line"><td class="px-3 py-2">${md(r.date)} ${km1(r.runDist)}km</td><td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="text-[11px] text-muted">Garminで走るたびに自動で更新されます。</p>`:''}
+  <div class="grid gap-2"><h2 class="h2">月の目標</h2>
+    <div class="card divide-y divide-line px-4">${MON_GOAL.map(([k,g])=>{const v=monKm(k);return `<div class="py-2.5"><div class="flex items-baseline justify-between text-[13px]"><b>${+k.slice(5)}月 ${g}km</b><span class="num"><b>${km1(v)}</b> / ${g}km</span></div><div class="mt-1 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${Math.min(100,v/g*100)}%;background:var(--accent)"></div></div></div>`;}).join('')}</div></div>
+
+
+  <div id="rs-plan" style="scroll-margin-top:60px"></div>
+  <div class="grid gap-2"><h2 class="h2">週ごとのプラン（本番まで）</h2>
+    <div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">${S3.on?`✓ 3時間30分プランに切り替え済み（${+S3.from.slice(5,7)}/${+S3.from.slice(8)}の週から）`:'3時間30分プランへの切り替え'}</div>
+      <div class="mt-1">${S3.okTen?'✓':'□'} ①10km本気走（12/17リベンジ）を47分以内${S3.ten?`：${md(S3.ten.r.date)} ${fmtT(S3.ten.t)}（10km換算）`:''}</div>
+      <div>${S3.okHalf?'✓':'□'} ②ハーフ（12/23〜24）を平均4'58"/km以内${S3.half?`：${md(S3.half.date)} ${km1(S3.half.runDist)}km・${paceStr(S3.half.runTime/S3.half.runDist)}/km`:''}</div>
+      <div class="mt-1 text-[12px] text-muted">2つそろうと、次の週から自動で差し替え：週の距離を約15%増やし（いちばん多い週62km）、レースペースで走る距離を増やします（30km走は最後の10〜12kmをレースペース、1月末にロング26km・うち16kmをレースペース）。急に増やしすぎない決まりと疲れの判定はそのまま効くので、体が追いつかない週は自動で減ります。</div></div>
+    <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${RW.map(w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].replace(/（.*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;}).join('')}</tbody></table></div>
+    <p class="text-[11px] text-muted">月の目標：${MON_GOAL.map(([k,g])=>`${+k.slice(5)}月${g}km`).join('・')}。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
   </div>
 
+  ${predChart(MEPR,t)}${window.tstatusMe?tstatusMe(t):''}
+  ${window.runDetailCard?runDetailCard():''}
+  <details class="grid gap-2"><summary class="flex min-h-[44px] cursor-pointer list-none items-center"><h2 class="h2">予想タイムの出し方 ›</h2></summary>
+    <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/17の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
+    ${hist.length?`<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">練習</th><th class="px-3 py-2 text-right">その時の予想</th></tr></thead><tbody>${hist.map(r=>{const x=runPred(runs.filter(z=>z.date<=r.date).map(z=>({d:z.date,km:z.runDist,sec:z.runTime,hr:z.runHr})),r.date);return `<tr class="border-t border-line"><td class="px-3 py-2">${md(r.date)} ${km1(r.runDist)}km</td><td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="text-[11px] text-muted">Garminで走るたびに自動で更新されます。</p>`:''}
+  </details>
+
+  <div id="rs-friends" style="scroll-margin-top:60px"></div>
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">仲間と篠山（ランニングチャレンジ）</h2><button class="btn-sm" onclick="toggleRunFriends()">${fShow?'隠す':'表示する'}</button></div>
     ${fShow?(FL&&FL.people&&FL.people.length?`
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">${FL.challenge&&FL.challenge.end?`〜${md(FL.challenge.end)}`:''}</th><th class="py-2 text-right">チャレンジ</th><th class="px-3 py-2 text-right">フルの予想</th></tr></thead><tbody>
@@ -214,23 +235,6 @@ window.renderRunStats=async function(){
       ${(window.PRED_OPEN||{})[f.name]?predChart(p.me?MEPR:(p.runs||[]),t,{id:'f'+(p.me?'me2':String(f.name).length+'_'+encodeURIComponent(f.name).replace(/%/g,'')),color:'var(--plum)',compact:1}):''}${f.recent.length?`<div class="mt-1 text-[12px] text-muted">${f.recent.map(r=>`${md(r.d)} ${km1(r.km)}km ${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')}</div>`:''}${window.runnerButton?runnerButton(p.me?'me':p.name,t):''}</div>`;}).join('')}
     <p class="text-[11px] text-muted">Garminのチャレンジ更新（${FL.at?md(String(FL.at).slice(0,10))+' '+String(FL.at).slice(11):'情報なし'}）。予想の出し方は洋平さんと同じ（上の「予想タイムの出し方」）。</p>`
     :'<div class="card p-4 text-[13px] text-muted">Garminのチャレンジをまだ読み込めていません（1時間ごとに自動で読みます）。</div>'):''}
-  </div>
-
-  <div class="grid gap-2"><h2 class="h2">次の関門</h2>
-    <div class="card divide-y divide-line px-4">${gates.map(g=>`<div class="flex items-center gap-3 py-3"><div class="w-14 shrink-0 text-center"><div class="num text-[13px] font-bold">${+g.d.slice(5,7)}/${+g.d.slice(8)}</div><div class="text-[10px] text-muted">${g.left>0?'あと'+g.left+'日':g.left===0?'今日':''}</div></div>
-      <div class="min-w-0 flex-1"><div class="font-bold">${g.t}</div><div class="text-[12px] text-muted">${g.goal}</div></div><div class="shrink-0 text-right text-[12px] font-bold">${g.res?`<div class="num text-sm">${g.res}</div>`:''}${dot(g.st)}</div></div>`).join('')}</div></div>
-
-  <div class="grid gap-2"><h2 class="h2">月の目標</h2>
-    <div class="card divide-y divide-line px-4">${MON_GOAL.map(([k,g])=>{const v=monKm(k);return `<div class="py-2.5"><div class="flex items-baseline justify-between text-[13px]"><b>${+k.slice(5)}月 ${g}km</b><span class="num"><b>${km1(v)}</b> / ${g}km</span></div><div class="mt-1 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${Math.min(100,v/g*100)}%;background:var(--accent)"></div></div></div>`;}).join('')}</div></div>
-
-
-  <div class="grid gap-2"><h2 class="h2">週ごとのプラン（本番まで）</h2>
-    <div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">${S3.on?`✓ 3時間30分プランに切り替え済み（${+S3.from.slice(5,7)}/${+S3.from.slice(8)}の週から）`:'3時間30分プランへの切り替え'}</div>
-      <div class="mt-1">${S3.okTen?'✓':'□'} ①10km本気走（12/17リベンジ）を47分以内${S3.ten?`：${md(S3.ten.r.date)} ${fmtT(S3.ten.t)}（10km換算）`:''}</div>
-      <div>${S3.okHalf?'✓':'□'} ②ハーフ（12/23〜24）を平均4'58"/km以内${S3.half?`：${md(S3.half.date)} ${km1(S3.half.runDist)}km・${paceStr(S3.half.runTime/S3.half.runDist)}/km`:''}</div>
-      <div class="mt-1 text-[12px] text-muted">2つそろうと、次の週から自動で差し替え：週の距離を約15%増やし（いちばん多い週62km）、レースペースで走る距離を増やします（30km走は最後の10〜12kmをレースペース、1月末にロング26km・うち16kmをレースペース）。急に増やしすぎない決まりと疲れの判定はそのまま効くので、体が追いつかない週は自動で減ります。</div></div>
-    <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${RW.map(w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].replace(/（.*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;}).join('')}</tbody></table></div>
-    <p class="text-[11px] text-muted">月の目標：${MON_GOAL.map(([k,g])=>`${+k.slice(5)}月${g}km`).join('・')}。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
   </div>
 
   <div class="grid gap-2"><h2 class="h2">週の距離（計画と実際）</h2>
@@ -255,6 +259,7 @@ window.renderRunStats=async function(){
     <tbody>${months.map(m=>`<tr class="border-t border-line"><td class="px-3 py-2">${m.n}月</td><td class="num py-2 text-right ${m===bestKm?'font-bold text-accent':''}">${km1(m.km)}</td><td class="num py-2 text-right">${m.p?paceStr(m.p):'—'}</td><td class="num py-2 text-right">${m.hr?Math.round(m.hr):'—'}</td><td class="num px-3 py-2 text-right ${m===e1?'font-bold text-accent':''}">${m.ef?m.ef.toFixed(2):'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">平均ペース・心拍・効率は2km以上のランだけ。効率＝心拍1回で進む距離（m）。上がるほど同じ心拍で速く走れています。</p></div>
 
+  <div id="rs-recent" style="scroll-margin-top:60px"></div>
   <div class="grid gap-2"><h2 class="h2">最近のラン</h2>
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${runs.slice(-8).reverse().map(r=>`<tr class="border-t border-line first:border-0"><td class="px-3 py-2">${md(r.date)}</td><td class="num py-2 text-right font-bold">${km1(r.runDist)}km</td><td class="num py-2 text-right">${fmtT(r.runTime)}</td><td class="num py-2 text-right">${paceStr(pace(r))}</td><td class="num px-3 py-2 text-right">${r.runHr||'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">Garminで走ると自動で入ります。このページを開くと、Garminの取り込みもすぐ始めます（1〜2分）。</p></div>`;

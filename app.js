@@ -210,7 +210,8 @@ function kneeCard(t){const v=kneeGet(t);const n7=[...Array(7)].map((_,i)=>kneeGe
     :v<=3?'3以下なので、予定どおりで大丈夫です'
     :'4以上。きょうは距離を短くするか休み、ピッチを172以上に。これが続くと予定の量が自動で減ります';
   return `<div class="card p-4"><div class="flex items-baseline justify-between"><b class="text-[13px]">🦵 ひざの違和感（0〜10）</b>${hi>=2?'<span class="text-[11px] text-warn">7日で'+hi+'回 4以上</span>':''}</div>
-    <div class="mt-2 flex gap-1">${[...Array(11)].map((_,i)=>`<button class="flex-1 rounded-lg py-2 text-[13px] font-bold" style="min-height:44px;background:${v===i?(i<=3?'var(--accent)':'var(--warn)'):'var(--line)'};color:${v===i?'#fff':'inherit'}" onclick="kneeSet('${t}',${i})">${i}</button>`).join('')}</div>
+    ${/* 1列11個だと1個26pxで押せないので、6列×2段（1個約50px）にする */''}
+    <div class="mt-2 grid gap-1" style="grid-template-columns:repeat(6,1fr)">${[...Array(11)].map((_,i)=>`<button class="rounded-lg text-[13px] font-bold" style="min-height:44px;background:${v===i?(i<=3?'var(--accent)':'var(--warn)'):'var(--line)'};color:${v===i?'#fff':'inherit'}" onclick="kneeSet('${t}',${i})">${i}</button>`).join('')}</div>
     <p class="mt-2 text-[11.5px] text-muted">${msg}</p></div>`;}
 function mobToggle(d){const k='mobdone:'+d;try{localStorage.getItem(k)==='1'?localStorage.removeItem(k):localStorage.setItem(k,'1');}catch(e){}const y=scrollY;show(CUR);setTimeout(()=>scrollTo(0,y),0);}
 function itemRow(it,a,withAction,d){

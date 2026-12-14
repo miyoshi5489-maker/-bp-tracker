@@ -54,11 +54,13 @@ function card(R,t,o,who){const S=statusAt(R,t,o);const V0=who==='me'&&window.con
   const md=window.md||(d=>d.slice(5).replace('-','/'));const id='ts'+Math.random().toString(36).slice(2,7);
   /* 12/15 評価：1列28マスだと1マス10×16pxで指では押せず、結果の文字が左右に19px跳ねていた。
      4週×7日の表（1マス約46×30px）にして、結果は下の固定の行に出す */
-  const bar=H.map(h=>`<button type="button" aria-label="${h.d} ${TS[h.key].jp}" onclick="var e=document.getElementById('${id}');if(e)e.innerHTML='${md(h.d)}：<b style=&quot;color:${TS[h.key].c}&quot;>${TS[h.key].jp}</b>'" style="min-height:30px;border-radius:4px;background:${TS[h.key].c};${h===H[H.length-1]?'outline:2px solid var(--fg);outline-offset:1px;':''}"></button>`).join('');
+  const bar=H.map(h=>`<button type="button" aria-label="${h.d} ${TS[h.key].jp}" onclick="var e=document.getElementById('${id}');if(e)e.innerHTML='${md(h.d)}：<b style=&quot;color:${TS[h.key].c}&quot;>${TS[h.key].jp}</b>'" style="min-height:44px;border-radius:4px;background:${TS[h.key].c};${h===H[H.length-1]?'outline:2px solid var(--fg);outline-offset:1px;':''}"></button>`).join('');
   const used=[...new Set(H.map(h=>h.key))];
   const cond=V&&V.out&&V.out.length?`<div class="mt-2 rounded-lg p-2 text-[12px]" style="background:var(--line)"><b>今日の調子（安静時心拍・HRV・睡眠）</b>：${V.out.map(x=>x[0]+' '+x[1]).join('<br>')}</div>`:'';
   return `<div class="card p-4"><div class="flex items-center gap-2"><span class="text-[13px] text-muted">📊 トレーニングステータス</span></div>
-   <div class="mt-1 text-[24px] font-bold" style="color:${T.c}">${T.jp}</div>
+   ${/* 12/15 評価：Garminの色をそのまま文字に使うと、黄色（キープ）が白地で1.69:1になり読めなかった。
+        色は丸で示し、文字はふつうの濃さにする（Garminの色分けはそのまま残る） */''}
+   <div class="mt-1 flex items-center gap-2"><span style="width:14px;height:14px;border-radius:50%;background:${T.c};flex:none"></span><span class="text-[24px] font-bold">${T.jp}</span></div>
    <div class="text-[12.5px] leading-relaxed">${T.why}</div>
    ${S.key!=='none'?`<div class="mt-1 text-[11px] text-muted">負荷の比（7日÷28日の週平均）${S.ratio.toFixed(2)}・VO2max ${S.vNow?S.vNow.toFixed(0):'—'}${S.dv!=null?`（${S.dv>=0?'+':''}${S.dv.toFixed(1)}）`:''}${S.daysTo>=0&&S.daysTo<200?`・篠山まで${S.daysTo}日`:''}</div>`:''}
    <div class="mt-2 grid gap-1" style="grid-template-columns:repeat(7,1fr)">${bar}</div>
