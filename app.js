@@ -71,7 +71,7 @@ async function getRecs(force){
       try{window.RUN_FRIENDS_LIVE=window.RUN_FRIENDS_LIVE||JSON.parse(localStorage.getItem('yohei_run_friends_live')||'null');}catch{}
       try{list=JSON.parse(localStorage.getItem('yohei_bp_cache')||localStorage.getItem('yohei_bp_v3')||'[]').map(r=>r&&r.date?{...r,exercises:cleanEx(r.exercises)}:null).filter(Boolean);}catch{list=[];}
     }
-    CACHE=mergePend(list);window.RUN_RECS=CACHE.filter(r=>r.cat==='run'&&r.runDist>0);pendBadge();return CACHE;
+    CACHE=mergePend(list);window.RUN_RECS=CACHE.filter(r=>r.runDist>0); // 12/14 評価：筋トレと同じ日に走ると cat が 'full' になり、ランから消えていた（まとめ行は上で外してある）pendBadge();return CACHE;
   })();
   try{return await FETCHING;}finally{FETCHING=null;}
 }
@@ -289,7 +289,7 @@ async function renderToday(){
   const p=planFor(t);
   const nr=nextRound(t);const r=nr?diffDays(t,nr):-1,m=diffDays(t,RACE);
   const mon=mondayOf(t);const days=[...Array(7)].map((_,i)=>addDays(mon,i));
-  const wPlan=plannedKm(mon,addDays(mon,6));const wAct=days.reduce((s,d)=>s+dayActual(bd[d]).run,0);
+  const wPlan=(()=>{try{const sc=window.PLAN.weekSchedule(mon,window.RUN_RECS||[],t);return sc?sc.target:null;}catch(e){return null;}})()??plannedKm(mon,addDays(mon,6)); /* 12/14 評価：ラン画面は調整後の目標、ここは調整前で、同じ「今週のラン」の分母が違っていた */const wAct=days.reduce((s,d)=>s+dayActual(bd[d]).run,0);
   const st=streakDays(bd);const wd=weekDone(bd,mon);
   const tm=addDays(t,1);
   el.innerHTML=`

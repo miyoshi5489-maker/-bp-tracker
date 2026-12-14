@@ -53,7 +53,7 @@ const ok=r=>r.runDist>=2&&pace(r)>=210&&pace(r)<=600;   // 短いウォームア
 const eff=r=>r.runHr>0?(r.runDist*1000/(r.runTime/60))/r.runHr:0;
 const riegel=r=>r.runTime*Math.pow(42.195/r.runDist,1.06); // マラソンの予想（目安）
 // GarminのVO2max・フル予想（Garmin自動の記録のメモに入る：「｜VO2max 52｜Garmin予想フル 3:41:20」）
-const vo2Of=r=>{const m=(r.note||'').match(/VO2max (\d+(?:\.\d+)?)/);return m?+m[1]:0;};
+const vo2Of=r=>{const m=(r.note||'').match(/VO2max\s*(\d+(?:\.\d+)?)/);return m?+m[1]:0;};
 const gpOf=r=>{const m=(r.note||'').match(/Garmin予想フル (\d+):(\d\d):(\d\d)/);return m?(+m[1])*3600+(+m[2])*60+(+m[3]):0;};
 // VO2max（VDOT）からフルの時間：ダニエルズの式（スタミナが十分ある前提なので、速めに出る目安）
 const vdotMarathon=v=>{const f=t=>{const vel=42195/t;return (-4.6+0.182258*vel+0.000104*vel*vel)/(0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.1932605*t))-v;};let a=100,b=500;for(let i=0;i<60;i++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m;}return (a+b)/2*60;};
@@ -125,7 +125,7 @@ window.renderRunStats=async function(){
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
   const gates=[
     {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標47分。アップ2km（6\'30"〜6\'50"）＋流し100m×2本→1〜2km 4\'50"（心拍165まで）→3〜8km 4\'40"（心拍170まで・上りは心拍を守る）→9〜10kmで出し切る。いつものコースは2km・5kmが下り、3・4・6kmが上り。通過：2km 9分40秒・5km 23分40秒・8km 37分40秒。12/8は1〜2kmを4\'33"〜4\'42"で入って心拍171、3kmの上りで178になり6kmで中止',dist:10,span:[-10,3],fast:1,lim:2820},
-    {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-1,0]},
+    {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-10,7]}, /* 12/14 評価：3時間30分の条件②は12/14〜12/31を見るのに、ここは12/23〜24だけで食い違っていた */
     {d:'2027-01-07',t:'30km走①（1/6水の夜か7木の朝）',goal:'ゆっくり入って、最後まで歩かずに走りきる',dist:30,span:[-1,0]},
     {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:"最後の10kmを5'05\"/km",dist:30,span:[-1,0]},
     {d:'2027-02-11',t:'レースペースで36km（2/10水の夜か11木・祝の朝）',goal:'2時間58分48秒以内',lim:10728,dist:36,span:[-1,0]},
@@ -202,7 +202,7 @@ window.renderRunStats=async function(){
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><div style="background:var(--sky-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--sky)">直近7日</div><div class="num text-[15px] font-bold" style="color:var(--sky)">${f.w7n}回・${km1(f.w7km)}km</div></div><div style="background:var(--accent-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--accent)">今月</div><div class="num text-[15px] font-bold" style="color:var(--accent)">${km1(f.month)}km</div></div><div style="background:var(--sand-soft);border-radius:14px;padding:8px 6px;text-align:center"><div class="text-[11px] font-bold" style="color:var(--sand)">6週の最長</div><div class="num text-[15px] font-bold" style="color:var(--sand)">${km1(f.longest)}km</div></div></div>
       <div class="mt-2" style="border-radius:14px;padding:10px 12px;background:var(--plum-soft);cursor:pointer" onclick="predFriend('${esc(f.name)}')"><div class="flex items-baseline justify-between gap-2"><span class="text-[12px] font-bold" style="color:var(--plum)">フルの予想 <span class="font-normal text-muted">${(window.PRED_OPEN||{})[f.name]?'▲ グラフを閉じる':'▼ タップで推移のグラフ'}</span></span><b class="num text-[22px]" style="color:var(--plum)">${f.pro?fmtT(f.pro):'情報なし'}</b></div><div class="text-[11.5px] text-muted">${esc(proWhy(f))||'直近の練習が少なく計算できません'}</div></div>
       ${(window.PRED_OPEN||{})[f.name]?predChart(p.me?MEPR:(p.runs||[]),t,{id:'f'+(p.me?'me2':String(f.name).length+'_'+encodeURIComponent(f.name).replace(/%/g,'')),color:'var(--plum)',compact:1}):''}${f.recent.length?`<div class="mt-1 text-[12px] text-muted">${f.recent.map(r=>`${md(r.d)} ${km1(r.km)}km ${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')}</div>`:''}${window.runnerButton?runnerButton(p.me?'me':p.name,t):''}</div>`;}).join('')}
-    <p class="text-[11px] text-muted">Garminのチャレンジ更新（${md(FL.at.slice(0,10))} ${FL.at.slice(11)||''}）。予想の出し方は洋平さんと同じ（上の「予想タイムの出し方」）。</p>`
+    <p class="text-[11px] text-muted">Garminのチャレンジ更新（${FL.at?md(String(FL.at).slice(0,10))+' '+String(FL.at).slice(11):'情報なし'}）。予想の出し方は洋平さんと同じ（上の「予想タイムの出し方」）。</p>`
     :'<div class="card p-4 text-[13px] text-muted">Garminのチャレンジをまだ読み込めていません（1時間ごとに自動で読みます）。</div>'):''}
   </div>
 
