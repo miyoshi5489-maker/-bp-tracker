@@ -11,7 +11,7 @@ function openYardageBook(date,hole){
   const cl=typeof buildClubs==='function'&&typeof getRecs==='function'?getRecs().then(r=>{buildClubs(r);}).catch(()=>{}):Promise.resolve();
   go();Promise.all([hz,cl]).then(go,go).then(()=>{if(YB)YB.hole=null;});
 }
-function ybGo(i,auto){if(!auto&&typeof GPS!=='undefined'&&GPS.on){const bb=document.querySelector('#yb .yb-jump button[data-i="'+i+'"]');const nn=bb&&+bb.textContent.trim();GPS.manual=nn>=1&&nn<=18?nn:null;if(typeof gpsDraw==='function')gpsDraw();}
+function ybGo(i,auto){if(!auto&&typeof GPS!=='undefined'&&GPS.on){const bb=document.querySelector('#yb .yb-jump button[data-i="'+i+'"]');const nn=bb&&+bb.dataset.n;GPS.manual=nn>=1&&nn<=18?nn:null;if(typeof gpsDraw==='function')gpsDraw();}
   const el=document.getElementById('yb');const sc=el&&el.querySelector('.yb-screen');if(!sc)return;if(el.classList.contains('yb-m')){el.scrollTo({top:0});sc.scrollTo({left:i*sc.clientWidth,behavior:'smooth'});}else{const c=sc.querySelectorAll(':scope>.yb-card')[i];c&&c.scrollIntoView({behavior:'smooth',block:'start'});}}
 // 画面は「当日」（ラウンド中に見る短い版）が標準。「詳しく」は今までの全文。印刷はいつも全文
 function ybMode(){try{return localStorage.getItem('yb_mode')||'day';}catch(e){return 'day';}}
@@ -85,6 +85,7 @@ function ybGarmin(x){if(typeof garminRound!=='function')return null;const R=garm
     return {putts:okP?P:null,tee:T};}catch(e){return null;}}
 function ybPutt(x,n){const g=ybGarmin(x);return g&&g.putts&&g.putts[n]!=null?g.putts[n]:null;}
 function ybPuttSum(x){if(x.result&&x.result.putts)return x.result.putts;const g=ybGarmin(x);return g&&g.putts&&x.holes.every(h=>g.putts[h[0]]!=null)?x.holes.reduce((t,h)=>t+g.putts[h[0]],0):null;}
+const ybRankCol=r=>r<=6?'#c62828':r<=12?'#a8740f':'#2e7d32'; /* 難易度の丸：1〜6位 赤・7〜12位 金・13位〜 緑（ホールマップと同じ考え方） */
 function ybDiffCol(d){return d<=0?'#1b5e20':d===1?'#a8740f':'#c62828';}
 const YB_CARD_W=105,YB_CARD_H=148.5,YB_IMG_H=98,YB_IMG_MAXW=46;
 // 2打目以降も、自分のトータル飛距離の位置に置き直す（グリーンの20y手前まで）。ヤーデージブックとホールマップで共通
@@ -247,6 +248,13 @@ function ybScoreCard(x){
    <div class="yb-sec">今日よかったこと・次の課題</div>${(()=>{const L=typeof SWING_LOG!=='undefined'&&SWING_LOG.find(c=>c.date===x.date);return L?`<ul style="margin:0;padding-left:4mm;font-size:7pt;line-height:1.5">${L.good.map(g=>`<li>◎ ${esc(g)}</li>`).join('')}${L.fix.map(f=>`<li style="color:#c62828">課題：${esc(f.t)}</li>`).join('')}</ul>`:`<div class="yb-lines">${'<div></div>'.repeat(6)}</div>`;})()}
    <div class="yb-foot"><span>裏表紙</span></div></div>`;
 }
+// ホールの行（スマホ）：ホールマップと同じ見た目（種類の色・ミドル/ロング/ショート・右上に難易度順位）
+function ybJump(x,order,SI){
+  return `<div class="yb-jump"><button class="yb-jc" style="--jc:#1b5e20" data-i="0" onclick="ybGo(0)"><span class="yb-jn yb-jw">表紙</span></button>${order.map((h,k)=>{
+    const rk=typeof RANKOF==='function'?RANKOF(x.mapKey,h[0]):null;
+    return `<button style="--jc:${PAR_COL(h[1])}" data-i="${k+1}" data-n="${h[0]}" onclick="ybGo(${k+1})" aria-label="${h[0]}番・${PAR_NAME(h[1])}${rk?`・難易度${rk}位`:''}">${rk?`<i class="yb-jr" style="background:${ybRankCol(rk)}">${rk}</i>`:''}<span class="yb-jn">${h[0]}</span><span class="yb-jl">${PAR_NAME(h[1])}</span></button>`;
+  }).join('')}<button class="yb-js" style="--jc:#5e35b1" data-i="${SI}" onclick="ybGo(${SI})"><span class="yb-jn yb-jw">スコア</span></button></div>`;
+}
 function drawYardageBook(){
   const x0=ybPlan(YB.date,YB.plan);const x={...x0,planName:YB.plan?(x0.plans[YB.plan].name):(x0.goal||'100切り')};
   const alt=YB.plan?'':Object.keys(x0.plans||{})[0];const xa=x0.plans?ybPlan(YB.date,alt):null;const x2=xa?{...xa,planName:alt?(x0.plans[alt].name):'100切り'}:null;
@@ -265,7 +273,7 @@ function drawYardageBook(){
     <button class="btn !min-h-[38px] !px-3" onclick="window.print()">🖨 印刷</button></div>
    <div class="yb-help">A4で<b>倍率100％（実際のサイズ）・余白なし</b>で印刷 → ${S}枚を重ねて点線で十字に切る → <b>左上→右上→左下→右下</b>の束の順に重ねると、表紙・作戦・1〜18番・スコア・傾斜とバンカーの打ち方の順になります → 左はじをホッチキスで留める。</div>
    ${dayv&&typeof gpsSlot==='function'?gpsSlot(x0):''}
-   ${mob?`<div class="yb-jump"><button class="yb-jc" data-i="0" onclick="ybGo(0)">表紙</button>${order.map((h,k)=>`<button class="yb-jp${h[1]}" data-i="${k+1}" onclick="ybGo(${k+1})">${h[0]}</button>`).join('')}<button class="yb-js" data-i="${SI}" onclick="ybGo(${SI})">スコア</button></div>`:''}
+   ${mob?ybJump(x,order,SI):''}
    <div class="yb-screen">${[`<div class="yb-card yb-combo">${cards[0].replace('class="yb-card yb-mag"','class="yb-mag"')}${cards[1].replace('class="yb-card yb-cover"','class="yb-cover yb-cover-in"')}</div>`,...cards.slice(2)].join('')}</div>
    <div class="yb-print">${sheets.map(c=>`<div class="yb-sheet">${c.join('')}<i class="yb-cut-v"></i><i class="yb-cut-h"></i></div>`).join('')}</div>`;
   if(dayv)el.classList.add('yb-dayv');if(typeof gpsDraw==='function')gpsDraw();if(typeof gpsResume==='function')gpsResume();

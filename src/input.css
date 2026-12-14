@@ -226,18 +226,15 @@
 #yb.yb-m .yb-jump{position:sticky;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:2;display:flex;gap:4px;overflow-x:auto;padding:6px 8px;background:#d9d9d4;scrollbar-width:none}
 #yb.yb-m .yb-jump button{flex:none;min-width:36px;height:32px;border-radius:8px;background:#fff;font-weight:700;font-size:13px;color:#111}
 #yb.yb-m .yb-jump{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08)}
-#yb.yb-m .yb-jump button{border:2px solid #cfd8dc;background:#fff}
-#yb.yb-m .yb-jump .yb-jp3{border-color:#2e7d32;color:#2e7d32}
-#yb.yb-m .yb-jump .yb-jp4{border-color:#1565c0;color:#1565c0}
-#yb.yb-m .yb-jump .yb-jp5{border-color:#ef6c00;color:#ef6c00}
-#yb.yb-m .yb-jump .yb-jc{border-color:#1b5e20;color:#1b5e20}
-#yb.yb-m .yb-jump .yb-js{border-color:#5e35b1;color:#5e35b1}
-#yb.yb-m .yb-jump button.on{color:#fff!important;background:#263238;border-color:#263238}
-#yb.yb-m .yb-jump .yb-jp3.on{background:#2e7d32;border-color:#2e7d32}
-#yb.yb-m .yb-jump .yb-jp4.on{background:#1565c0;border-color:#1565c0}
-#yb.yb-m .yb-jump .yb-jp5.on{background:#ef6c00;border-color:#ef6c00}
-#yb.yb-m .yb-jump .yb-jc.on{background:#1b5e20;border-color:#1b5e20}
-#yb.yb-m .yb-jump .yb-js.on{background:#5e35b1;border-color:#5e35b1}
+/* ホールの丸はホールマップと同じ（洋平さんの指示 12/15）：色は種類（ショート青・ミドル緑・ロング赤紫＝PAR_COL）、右上の丸は難易度順位 */
+#yb.yb-m .yb-jump button{position:relative;display:grid;place-content:center;gap:1px;padding:2px 4px;line-height:1;
+  border:2px solid var(--jc,#cfd8dc);color:var(--jc,#111);background:#fff}
+#yb.yb-m .yb-jump button.on{color:#fff!important;background:var(--jc,#263238);border-color:var(--jc,#263238)}
+#yb.yb-m .yb-jump .yb-jn{font-size:17px;line-height:1.05}
+#yb.yb-m .yb-jump .yb-jw{font-size:13px}
+#yb.yb-m .yb-jump .yb-jl{font-size:8.5px;font-weight:700;line-height:1}
+#yb.yb-m .yb-jump .yb-jr{position:absolute;top:2px;right:2px;min-width:15px;height:15px;padding:0 2px;border-radius:999px;
+  font-size:9px;font-style:normal;font-weight:700;line-height:15px;color:#fff;box-shadow:0 0 0 1.5px #fff}
 #yb.yb-m{background:#eef2ef}
 #yb.yb-m .yb-menu{padding:14px;gap:12px;border-radius:14px;margin-top:8px}
 #yb.yb-m .yb-mh{font-size:18px}#yb.yb-m .yb-mh span{font-size:12px}
@@ -258,7 +255,7 @@
 #yb.yb-m .yb-card .yb-d1 .yb-dadj{font-size:18px;color:#0d47a1}
 #yb.yb-m .yb-card .yb-ttl{font-size:16px;line-height:1.3}
 #yb.yb-m.yb-dayv .yb-screen .yb-tm,#yb.yb-m.yb-dayv .yb-screen .yb-foot{display:none}
-#yb.yb-m .yb-jump button{min-width:46px;min-height:46px;font-size:17px}
+#yb.yb-m .yb-jump button{min-width:48px;min-height:48px;font-size:17px}
 #yb.yb-m .yb-jump{gap:8px}
 .hzo{display:none}#yb.yb-m .yb-screen .hzo{display:inline}#yb.yb-m .yb-screen .hzi{display:none}
 #yb.yb-m .yb-card .yb-txt{font-size:15px!important;overflow:visible;gap:6px}

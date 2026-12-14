@@ -26,7 +26,7 @@ function gpsUpdate(){const key=gpsKey();if(!key||!GPS.pos)return gpsDraw();if(GP
  if(n&&n!==GPS.hole){ // 12/14 評価：グリーン↔次のティーで行き来しないよう、今のホールより25y以上近く、かつ3回続いた時だけめくる
   if(GPS.hole){const cur=gpsHoleDist(key,GPS.hole,GPS.pos),cand=gpsHoleDist(key,n,GPS.pos);if(cur-cand<25){GPS._cand=null;return gpsDraw();}
    if(GPS._cand===n)GPS._cnt=(GPS._cnt||0)+1;else{GPS._cand=n;GPS._cnt=1;}if(GPS._cnt<3)return gpsDraw();}
-  GPS._cand=null;GPS.hole=n;GPS.manual=null;const b=[...document.querySelectorAll('#yb .yb-jump button')].find(x=>x.textContent.trim()===String(n));if(b&&typeof ybGo==='function')ybGo(+b.dataset.i,true);}
+  GPS._cand=null;GPS.hole=n;GPS.manual=null;const b=[...document.querySelectorAll('#yb .yb-jump button[data-n]')].find(x=>x.dataset.n===String(n));if(b&&typeof ybGo==='function')ybGo(+b.dataset.i,true);}
  gpsDraw();}
 
 // ── 天気予報（12/11 洋平さん「天気予報もその都度入れて」）：Open-Meteo（無料・鍵なし）をブックを開くたびに読み直す（30分以内は保存した分）。

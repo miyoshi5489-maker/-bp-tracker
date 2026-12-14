@@ -141,6 +141,20 @@ t('図にバンカーがあるホールはGPSにも入っている',()=>{
     if(fig&&!(h.hz||[]).some(q=>q[0]==='b'))bad.push(n+'番');}
   assert.deepStrictEqual(bad,[],'GPSにバンカーがないホール：'+bad.join('・'));
 });
+// ⑥d ヤーデージブックのホールの行が、ホールマップと同じ（種類の色・ミドル/ロング/ショート・難易度の丸）
+t('ヤーデージブックのホールの行がホールマップと同じ',()=>{
+  const html=G('(()=>{const x=ROUND_BASE("2026-12-15");return ybJump(x,x.holes,19);})()');
+  const x=G('ROUND_BASE("2026-12-15")');
+  x.holes.forEach(h=>{
+    const re=new RegExp(`<button style="--jc:([^"]+)" data-i="\\d+" data-n="${h[0]}"[^>]*>(.*?)</button>`);
+    const m=re.exec(html);assert.ok(m,`${h[0]}番のボタンがない`);
+    assert.strictEqual(m[1],G(`PAR_COL(${h[1]})`),`${h[0]}番の色が種類の色と違う`);
+    assert.ok(m[2].includes(`>${G(`PAR_NAME(${h[1]})`)}<`),`${h[0]}番に ${G(`PAR_NAME(${h[1]})`)} が出ていない`);
+    const rk=G(`RANKOF("arima",${h[0]})`);
+    if(rk)assert.ok(m[2].includes(`>${rk}</i>`),`${h[0]}番に難易度${rk}位の丸が出ていない`);});
+  /* 中に字を入れたので、ホール番号は data-n で見つける（textContent だと「1ミドル」になる） */
+  assert.ok(/dataset\.n/.test(R('gps.js'))&&/dataset\.n/.test(R('yardage.js')),'ホール番号を文字から読んでいる');
+});
 // ⑦ sw.js の版：JSを変えたのに版が前のコミットのままなら止める
 t('sw.js の版が前のコミットより上がっている',()=>{
   const cp=require('child_process'),cwd=path.join(__dirname,'..');
