@@ -139,7 +139,7 @@ function ybDay(x,h,shots,sides,PIN,key){
   return `<div class="yb-day">
    <div class="yb-d1"><span class="yb-dk">1打目</span><b>${esc(h[5])}</b>${shots[0]?` <span class="yb-dd">${shots[0].d}y</span>`:''}${aim?`<div class="yb-daim">${ybEmph(esc(aim))}</div>`:''}</div>
    ${sl?`<div class="yb-dng"><span class="yb-dk">危ない</span>${sl}</div>`:''}
-   ${n>1?`<div class="yb-dchain">${chain}</div>`:''}${rest}${pin}
+   ${n>1?`<div class="yb-dchain">${chain}</div>`:''}${rest}${typeof greenDay==='function'?greenDay(key,h[0],tip):''}${pin}
    ${tip?`<div class="yb-dtip">${ybEmph(esc(tip))}</div>`:''}
   </div>`;}
 // 雑誌風の表紙（コースの写真＋今日の見出し）。写真はPHOTOS（公式）とCOURSE_VIEWの全景（楽天GORA）

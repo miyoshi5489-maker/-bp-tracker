@@ -314,9 +314,11 @@
 .yb-dr{font-size:1.35em}.yb-dr b{font-size:1.15em}.yb-dclub{color:#1b5e20}
 .yb-dadj{font-size:.62em;color:#1565c0;margin-left:1mm;font-weight:700}
 .yb-dpin{font-size:1.05em;color:#1b5e20}
+.yb-dgrn{font-size:1.05em;color:#1b5e20}.yb-dgrn .yb-dk{background:#2e6b2a}
+.yb-dgu{font-size:.72em;color:#555;margin-left:1.5mm;font-weight:400}
 .yb-dtip{font-size:1em;border-left:.8mm solid #1565c0;padding-left:1.5mm}
 #yb.yb-m.yb-dayv .yb-screen .yb-day{gap:10px}
-#yb.yb-m .yb-card .yb-d1{font-size:21px}#yb.yb-m .yb-card .yb-dng{font-size:17px}#yb.yb-m .yb-card .yb-dchain{font-size:16px}#yb.yb-m .yb-card .yb-dr{font-size:22px}#yb.yb-m .yb-card .yb-dtip{font-size:16px}#yb.yb-m .yb-card .yb-dpin{font-size:16px}
+#yb.yb-m .yb-card .yb-d1{font-size:21px}#yb.yb-m .yb-card .yb-dng{font-size:17px}#yb.yb-m .yb-card .yb-dchain{font-size:16px}#yb.yb-m .yb-card .yb-dr{font-size:22px}#yb.yb-m .yb-card .yb-dtip{font-size:16px}#yb.yb-m .yb-card .yb-dpin{font-size:16px}#yb.yb-m .yb-card .yb-dgrn{font-size:16px}
 .yb-dd{font-size:.85em;font-weight:700}
 
 /* コースで使うGPS（gps.js）：ヤーデージブックの上に固定 */
