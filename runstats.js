@@ -36,7 +36,7 @@ function predChart(PR,t,o){o=o||{};const GOAL=o.goal||GOAL0;const id=o.id||'me',
   const lines=segs.map(g=>g.pts.length<2?`<circle cx="${X(g.pts[0].k)}" cy="${Y(g.pts[0].v)}" r="1.6" fill="${g.both?col:'var(--muted)'}"/>`:`<polyline fill="none" stroke="${g.both?col:'var(--muted)'}" stroke-width="${g.both?2.2:1.4}" ${g.both?'':'stroke-dasharray="3 3"'} stroke-linejoin="round" points="${g.pts.map(p=>`${X(p.k).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>`).join('');
   const LB=L.filter(p=>p.both);const first=LB[0]||L[0],last=L[L.length-1],best=(LB.length?LB:L).reduce((a,c)=>c.v<a.v?c:a,(LB.length?LB:L)[0]);const diff=Math.round((last.v-first.v)/60);
   const xt=[0,Math.round(N/2),N].map(k=>`<text x="${X(k)}" y="${H-6}" font-size="10" text-anchor="${k?k===N?'end':'middle':'start'}" fill="var(--muted)">${md(addDays(t,k-N))}</text>`).join('');
-  const btn=n=>`<button class="rounded-full px-2.5 py-0.5 text-[11.5px] ${n===span?'font-bold text-white':''}" style="background:${n===span?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${PRED_SPAN_KEY}',${n})}catch{};renderRunStats()">${n===365?'1年':n+'日'}</button>`;
+  const btn=n=>`<button class="pill ${n===span?'text-white':''}" style="background:${n===span?'var(--accent)':'var(--line)'}" onclick="try{localStorage.setItem('${PRED_SPAN_KEY}',${n})}catch{};renderRunStats()">${n===365?'1年':n+'日'}</button>`;
   const head=`<div class="flex items-center justify-between"><h2 class="h2">予想タイムの推移</h2><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>`;
   return `<div class="grid gap-2">${o.compact?'':head}
    <div class="${o.compact?'mt-2 rounded-2xl border border-line p-3':'card p-4'}">${o.compact?`<div class="mb-1 flex items-center justify-between"><b class="text-[12.5px]">予想タイムの推移</b><div class="flex gap-1">${[30,90,365].map(btn).join('')}</div></div>`:''}<div class="flex items-baseline justify-between text-[12.5px]"><span class="text-muted">${md(first.d)} ${fmtT(first.v)} → 今</span><b class="num text-[16px]" style="color:${diff<=0?'var(--accent)':'#e65100'}">${fmtT(last.v)}（${diff<=0?'':'+'}${diff}分）</b></div>
@@ -170,7 +170,14 @@ window.renderRunStats=async function(){
   ${(()=>{const sc=curW?window.PLAN.weekSchedule(curW.mon,runs,t):null;if(!sc)return '<div class="card p-4 text-[13px] text-muted">週プランは11/30の週から始まります。</div>';
     const pct=sc.target?Math.round(sc.doneKm/sc.target*100):0;const nx=window.PLAN.nextWeekPreview(curW.mon,runs,t);
     const row=d=>{const run=d.done;const isT=d.d===t;const st=d.status==='done'?'<span class="text-accent font-bold">✓</span>':d.status==='today'?'<span class="chip k-genie">今日</span>':'';
-      const pl=d.plan.map(p=>`<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span><div class="whitespace-pre-line text-[11.5px] text-muted">${esc(p.detail)}　👟 ${esc(p.shoe)}</div></div>`).join('');
+      /* 12/15 評価：長い説明（12/17の本気走は861px）をそのまま出していて、週の7日が1画面で見えなかった。
+         「今日」の itemRow と同じように、70字を超えたら畳む */
+      const pl=d.plan.map(p=>{const dt=String(p.detail||'');const head=dt.split('\n')[0];
+        const body=`<div class="whitespace-pre-line text-[11.5px] text-muted">${esc(dt)}　👟 ${esc(p.shoe)}</div>`;
+        return `<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span>`+(dt.length>70
+          ? `<div class="text-[11.5px] text-muted">${esc(head.length>40?head.slice(0,40)+'…':head)}　👟 ${esc(p.shoe)}</div>`
+            +`<details><summary class="flex min-h-[44px] cursor-pointer list-none items-center text-[12.5px] font-bold text-accent">やり方をぜんぶ見る ›</summary>${body}</details>`
+          : body)+`</div>`;}).join('');
       const dn=run.map(r=>`<div class="text-[12.5px]"><span class="text-accent font-bold">走った</span> <span class="num">${km1(r.runDist)}km・${paceStr(r.runTime/r.runDist)}/km${r.runHr?'・心拍'+Math.round(r.runHr):''}</span></div>`).join('');
       const rest=!pl&&!dn?`<div class="text-[12px] text-muted">${d.blocked?'ゴルフの日（走らない）':d.status==='past'?'—':'ランはお休み'}</div>`:'';
       return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-[4.6rem] shrink-0 whitespace-nowrap num text-[13px] font-bold">${md(d.d)}</div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
@@ -184,7 +191,7 @@ window.renderRunStats=async function(){
       <p class="text-[11.5px] text-muted">走った記録（距離・ペース・心拍）が入るたびに、残りの日を組み直します。予定の日に走れなくても、ポイント練習（ロング・速い練習）は間を1日あけて残りの日に移します。</p></div>
     ${nx?(()=>{const nmon=addDays(curW.mon,7);let scN=null;try{scN=window.PLAN.weekSchedule(nmon,runs,t);}catch(e){}const sun=parse(t).getDay()===0;
       return `<div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">来週のラン：${esc(nx.w.title)}　<span class="num">${nx.target}km</span></div><div class="mt-1 text-[12px] text-muted">${esc(nx.adj.notes.join('。'))}。${sun?'今日（日曜）の時点のメニューです。今日走った分が入ると組み直します。':'日曜には毎日のメニューが開いた状態で出ます。'}</div>
-      ${scN?`<details class="mt-2" ${sun?'open':''}><summary class="cursor-pointer text-[12.5px] font-bold text-accent">来週の毎日のメニュー</summary><div class="mt-1">${scN.days.map(row).join('')}</div></details>`:''}</div>`;})():''}
+      ${scN?`<details class="mt-2" ${sun?'open':''}><summary class="flex min-h-[44px] cursor-pointer list-none items-center text-[12.5px] font-bold text-accent">来週の毎日のメニュー</summary><div class="mt-1">${scN.days.map(row).join('')}</div></details>`:''}</div>`;})():''}
     </div>`;})()}
 
   ${predChart(MEPR,t)}${window.tstatusMe?tstatusMe(t):''}
@@ -195,7 +202,7 @@ window.renderRunStats=async function(){
     ${hist.length?`<div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">練習</th><th class="px-3 py-2 text-right">その時の予想</th></tr></thead><tbody>${hist.map(r=>{const x=runPred(runs.filter(z=>z.date<=r.date).map(z=>({d:z.date,km:z.runDist,sec:z.runTime,hr:z.runHr})),r.date);return `<tr class="border-t border-line"><td class="px-3 py-2">${md(r.date)} ${km1(r.runDist)}km</td><td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'—'}</td></tr>`;}).join('')}</tbody></table></div><p class="text-[11px] text-muted">Garminで走るたびに自動で更新されます。</p>`:''}
   </div>
 
-  <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">仲間と篠山（ランニングチャレンジ）</h2><button class="chip" onclick="toggleRunFriends()">${fShow?'隠す':'表示する'}</button></div>
+  <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">仲間と篠山（ランニングチャレンジ）</h2><button class="btn-sm" onclick="toggleRunFriends()">${fShow?'隠す':'表示する'}</button></div>
     ${fShow?(FL&&FL.people&&FL.people.length?`
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">${FL.challenge&&FL.challenge.end?`〜${md(FL.challenge.end)}`:''}</th><th class="py-2 text-right">チャレンジ</th><th class="px-3 py-2 text-right">フルの予想</th></tr></thead><tbody>
       ${FL.people.slice().sort((a,b)=>(+b.score||0)-(+a.score||0)).map((p,i)=>{const f=p.me?null:friendView(p,t);return `<tr class="border-t border-line ${p.me?'font-bold':''}"><td class="px-3 py-2">${i+1}. ${p.me?'洋平さん':esc(f.name)}</td><td class="num py-2 text-right">${p.score!=null?km1(+p.score/1000)+'km':'—'}</td>${(x=>`<td class="num px-3 py-2 text-right">${x.pro?fmtT(x.pro):'<span class="text-muted">情報なし</span>'}</td>`)(p.me?ME:f)}</tr>`;}).join('')}
@@ -260,7 +267,7 @@ let GS={busy:false,msg:''};
 const gsTok=()=>{try{return localStorage.getItem(GS_KEY)||'';}catch{return '';}};
 function gsBar(){const FL=window.RUN_FRIENDS_LIVE;const at=FL&&FL.at?FL.at.slice(5).replace('-','/'):'';
   return `<div id="gs-bar" class="card flex flex-wrap items-center gap-2 px-3 py-2 text-[12px]"><span class="text-muted">Garmin 最終取り込み：<b>${at||'情報なし'}</b></span>
-   <span id="gs-msg" class="text-[#1b5e20]">${GS.msg||(gsTok()?'':gsNext())}</span>
+   <span id="gs-msg" class="text-[var(--accent)]">${GS.msg||(gsTok()?'':gsNext())}</span>
    <button class="btn-sm ml-auto" ${GS.busy?'disabled':''} onclick="gsRun(true)">🔄 今すぐ取り込む</button>
    <div id="gs-set" class="hidden w-full grid gap-1.5"><p class="text-[11px] text-muted">はじめに1回だけ：GitHubの「Fine-grained token」（このリポジトリだけ・Actions：Read and write）を作って貼り付けてください。鍵はこの端末にだけ保存します。</p>
     <div class="flex gap-1.5"><input id="gs-in" type="password" autocomplete="off" class="inp flex-1 px-2 py-2" placeholder="github_pat_…"><button class="btn-sm" onclick="gsSave()">保存</button></div></div></div>`;}

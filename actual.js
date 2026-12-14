@@ -74,7 +74,7 @@ async function renderActual(d){
   const saved=recs.some(r=>Number(r.id)===dailyId(d));
   const y=addDays(today(),-1);const isToday=d===today();
   box.innerHTML=`
-   <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="h2">${isToday?'今日のメニュー':md(d)+'のメニュー'}</h2>
+   <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="h2">${isToday?'今日の記録をつける':md(d)+'の記録をつける'}</h2>
      <div class="flex items-center gap-1">${[[today(),'今日'],[y,'昨日']].map(([v,l])=>`<button class="btn-sm ${d===v?'!border-fg !text-fg':''}" onclick="actRead();renderActual('${v}')">${l}</button>`).join('')}<input type="date" value="${d}" onchange="actRead();renderActual(this.value)" aria-label="日付を選ぶ" class="min-h-[40px] rounded-lg border border-line bg-field px-2 text-[13px]"></div></div>
    <div class="card px-4 py-1">
      <div class="flex items-center justify-between border-b border-line py-2.5 text-sm"><span class="text-muted">終わったら「やった」を押して記入</span>${saved?'<span class="chip k-genie">保存済み</span>':'<span class="chip k-off">まだ保存していません</span>'}</div>

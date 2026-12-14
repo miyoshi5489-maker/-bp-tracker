@@ -222,7 +222,7 @@ function itemRow(it,a,withAction,d){
     if(it.routine)act=`<button class="btn-sm" onclick="show('golf',{routine:'${it.routine}${it.part?':'+it.part:''}'})">メニュー</button>`;
     else if(['run','gym','pilates','event'].includes(it.kind)&&d&&d<=today())act=`<button class="btn-sm" onclick="actOpen('${d}')">記録</button>`;
   }
-  const det=it.detail?(String(it.detail).length>60?`<details class="text-[13px] text-muted"><summary class="cursor-pointer list-none py-0.5 font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div></details>`:`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):'';
+  const det=it.detail?(String(it.detail).length>60?`<details class="text-[13px] text-muted"><summary class="flex min-h-[44px] cursor-pointer list-none items-center font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div></details>`:`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):'';
   return `<div class="grid items-start gap-x-2 gap-y-1 py-2.5" style="grid-template-columns:auto minmax(0,1fr) auto">
     <div class="pt-0.5">${chip(it.kind)}</div>
     <div class="min-w-0"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
@@ -246,31 +246,31 @@ function weekDone(bd,mon){let plan=0,done=0;for(let i=0;i<7;i++){const d=addDays
 // ── 睡眠（Garminの睡眠スコア。12/4 洋平さんの指示）。体力の土台は7時間以上の睡眠
 function sleepCard(t,inPage){const S=window.GARMIN_SLEEP;const ks=S&&S.days?Object.keys(S.days).sort():[];if(!ks.length)return `<button class="card w-full p-4 text-left text-[13px]" onclick="show('sleep')"><b class="text-[15px]">😴 睡眠</b><div class="mt-1 text-muted">Garminの睡眠スコアを1時間に1回取り込みます。時計を着けて寝た日から出ます。</div></button>`;
   const last=ks[ks.length-1],x=S.days[last];const hm=s=>s?`${Math.floor(s/3600)}:${pad(Math.round(s%3600/60))}`:'—';
-  const col=v=>v>=80?'var(--accent)':v>=60?'#e08a00':'#d32f2f';const QJ={EXCELLENT:'とても良い',GOOD:'良い',FAIR:'まあまあ',POOR:'悪い'};
+  const col=v=>v>=80?'var(--accent)':v>=60?'var(--warn2)':'var(--warn)';const QJ={EXCELLENT:'とても良い',GOOD:'良い',FAIR:'まあまあ',POOR:'悪い'};
   const wk=ks.filter(k=>k>addDays(t,-7)&&k<=t).map(k=>S.days[k]);const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0;
   const aS=avg(wk.filter(d=>d.s).map(d=>d.s)),aT=avg(wk.map(d=>d.t));const n7=wk.filter(d=>d.t>=7*3600).length;
   const bars=[...Array(7)].map((_,i)=>{const d=addDays(t,i-6),v=S.days[d];const h=v&&v.s?Math.max(8,v.s):0;return `<div class="grid justify-items-center gap-0.5"><div class="flex h-12 items-end"><i class="block w-4 rounded" style="height:${h*0.48}px;background:${v&&v.s?col(v.s):'var(--line)'}"></i></div><div class="text-[10px] text-muted">${DOW[parse(d).getDay()]}</div></div>`;}).join('');
   const stale=last<addDays(t,-1);
   return `<div class="card cursor-pointer p-4 text-[13px]" onclick="show('sleep')"><div class="mb-2 flex items-baseline justify-between"><b class="text-[15px]">😴 睡眠</b><span class="text-[11px] text-muted">${md(last)}の朝・Garmin${inPage?'':'　くわしく ›'}</span></div>
     <div class="grid grid-cols-[auto_1fr] items-center gap-4"><div class="text-center"><div class="num text-[40px] font-bold leading-none" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s||'—'}</div><div class="text-[11px] font-bold" style="color:${x.s?col(x.s):'var(--muted)'}">${QJ[x.q]||'スコア'}</div></div>
-      <div class="grid gap-0.5"><div>眠った時間 <b class="num text-[16px]" style="color:${x.t>=7*3600?'var(--accent)':'#d32f2f'}">${hm(x.t)}</b>${x.st?`<span class="text-[11px] text-muted">（${x.st}〜${x.en}）</span>`:''}</div>
+      <div class="grid gap-0.5"><div>眠った時間 <b class="num text-[16px]" style="color:${x.t>=7*3600?'var(--accent)':'var(--warn)'}">${hm(x.t)}</b>${x.st?`<span class="text-[11px] text-muted">（${x.st}〜${x.en}）</span>`:''}</div>
       <div class="text-[12px] text-muted">深い ${hm(x.dp)}・レム ${hm(x.rem)}・浅い ${hm(x.li)}${x.aw?`・起きていた ${hm(x.aw)}`:''}</div>
       ${(x.nap||[]).length?`<div class="text-[12px]">😪 ${x.nap.map(n=>`${n.k==='nidone'?'二度寝':'昼寝'} <b class="num">${hm(n.t)}</b>${n.st?`（${n.st}〜${n.en}）`:''}${n.est?`<span class="text-muted">${n.k==='rest'?'＝ボディバッテリーが止まり・ストレス低め（推定）':'＝ボディバッテリー+'+(n.g||'')+'（推定）'}</span>`:''}`).join('<br>')}</div>`:''}
       ${x.hrv||x.rhr?`<div class="text-[12px] text-muted">${x.hrv?`HRV ${x.hrv}`:''}${x.hrv&&x.rhr?'・':''}${x.rhr?`安静時の心拍 ${x.rhr}`:''}</div>`:''}</div></div>
-    <div class="mt-3 flex items-end justify-between gap-3"><div class="flex gap-1.5">${bars}</div>${inPage?'':`<div class="text-right text-[12px]"><div>7日の平均 <b class="num" style="color:${col(aS)}">${aS?Math.round(aS):'—'}</b>・<b class="num">${hm(aT)}</b></div><div class="text-muted">7時間以上 <b class="num" style="color:${n7>=5?'var(--accent)':'#d32f2f'}">${n7}</b> / ${wk.length}日</div></div>`}</div>
+    <div class="mt-3 flex items-end justify-between gap-3"><div class="flex gap-1.5">${bars}</div>${inPage?'':`<div class="text-right text-[12px]"><div>7日の平均 <b class="num" style="color:${col(aS)}">${aS?Math.round(aS):'—'}</b>・<b class="num">${hm(aT)}</b></div><div class="text-muted">7時間以上 <b class="num" style="color:${n7>=5?'var(--accent)':'var(--warn)'}">${n7}</b> / ${wk.length}日</div></div>`}</div>
     ${stale?'<div class="mt-2 text-[11px] text-muted">今朝の分はまだ届いていません（1時間に1回、Garminから取り込み）</div>':''}</div>`;}
 
 // 睡眠のページ（12/4 洋平さん「睡眠の項目作ってもいいで」）：昨夜のカード＋30日のグラフ＋毎日の一覧
 async function renderSleep(){const el=$('p-sleep');const t=today();await getRecs();const S=window.GARMIN_SLEEP;const D=(S&&S.days)||{};
-  const hm=s=>s?`${Math.floor(s/3600)}:${pad(Math.round(s%3600/60))}`:'—';const col=v=>v>=80?'var(--accent)':v>=60?'#e08a00':'#d32f2f';
+  const hm=s=>s?`${Math.floor(s/3600)}:${pad(Math.round(s%3600/60))}`:'—';const col=v=>v>=80?'var(--accent)':v>=60?'var(--warn2)':'var(--warn)';
   const ks=Object.keys(D).sort().reverse();const avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0;
   const span=n=>ks.filter(k=>k>addDays(t,-n)&&k<=t).map(k=>D[k]);const sum=n=>{const a=span(n);return {n:a.length,s:avg(a.filter(d=>d.s).map(d=>d.s)),t:avg(a.map(d=>d.t)),ok:a.filter(d=>d.t>=7*3600).length};};
   const w7=sum(7),w30=sum(30);
   const bars=[...Array(30)].map((_,i)=>{const d=addDays(t,i-29),v=D[d];return `<i title="${d}" class="block flex-1 rounded-sm" style="height:${v&&v.s?Math.max(4,v.s*0.8):2}px;background:${v&&v.s?col(v.s):'var(--line)'}"></i>`;}).join('');
   el.innerHTML=`<h2 class="h2">睡眠（Garmin）</h2>${sleepCard(t,1)}
-  ${ks.length?`<div class="grid grid-cols-2 gap-2.5">${[['7日',w7],['30日',w30]].map(([l,x])=>`<div class="card p-3 text-center"><div class="lbl">${l}の平均</div><div class="num text-2xl font-semibold" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s?Math.round(x.s):'—'}</div><div class="text-[12px]">${hm(x.t)}・7時間以上 <b style="color:${x.n&&x.ok/x.n>=0.7?'var(--accent)':'#d32f2f'}">${x.ok}</b>/${x.n}日</div></div>`).join('')}</div>
+  ${ks.length?`<div class="grid grid-cols-2 gap-2.5">${[['7日',w7],['30日',w30]].map(([l,x])=>`<div class="card p-3 text-center"><div class="lbl">${l}の平均</div><div class="num text-2xl font-semibold" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s?Math.round(x.s):'—'}</div><div class="text-[12px]">${hm(x.t)}・7時間以上 <b style="color:${x.n&&x.ok/x.n>=0.7?'var(--accent)':'var(--warn)'}">${x.ok}</b>/${x.n}日</div></div>`).join('')}</div>
   <div class="card p-4"><div class="mb-2 text-[12px] font-bold">30日の睡眠スコア</div><div class="flex h-20 items-end gap-[2px]">${bars}</div><div class="mt-1 flex justify-between text-[10px] text-muted"><span>${md(addDays(t,-29))}</span><span>${md(t)}</span></div></div>
-  <div class="card overflow-hidden"><table class="w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">朝</th><th class="py-2 text-right">スコア</th><th class="py-2 text-right">時間</th><th class="py-2 text-right">寝た〜起きた</th><th class="px-3 py-2 text-right">深い</th></tr></thead><tbody>${ks.slice(0,30).map(k=>{const x=D[k];return `<tr class="border-t border-line"><td class="px-3 py-2">${md(k)}</td><td class="num py-2 text-right font-bold" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s||'—'}</td><td class="num py-2 text-right" style="color:${x.t>=7*3600?'inherit':'#d32f2f'}">${hm(x.t)}${(x.nap||[]).length?`<div class="text-[10px] text-muted">＋昼寝${hm(x.nap.reduce((p,n)=>p+n.t,0))}${x.nap.some(n=>n.est)?'（推定）':''}</div>`:''}</td><td class="num py-2 text-right">${x.st?x.st+'〜'+x.en:'—'}</td><td class="num px-3 py-2 text-right">${hm(x.dp)}</td></tr>`;}).join('')}</tbody></table></div>`:''}
+  <div class="card overflow-hidden"><table class="w-full text-[12.5px]"><thead><tr class="text-[11px] text-muted"><th class="px-3 py-2 text-left">朝</th><th class="py-2 text-right">スコア</th><th class="py-2 text-right">時間</th><th class="py-2 text-right">寝た〜起きた</th><th class="px-3 py-2 text-right">深い</th></tr></thead><tbody>${ks.slice(0,30).map(k=>{const x=D[k];return `<tr class="border-t border-line"><td class="px-3 py-2">${md(k)}</td><td class="num py-2 text-right font-bold" style="color:${x.s?col(x.s):'var(--muted)'}">${x.s||'—'}</td><td class="num py-2 text-right" style="color:${x.t>=7*3600?'inherit':'var(--warn)'}">${hm(x.t)}${(x.nap||[]).length?`<div class="text-[10px] text-muted">＋昼寝${hm(x.nap.reduce((p,n)=>p+n.t,0))}${x.nap.some(n=>n.est)?'（推定）':''}</div>`:''}</td><td class="num py-2 text-right">${x.st?x.st+'〜'+x.en:'—'}</td><td class="num px-3 py-2 text-right">${hm(x.dp)}</td></tr>`;}).join('')}</tbody></table></div>`:''}
   <p class="text-[11px] text-muted">Garminから1時間に1回自動で取り込み${S&&S.at?`（最後 ${esc(S.at)}）`:''}。目安：スコア80以上・7時間以上。7時間を切る日が続く週は、ランの量を増やしすぎないように。</p>`;}
 
 // ── 今日のコンディション（Garmin。12/6 洋平さん「Garmin Connectを隅々まで」）：ボディバッテリー・ストレス・安静時心拍・HRV・歩数・強い運動の時間・昼寝
@@ -281,13 +281,13 @@ function wellCard(t){const W=window.GARMIN_WELL;if(!W||!W.days)return '';const d
   const vig=g(s,'vigorousIntensityMinutes'),mod=g(s,'moderateIntensityMinutes');const wk=Object.entries(im).filter(([k])=>/week/i.test(k)&&typeof im[k]==='number');
   const wkV=g(im,'weeklyVigorous'),wkM=g(im,'weeklyModerate'),wkG=g(im,'weekGoal');const wkTot=wkV!=null&&wkM!=null?wkM+wkV*2:g(im,'weeklyTotal');
   const nap=Object.keys(d.naps||{}).filter(k=>/napTimeSec$/.test(k)).reduce((p,k)=>p+(+d.naps[k]||0),0);
-  const col=(v,a,b,inv)=>v==null?'var(--muted)':(inv?v<=a:v>=a)?'var(--accent)':(inv?v<=b:v>=b)?'#e08a00':'#d32f2f';
+  const col=(v,a,b,inv)=>v==null?'var(--muted)':(inv?v<=a:v>=a)?'var(--accent)':(inv?v<=b:v>=b)?'var(--warn2)':'var(--warn)';
   const tile=(l,v,u,c,sub)=>`<div class="rounded-xl px-1.5 py-2 text-center" style="background:color-mix(in srgb,${c} 9%,transparent)"><div class="text-[11px] text-muted">${l}</div><div class="num text-[19px] font-bold leading-tight" style="color:${c}">${v??'—'}<span class="text-[11px]">${v!=null?u:''}</span></div>${sub?`<div class="text-[10.5px] text-muted">${sub}</div>`:''}</div>`;
   return `<div class="card p-4 text-[13px]"><div class="mb-2 flex items-baseline justify-between"><b class="text-[15px]">⌚ 今日のコンディション</b><span class="text-[11px] text-muted">Garmin ${esc((W.at||'').slice(11))}</span></div>
    <div class="grid grid-cols-3 gap-2">
     ${tile('ボディバッテリー',bbNow??bbHi,'',col(bbNow??bbHi,60,30),bbHi!=null?`最高${bbHi}・最低${bbLo??'—'}`:'')}
     ${tile('ストレス平均',st!=null&&st>=0?st:null,'',col(st,25,50,1),'25以下が休めている')}
-    ${tile('安静時心拍',rhr,'拍',rhr!=null&&rhr7!=null&&rhr>=rhr7+5?'#d32f2f':'var(--accent)',rhr7!=null?`7日平均 ${rhr7}`:'')}
+    ${tile('安静時心拍',rhr,'拍',rhr!=null&&rhr7!=null&&rhr>=rhr7+5?'var(--warn)':'var(--accent)',rhr7!=null?`7日平均 ${rhr7}`:'')}
     ${tile('HRV（昨夜）',h.lastNightAvg??null,'ms','var(--accent)',h.status&&h.status!=='NONE'?esc(h.status):'基準づくり中')}
     ${tile('歩数',steps!=null?steps.toLocaleString():null,'',col(steps,goal||8000,(goal||8000)*0.6),goal?`目標 ${goal.toLocaleString()}`:'')}
     ${tile('強い運動',vig!=null?vig*2+(mod||0):null,'分',col((vig||0)*2+(mod||0),22,10),wkTot!=null?`今週 ${wkTot}/${wkG||150}分`:'今日（激しい×2）')}
@@ -329,8 +329,9 @@ async function renderToday(){
   ${p.phase?`<div class="rounded-xl bg-accent-soft px-4 py-2.5 text-sm"><b class="text-accent">${esc(p.phase.name)}</b>　${esc(p.phase.sub)}</div>`:''}
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今週</h2><button class="btn-sm" onclick="show('runstats')">ランを見る</button></div>
     <div class="card grid grid-cols-7 gap-1 p-3 text-center">${days.map(d=>{const pp=planFor(d);const mk=dayMarks(bd[d],d);return `<button onclick="MONTH='${d.slice(0,7)}';MSEL='${d}';show('month')" class="grid content-start gap-0.5 rounded-2xl py-1.5 ${d===t?'today-tile':''}"><div class="text-[11px] text-muted">${DOW[parse(d).getDay()]}</div><div class="num text-sm font-semibold">${parse(d).getDate()}</div><div class="grid min-h-[34px] content-start justify-items-center gap-0.5">${mk.any?marksHtml(mk,1):`<div class="flex justify-center gap-0.5 pt-1 opacity-50">${pp.items.filter(i=>i.kind!=='off'&&!i.week).slice(0,3).map(i=>`<span class="dot" style="background:${KIND_DOT[i.kind]}"></span>`).join('')}</div>`}</div></button>`;}).join('')}</div>
-    <div id="act-box" class="grid gap-5"></div>
-    <div class="flex flex-wrap justify-center gap-x-3 text-[11px] text-muted"><span>🏃 ラン（km）</span><span>🏌️ 打ちっぱなし・トラックマン</span><span>⛳ ラウンド</span><span>💪 筋トレ</span><span>タップで月のカレンダー</span></div></div>`;
+    ${/* 12/15 評価：記録の入力欄がカレンダーと凡例の間に割り込み、説明が約1,000px下に離れていた。書くものは一番下に */''}
+    <div class="flex flex-wrap justify-center gap-x-3 text-[11px] text-muted"><span>🏃 ラン（km）</span><span>🏌️ 打ちっぱなし・トラックマン</span><span>⛳ ラウンド</span><span>💪 筋トレ</span><span>タップで月のカレンダー</span></div></div>
+  <div id="act-box" class="grid gap-5"></div>`;
   if(typeof renderActual==='function')renderActual(ACT_DATE||t); // 12/14 評価：記録の入力欄（actual.js）が置き場所なしで一度も描かれていなかった
 }
 

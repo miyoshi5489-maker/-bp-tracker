@@ -52,14 +52,18 @@ function myOpts(){let rest=null;try{const H=(window.GARMIN_WELL||{}).hist||{};co
   return {rest:rest||55,max:Math.max(max,185),race:window.PLAN&&window.PLAN.RACE};}
 function card(R,t,o,who){const S=statusAt(R,t,o);const V0=who==='me'&&window.condVerdict?window.condVerdict():null;if(V0&&V0.out&&V0.out.some(x=>x[0]==='×')&&S.key!=='over'&&S.key!=='none'&&S.tr!=='up')S.key='strained';const T=TS[S.key];const H=history(R,t,o);H[H.length-1].key=S.key;const V=V0;
   const md=window.md||(d=>d.slice(5).replace('-','/'));const id='ts'+Math.random().toString(36).slice(2,7);
-  const bar=H.map((h,i)=>`<div onclick="var e=document.getElementById('${id}');e.innerHTML='${md(h.d)}：<b style=&quot;color:${TS[h.key].c}&quot;>${TS[h.key].jp}</b>'" style="flex:1;height:16px;border-radius:2px;background:${TS[h.key].c};${i&&i%7===0?'margin-left:3px;':''}${i===H.length-1?'outline:2px solid var(--fg);outline-offset:1px;':''}" title="${h.d} ${TS[h.key].jp}"></div>`).join('');
+  /* 12/15 評価：1列28マスだと1マス10×16pxで指では押せず、結果の文字が左右に19px跳ねていた。
+     4週×7日の表（1マス約46×30px）にして、結果は下の固定の行に出す */
+  const bar=H.map(h=>`<button type="button" aria-label="${h.d} ${TS[h.key].jp}" onclick="var e=document.getElementById('${id}');if(e)e.innerHTML='${md(h.d)}：<b style=&quot;color:${TS[h.key].c}&quot;>${TS[h.key].jp}</b>'" style="min-height:30px;border-radius:4px;background:${TS[h.key].c};${h===H[H.length-1]?'outline:2px solid var(--fg);outline-offset:1px;':''}"></button>`).join('');
   const used=[...new Set(H.map(h=>h.key))];
   const cond=V&&V.out&&V.out.length?`<div class="mt-2 rounded-lg p-2 text-[12px]" style="background:var(--line)"><b>今日の調子（安静時心拍・HRV・睡眠）</b>：${V.out.map(x=>x[0]+' '+x[1]).join('<br>')}</div>`:'';
   return `<div class="card p-4"><div class="flex items-center gap-2"><span class="text-[13px] text-muted">📊 トレーニングステータス</span></div>
    <div class="mt-1 text-[24px] font-bold" style="color:${T.c}">${T.jp}</div>
    <div class="text-[12.5px] leading-relaxed">${T.why}</div>
    ${S.key!=='none'?`<div class="mt-1 text-[11px] text-muted">負荷の比（7日÷28日の週平均）${S.ratio.toFixed(2)}・VO2max ${S.vNow?S.vNow.toFixed(0):'—'}${S.dv!=null?`（${S.dv>=0?'+':''}${S.dv.toFixed(1)}）`:''}${S.daysTo>=0&&S.daysTo<200?`・篠山まで${S.daysTo}日`:''}</div>`:''}
-   <div class="mt-2 flex" style="gap:1px">${bar}</div><div class="mt-0.5 flex justify-between text-[10.5px] text-muted"><span>${md(H[0].d)}</span><span id="${id}">過去4週間（1日ずつ・押すとその日）</span><span>今日</span></div><div class="mt-2 grid gap-0.5 rounded-lg p-2 text-[10.5px] leading-snug" style="background:var(--line)">${LEGEND.map(([k,t])=>`<div${used.includes(k)?' style="font-weight:700"':''}><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TS[k].c}"></span> ${TS[k].jp}：${t}</div>`).join('')}</div>
+   <div class="mt-2 grid gap-1" style="grid-template-columns:repeat(7,1fr)">${bar}</div>
+   <div class="mt-1 flex justify-between text-[10.5px] text-muted"><span>${md(H[0].d)}</span><span>〜</span><span>今日</span></div>
+   <div id="${id}" class="mt-0.5 text-center text-[11.5px] text-muted" style="min-height:18px">過去4週間（1日ずつ・押すとその日が出ます）</div><div class="mt-2 grid gap-0.5 rounded-lg p-2 text-[10.5px] leading-snug" style="background:var(--line)">${LEGEND.map(([k,t])=>`<div${used.includes(k)?' style="font-weight:700"':''}><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TS[k].c}"></span> ${TS[k].jp}：${t}</div>`).join('')}</div>
    <div class="mt-2 text-[12.5px] leading-relaxed"><b>🏃 メニュー</b>：${T.run}</div>
    ${T.life.length?`<div class="mt-1 grid gap-0.5 text-[12px] leading-relaxed">${T.life.map(x=>`<div>・${x}</div>`).join('')}</div>`:''}${cond}
    <div class="mt-2 text-[10.5px] leading-relaxed text-muted">Garminの「トレーニングステータス」と同じ考え方（直近7日と28日の負荷の比＋VO2maxの上がり下がり）で、ランの心拍と時間から計算した目安です。色はGarmin Connectと同じ。</div></div>`;}
