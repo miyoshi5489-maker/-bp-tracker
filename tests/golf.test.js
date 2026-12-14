@@ -80,6 +80,23 @@ t('GPSの枠が本当に描ける（1打目・2打目・手で固定）',()=>{
   assert.ok(/手で固定/.test(String(G('GPSEL.innerHTML'))),'手で固定の表示が出ない');
   G('GPS.manual=null;GPS.on=false;GPS.pos=null;');
 });
+// ④d GPSの池は、ほかの資料（図・作戦の文・左右）にも池があるホールだけ（12/14：衛星写真から付けた時に、となりのホールの池を拾っていた）
+t('GPSの池は、ほかの資料にも池があるホールだけ',()=>{
+  const bad=[];
+  for(let n=1;n<=18;n++){
+    if(!G(`HOLE_GPS.arima["${n}"].hz.filter(z=>z[0]==='w').length`))continue;
+    const h=G(`ROUND_BASE('2026-12-15').holes.find(r=>r[0]===${n})`);
+    const say=/池/.test(h[6])||/池/.test(JSON.stringify(G(`HOLE_SIDES.arima[${n}]||{}`)))||G(`(HOLE_MAPS.arima[${n}].hz||[]).some(z=>z.t==='w')`);
+    if(!say)bad.push(n+'番');}
+  assert.deepStrictEqual(bad,[],'GPSにだけ池があるホール：'+bad.join('・'));
+});
+// ④e 今が何打目か（8番：残239なら2打目・残47なら3打目＝3打目の高低差+15yが付く）
+t('今が何打目か（gpsShot）',()=>{
+  const at=r=>G(`(()=>{const h=HOLE_GPS.arima["8"],t=h.t,g=h.g[1],k=1-${r}/479,p=[t[0]+(g[0]-t[0])*k,t[1]+(g[1]-t[1])*k];
+    const X=ROUND_BASE('2026-12-15');return gpsShot(p,h,X,X.holes.find(x=>x[0]===8),'arima',8,${r});})()`);
+  assert.strictEqual(at(239),2);assert.strictEqual(at(47),3);
+  assert.strictEqual(G(`gpsElev('arima',8,3)`),15);
+});
 // ⑤ 高低差：作戦の文の「上りで約Ny長い」と HOLE_ELEV が同じ数字
 t('高低差：作戦の文と HOLE_ELEV が同じ数字',()=>{
   G("ROUND_BASE('2026-12-15')").holes.forEach(h=>{const m=/(上り|打ち上げ)で約(\d+)y長/.exec(h[6]);if(!m)return;
