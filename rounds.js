@@ -8,6 +8,10 @@ const ROUND_DEFS=[
  {date:'2024-11-26',course:'妙見富士カントリークラブ',tee:'レギュラー・ベント・Par72',
   result:{score:144,out:81,in:63,holes:[9,14,5,10,8,9,8,10,8,6,6,7,6,10,4,7,9,8],memo:'初ラウンド・曇り'}},
 
+ {date:'2026-07-28',course:'ヤシロカントリークラブ',time:'6:22',members:'2名',tee:'Par72',
+  note:'兵庫県加東市牧野字小豆谷1860-2（PGM）。INスタート。ホールごとの打数とパットの記録はなし。',
+  result:{score:133,memo:'2回目のラウンド・INスタート'}},
+
  {date:'2026-09-22',course:'三田ゴルフクラブ',time:'',tee:'レギュラー 6,261y・Par72',members:'',plan:'',result:{score:118,putts:0,out:62,in:56,holes:[9,7,7,6,8,5,8,7,5,6,4,8,5,4,6,11,3,9]},sources:[['公式 コース','https://sanda-golf.com/course/'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/642105/course-info/']],
   diff:{stars:4,cr:71.6,par:72,yards:6261,bunkers:76,water:5,green:'姫高麗グリーン（秋は8フィート前後）',terrain:'丘陵（坂あり）',why:['コースレートがParに近い（3つの中で一番難しい）','バンカー76個','姫高麗グリーンは芝目が強く、読みにくい']},
  },

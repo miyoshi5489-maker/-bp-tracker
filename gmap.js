@@ -6,8 +6,11 @@
 const GMAP_ID=900000000000000011;
 const GM_HOME='28'; // 兵庫県
 let GM_SEL=GM_HOME,GM_OPEN=null,GM_Q='',GM_DATA=null,GM_ALL=false;
-const gmNorm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・･\-－ー〜~()（）]/g,'').replace(/俱/g,'倶')
-  .replace(/(ゴルフ倶楽部|ゴルフクラブ|ゴルフ場|ゴルフコース|カントリー倶楽部|カンツリー倶楽部|カントリークラブ|カンツリークラブ|倶楽部|クラブ|gc|cc|golfclub|countryclub)$/,'');
+// 12/14：のばす音（ー）を先に消すと「カントリークラブ」が外れず、「ヤシロCC」と「ヤシロカントリークラブ」が
+//        別物になっていた。先に後ろの言葉を外し、そのあとで記号を消して、もう一度外す。
+const GM_SUF=/(ゴルフ倶楽部|ゴルフクラブ|ゴルフ場|ゴルフコース|カントリー倶楽部|カンツリー倶楽部|カントリークラブ|カンツリークラブ|倶楽部|クラブ|gc|cc|golfclub|countryclub)$/;
+const gmNorm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・･()（）]/g,'').replace(/俱/g,'倶')
+  .replace(GM_SUF,'').replace(/[\-－ー〜~]/g,'').replace(GM_SUF,'');
 // OpenStreetMap にないゴルフ場（行った所から見つかったら足す）：[名前, 緯度, 経度, 市区町村, 公式サイト, 運営]（位置が分からない所は 0）
 const GM_EXTRA={'28':[['東条湖カントリー倶楽部',0,0,'加東市','','']]};
 async function gmLoad(){if(GM_DATA)return GM_DATA;try{const r=await fetch('golfcourses.json?v='+(window.SW_V||''));GM_DATA=r.ok?await r.json():{};}catch(e){GM_DATA={};}
