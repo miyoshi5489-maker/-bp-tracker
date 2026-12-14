@@ -4,6 +4,7 @@ garmin_sync.py の最後に呼ばれる。GitHub の Secret「SB_SECRET_KEY」�
   SB_SECRET_KEY から作った鍵でさらに暗号にして洋平さんの行（[CKEY]）に置く。公開鍵は f/pub.json（だれでも読める・暗号にするだけ）。
 - 本人の行：ランの記録（GarminのactivityId）、[SLEEP]（睡眠・安静時心拍・HRV）、[FRIENDS]（仲間の走りだけ）、[GSTAT]（つながったか）。
 - 公開リポジトリなので、ログには人数と「つながった／つながらない」だけ出す（名前・数字・メールは出さない）。
+- 12/14：最初の友だちがログインしてGarminのログインを保存した。つながるかをここで確かめる。
 """
 import base64, hashlib, json, os
 from datetime import date, datetime, timedelta, timezone
