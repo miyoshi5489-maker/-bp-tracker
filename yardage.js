@@ -1,7 +1,7 @@
 // ── ヤーデージブック（印刷用の手帳サイズ：A6 を A4 に4枚ずつ並べる）
 // 図は GDO のホール図（ILLUS[key][0]）。作戦・キャディ・飛距離はアプリの最新データから毎回作る。
 let YB=null;
-const YB_ORDER=['1W','5W','4H','5I','6I','7I','8I','9I','PW','52°','58°'];
+const YB_ORDER=['1W','3H','4H','5H','6I','7I','8I','9I','PW','52°','58°']; // 12/14 評価：今バッグにある番手だけ（5W・5Iは使わない、3H・5Hを入れる）
 function ybPlan(date,k){const old=ROUND_PLAN[date];ROUND_PLAN[date]=k;try{return ROUND_BASE(date);}finally{ROUND_PLAN[date]=old;}}
 function openYardageBook(date,hole){
   const x=ROUND_BASE(date);if(!x||!x.mapKey)return;
@@ -11,7 +11,8 @@ function openYardageBook(date,hole){
   const cl=typeof buildClubs==='function'&&typeof getRecs==='function'?getRecs().then(r=>{buildClubs(r);}).catch(()=>{}):Promise.resolve();
   go();Promise.all([hz,cl]).then(go,go).then(()=>{if(YB)YB.hole=null;});
 }
-function ybGo(i){const el=document.getElementById('yb');const sc=el&&el.querySelector('.yb-screen');if(!sc)return;if(el.classList.contains('yb-m')){el.scrollTo({top:0});sc.scrollTo({left:i*sc.clientWidth,behavior:'smooth'});}else{const c=sc.querySelectorAll(':scope>.yb-card')[i];c&&c.scrollIntoView({behavior:'smooth',block:'start'});}}
+function ybGo(i,auto){if(!auto&&typeof GPS!=='undefined'&&GPS.on){const bb=document.querySelector('#yb .yb-jump button[data-i="'+i+'"]');const nn=bb&&+bb.textContent.trim();GPS.manual=nn>=1&&nn<=18?nn:null;if(typeof gpsDraw==='function')gpsDraw();}
+  const el=document.getElementById('yb');const sc=el&&el.querySelector('.yb-screen');if(!sc)return;if(el.classList.contains('yb-m')){el.scrollTo({top:0});sc.scrollTo({left:i*sc.clientWidth,behavior:'smooth'});}else{const c=sc.querySelectorAll(':scope>.yb-card')[i];c&&c.scrollIntoView({behavior:'smooth',block:'start'});}}
 // 画面は「当日」（ラウンド中に見る短い版）が標準。「詳しく」は今までの全文。印刷はいつも全文
 function ybMode(){try{return localStorage.getItem('yb_mode')||'day';}catch(e){return 'day';}}
 function ybSetMode(m){try{localStorage.setItem('yb_mode',m);}catch(e){}drawYardageBook();}
@@ -126,18 +127,18 @@ function ybCard(x,h,x2){
 function ybStrip(s){let p;s=String(s||'');do{p=s;s=s.replace(/（[^（）]*）/g,'');}while(s!==p);return s.replace(/\s+/g,' ').trim();}
 function ybDayAuto(t){t=ybStrip(String(t||'').replace(/^[^。：]{2,26}：/,''));const S=t.split('。').filter(Boolean);
   const s=S.find(v=>/目印|向け|狙|へ→|方向/.test(v))||'';const g=s.split('→')[0].split('、');return [g[g.length-1].trim(),''];}
-function ybDayFinal(t){const CL='(1W|ドライバー|3W|5W|7W|4H|4UT|[4-9]I|PW|52°|58°)';const re=new RegExp('残り約(\\d+)y(?:・([^→。]*?))?→(?:約\\d+y→)?'+CL,'g');let m,last=null;while((m=re.exec(String(t||''))))last=m;
+function ybDayFinal(t){const CL='(1W|ドライバー|3W|5W|7W|3H|4H|5H|4UT|[4-9]I|PW|52°|58°)';const re=new RegExp('残り約(\\d+)y(?:・([^→。]*?))?→(?:約\\d+y→)?'+CL,'g');let m,last=null;while((m=re.exec(String(t||''))))last=m;
   if(!last)return null;const adj=last[2]&&/長い|短い/.test(last[2])?ybStrip(last[2]).replace(/^きつい/,''):'';return {club:last[3],adj};}
 function ybDay(x,h,shots,sides,PIN,key){
   const dd=(x.day||{})[h[0]]||ybDayAuto(h[6]);const aim=dd[0]||'',tip=dd[1]||'';
   const sl=ybSideLine(sides).replace(/ <span class="text-muted">（[^]*?）<\/span>$/,'').replace(/<span class="text-muted">[^<]*は情報なし<\/span>/,'').replace(/<span class="yb-sd">[^<]*<\/span>/g,'').trim().split('　').filter(v=>v.startsWith('<span class="text-warn">')).join('　'); // 危ない側だけ（セーフ・狙い目は図で見る）
-  const n=shots.length;const last=shots[n-1];const fin=ybDayFinal(h[6]);
+  const n=shots.length;const last=shots[n-1];const fin=ybDayFinal(h[6]);const ev1=typeof gpsElev==='function'?gpsElev(key,h[0],1):0;
   const chain=shots.slice(1).map(s=>`<span class="yb-dc"><i>${s.n}</i><b>${esc(s.club||'')}</b> ${s.d}y</span>`).join('<span class="yb-da">→</span>');
   let rest='';if(last&&last.rest>=15){const c=fin&&fin.club?fin.club:(typeof clubFor==='function'&&clubFor(last.rest)?clubFor(last.rest).c:'');
     rest=`<div class="yb-dr">${PIN?'ピンまで':'残り'} <b>${last.rest}y</b>${fin&&fin.adj?`<span class="yb-dadj">${esc(fin.adj)}</span>`:''}${c?` → <b class="yb-dclub">${esc(c)}</b>`:''}</div>`;}
   let pin='';if(PIN){const g=greenOf(key,h[0]);const f=Math.round(g.d/2+PIN.y),lx=Math.round(PIN.x);pin=`<div class="yb-dpin">⛳ 今日のピン 手前から<b>${f}y</b>・${lx?(lx>0?'右':'左')+Math.abs(lx)+'y':'まん中'}</div>`;}
   return `<div class="yb-day">
-   <div class="yb-d1"><span class="yb-dk">1打目</span><b>${esc(h[5])}</b>${shots[0]?` <span class="yb-dd">${shots[0].d}y</span>`:''}${aim?`<div class="yb-daim">${ybEmph(esc(aim))}</div>`:''}</div>
+   <div class="yb-d1"><span class="yb-dk">1打目</span><b>${esc(h[5])}</b>${shots[0]?` <span class="yb-dd">${shots[0].d}y</span>`:(h[1]===3?` <span class="yb-dd">${h[2]}y${ev1?`<span class="yb-dadj">実際 ${h[2]+ev1}y</span>`:''}</span>`:'')}${aim?`<div class="yb-daim">${ybEmph(esc(aim))}</div>`:''}</div>
    ${sl?`<div class="yb-dng"><span class="yb-dk">危ない</span>${sl}</div>`:''}
    ${n>1?`<div class="yb-dchain">${chain}</div>`:''}${rest}${typeof greenDay==='function'?greenDay(key,h[0],tip):''}${pin}
    ${tip?`<div class="yb-dtip">${ybEmph(esc(tip))}</div>`:''}
@@ -250,8 +251,8 @@ function drawYardageBook(){
   const mob=window.innerWidth<700;el.classList.toggle('yb-m',mob);const dayv=ybMode()==='day';el.classList.remove('yb-dayv');const keepX=mob&&el.querySelector('.yb-screen')?el.querySelector('.yb-screen').scrollLeft:0;
   el.innerHTML=`<div class="yb-bar">
     <button class="btn-sm" onclick="closeYardageBook()">✕ 閉じる</button>
-    ${x0.plans?`<div class="seg !p-0.5 text-[12px]"><button class="${YB.plan?'':'on'} !min-h-[34px] !px-2" onclick="YB.plan='';drawYardageBook()">100切り</button>${Object.entries(x0.plans).map(([k,P])=>`<button class="${YB.plan===k?'on':''} !min-h-[34px] !px-2" onclick="YB.plan='${k}';drawYardageBook()">${P.name}</button>`).join('')}</div>`:''}
-    <div class="seg !p-0.5 text-[12px]"><button class="${ybMode()==='day'?'on':''} !min-h-[34px] !px-2" onclick="ybSetMode('day')">当日</button><button class="${ybMode()==='day'?'':'on'} !min-h-[34px] !px-2" onclick="ybSetMode('full')">詳しく</button></div>
+    ${x0.plans?`<div class="seg !p-0.5 text-[12px]"><button class="${YB.plan?'':'on'} !min-h-[44px] !px-2" onclick="YB.plan='';drawYardageBook()">100切り</button>${Object.entries(x0.plans).map(([k,P])=>`<button class="${YB.plan===k?'on':''} !min-h-[44px] !px-2" onclick="YB.plan='${k}';drawYardageBook()">${P.name}</button>`).join('')}</div>`:''}
+    <div class="seg !p-0.5 text-[12px]"><button class="${ybMode()==='day'?'on':''} !min-h-[44px] !px-2" onclick="ybSetMode('day')">当日</button><button class="${ybMode()==='day'?'':'on'} !min-h-[44px] !px-2" onclick="ybSetMode('full')">詳しく</button></div>
     <button class="btn !min-h-[38px] !px-3" onclick="window.print()">🖨 印刷</button></div>
    <div class="yb-help">A4で<b>倍率100％（実際のサイズ）・余白なし</b>で印刷 → ${S}枚を重ねて点線で十字に切る → <b>左上→右上→左下→右下</b>の束の順に重ねると、表紙・作戦・1〜18番・スコア・傾斜とバンカーの打ち方の順になります → 左はじをホッチキスで留める。</div>
    ${dayv&&typeof gpsSlot==='function'?gpsSlot(x0):''}

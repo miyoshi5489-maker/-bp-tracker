@@ -72,7 +72,9 @@ function clubCode(s){const m=String(s||'').match(/1W|3W|5W|7W|3H|5H|UT|4H|[4-9]I
 const COURSE_YARDS={date:'2026-12-13',rows:[['58°',0,83],['52°',83,102],['PW',102,116],['9I',116,131],['8I',131,143],['7I',143,151],['6I',151,162],['5H',162,174],['4H',174,187],['3H',187,999]]};/* 12/13：トラックマン自動読み取りの「ふつうに振った球」のトータルの中間で区切る（5Hも実測） */
 function clubFor(dist,skip){
   if(typeof COURSE_YARDS!=='undefined'&&typeof MYCLUBS!=='undefined'){const row=COURSE_YARDS.rows.find(r=>dist<r[2]&&!(skip||[]).includes(r[0]))||COURSE_YARDS.rows.filter(r=>!(skip||[]).includes(r[0])).slice(-1)[0];
-    if(row){const c=MYCLUBS[row[0]]||{c:row[0],carry:(row[1]+Math.min(row[2],row[1]+20))/2};return {...c,c:row[0],course:[row[1],row[2]]};}}
+    if(row){const c=MYCLUBS[row[0]]||{c:row[0],carry:(row[1]+Math.min(row[2],row[1]+20))/2};
+      if(row[2]>=999){const lim=c.total||c.carry;if(lim&&dist>lim+10)return null;} // 12/14 評価：400yで「3H」と出さない
+      return {...c,c:row[0],course:[row[1],row[2]]};}}
 const L=clubList().filter(x=>x.carry>0&&!(skip||[]).includes(x.c)).sort((a,b)=>a.carry-b.carry);if(!L.length)return null;
   return L.find(x=>x.carry>=dist-3)||L[L.length-1];}
 
