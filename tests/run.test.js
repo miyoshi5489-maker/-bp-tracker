@@ -106,20 +106,34 @@ t('週のメニューの数字（全部の週）',()=>{
 // ⑥ 行末コメントの事故：行の途中の「//」が後ろのコードを飲み込んでいないか
 //    （gps.js・plan.js・app.js・holemaps.js で4回起きた。1行が長いので目では見つけられない）
 t('行の途中の「//」が後ろのコードを消していない',()=>{
-  const bad=[];
-  const files=fs.readdirSync(ROOT).filter(x=>x.endsWith('.js'));
-  for(const f of files){R(f).split('\n').forEach((ln,i)=>{
-    let q=null,at=-1;
-    for(let j=0;j<ln.length;j++){const c=ln[j];
+  // うしろから伸ばして「ASCIIだけ・;か}で終わる・JSとして読める」かたまりを探す。
+  // 前の形は、代入だけ（HM.L=L;）・引数に()のある呼び出し・for(;;){ … を取りこぼしていた（実際に出荷した gps.js の形も）
+  const CODEY=/[A-Za-z_$][A-Za-z0-9_$.\[\]]*\s*(=[^=>]|\(|\+\+|--)|\b(return|break|continue|throw|if|for|while)\b/;
+  const liveCode=rest=>{const x=String(rest).replace(/\s+$/,'');
+    for(let k=x.length-1;k>=0;k--){const cand=x.slice(k).trim();
+      if(cand.length<4)continue;
+      if(!/^[\x20-\x7E]+$/.test(cand))break;            /* 日本語が出たら、そこから先は説明文 */
+      if(!/[;}]$/.test(cand)||!CODEY.test(cand))continue;
+      try{new vm.Script('function __t(){'+cand+'\n}');return cand;}catch(e){}}
+    return null;};
+  const tailOf=ln=>{let q=null;for(let j=0;j<ln.length;j++){const c=ln[j];
       if(q){if(c==='\\'){j++;continue;}if(c===q)q=null;continue;}
       if(c==='"'||c==="'"||c==='`'){q=c;continue;}
-      if(c==='/'&&ln[j+1]==='/'){at=j;break;}
-      if(c==='/'&&ln[j+1]==='*'){const e=ln.indexOf('*/',j+2);if(e<0)break;j=e+1;continue;}}
-    if(at<0)return;
-    const rest=ln.slice(at+2);
-    if(!/;/.test(rest))return;
-    if(/(^|[^0-9A-Za-z_$.])(return|if\s*\(|for\s*\(|while\s*\()/.test(rest)||/[A-Za-z_$][A-Za-z0-9_$.]*\s*\([^()]*\)\s*;/.test(rest))
-      bad.push(`${f}:${i+1}  …${rest.trim().slice(0,70)}`);});}
+      if(c==='/'&&ln[j+1]==='/')return ln.slice(j+2);
+      if(c==='/'&&ln[j+1]==='*'){const e=ln.indexOf('*/',j+2);if(e<0)return null;j=e+1;}}
+    return null;};
+  /* 見張りの自己点検：実際に起きた形は必ず見つけ、ふつうの説明文は拾わない */
+  ['x=1; // ふだを作る HM.L=L;','var a; // 説明 f(g());','// 説明 for(var i=0;i<3;i++){ q(); }']
+    .forEach(z=>assert.ok(liveCode(tailOf(z)),'見張りが効いていない：'+z));
+  ['var z=1; // 12/11 洋平さん：図のふだは出さない（OBは線だけ）','var y=2; // wxAdj（風の補正）を足した']
+    .forEach(z=>assert.ok(!liveCode(tailOf(z)),'ふつうの説明文を誤って拾った：'+z));
+  const bad=[];const walk=d=>fs.readdirSync(d,{withFileTypes:true}).forEach(e=>{
+    if(e.name==='node_modules'||e.name[0]==='.')return;const q=path.join(d,e.name);
+    if(e.isDirectory())walk(q);
+    else if(e.name.endsWith('.js'))fs.readFileSync(q,'utf8').split('\n').forEach((ln,i)=>{
+      const r=tailOf(ln);const code=r==null?null:liveCode(r);
+      if(code)bad.push(path.relative(ROOT,q)+':'+(i+1)+'  …'+code.slice(0,80));});});
+  walk(ROOT);
   assert.deepStrictEqual(bad,[],'コメントの後ろにコードが残っている（そこは動かない）：\n     '+bad.join('\n     '));
 });
 // ⑦ getRecs が記録を返す（返さないと「今日」もラン画面も「読み込み中…」で止まる）
@@ -236,6 +250,56 @@ t('すべての .js が JS として読める',()=>{
     if(e.isDirectory())walk(q);
     else if(e.name.endsWith('.js')){try{new vm.Script(fs.readFileSync(q,'utf8'),{filename:q});}catch(err){bad.push(path.relative(ROOT,q)+' … '+err.message);}}});
   walk(ROOT);assert.deepStrictEqual(bad,[],'\n     '+bad.join('\n     '));
+});
+
+// ⑰ 10kmテストを1本（アップ・ダウン込み13km）で記録してもペース表が動く
+t('10kmテストを1本で記録してもペース表が動く',()=>{
+  const c=fresh(),P=c.window.PLAN;
+  const base=bld(P.util).filter(r=>r.date<='2026-12-16');
+  /* アップ2km 6'40" ＋ 本番10km 5'00" ＋ ダウン1km 7'00" ＝ 13km・4220秒（平均5'25"） */
+  const one=base.concat([mk('2026-12-17',13,4220,170)]);
+  const p=P.paceAt('2026-12-18',one);
+  assert.ok(/測った10km/.test(p.name),'1本にまとめて記録した10kmテストを捨てている：'+p.name);
+});
+// ⑱ 条件を満たしたら、決められた窓を過ぎていてもペースの段階が開く
+t('窓を1日ずれてもペースの段階が開く',()=>{
+  const P=fresh().window.PLAN;const base=bld(P.util).filter(r=>r.date<='2027-01-31');
+  const rec=base.concat([mk('2027-01-10',10,10*290,172),mk('2027-01-14',25,25*335,170)]);
+  assert.strictEqual(P.paceAt('2027-02-01',rec),P.PACE_STAGES[2],
+    '10kmを4\'50"/km・25kmを5\'35"/km で走っても2月の段階が開かない：'+P.paceAt('2027-02-01',rec).name);
+});
+// ⑲ 関門は「距離8割・ゆっくり」では「やった」にしない（30km走が週から消えていた）
+t('関門をゆっくりの8割で達成にしない',()=>{
+  const P=fresh().window.PLAN,U=P.util;
+  const a=P.weekSchedule('2027-01-04',bld(U).filter(r=>r.date<='2027-01-03').concat([mk('2027-01-07',24,24*420,140)]),'2027-01-08');
+  assert.ok(!a.keys.find(k=>k.type==='gate').done,'24km 7\'00"/km を「30km走をやった」と数えている');
+  assert.ok(a.days.some(d=>d.plan.some(p=>/30km走/.test(p.name))),'30km走が週から消えた');
+});
+// ⑳ 本体プランに固定ペースの数字が残っていない（4'58"など。3:30プランと切替条件は別）
+t('本体プランに固定ペースの数字がない',()=>{
+  const P=fresh().window.PLAN;const bad=[];
+  P.RUN_WEEKS.forEach(w=>w.key.forEach(k=>{const m=String(k[1]).match(/\d+'\d\d"?\/km/);
+    if(m&&!/条件|切り替え/.test(String(k[1])))bad.push(w.mon+' '+k[0]+'：'+m[0]);}));
+  assert.deepStrictEqual(bad,[],'走れた記録と関係なく決め打ちのペースが残っている：\n     '+bad.join('\n     '));
+});
+// ㉑ ひざが続いた時に、消えるのが短いジョグだけで長い1本が残っていないか
+t('ひざが続いたら長い1本から短くする',()=>{
+  clrKnee();const c=fresh(),P=c.window.PLAN,U=P.util;
+  const base=bld(U);
+  ['2027-01-18','2027-01-17','2027-01-16'].forEach(d=>{KNEE['knee:'+d]='5';});
+  const sc=P.weekSchedule('2027-01-18',base,'2027-01-18');
+  const long=sc.days.flatMap(d=>d.plan).filter(p=>p.km>=20);
+  /* 別のVMで作った配列は deepStrictEqual で必ず食い違うので、長さで見る */
+  assert.strictEqual(long.length,0,'ひざが3日続けて4以上なのに20km以上の練習が残っている：'+long.map(p=>p.name+' '+p.km+'km').join('・'));
+  clrKnee();
+});
+// ㉒ 疲れで差し替えたイージーが、どこかの日に必ず入る（前は7kmが行方不明だった）
+t('疲れで差し替えたイージーが消えない',()=>{
+  const c=fresh(),P=c.window.PLAN,U=P.util;
+  const base=(()=>{const o=[];let d='2026-10-19';for(let w=0;w<12;w++){[1,3,6].forEach((x,i)=>o.push(mk(U.addDays(d,x),[8,7,15][i],[8,7,15][i]*(w>=10?430:400),w>=10?152:140)));d=U.addDays(d,7);}return o;})();
+  const sc=P.weekSchedule('2027-01-11',base,'2027-01-11');
+  const sum=sc.days.flatMap(d=>d.plan).reduce((a,p)=>a+p.km,0);
+  assert.ok(Math.abs(sum-sc.target)<=2,`日ごとの合計 ${sum}km が目標 ${sc.target}km と合わない（差し替えたイージーがどの日にも入っていない）`);
 });
 console.log(`${ok}/${ok+ng} OK`);process.exit(ng?1:0);
 })();

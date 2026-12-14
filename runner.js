@@ -17,7 +17,7 @@ const SCALE_KEY='yohei_runner_scale';
 const SC={
  pro:{label:'プロ基準',speed:[40*60,13*60+30],end:[160,35],cardio:[0.7,1.9],cont:[26],steady:[60,8],rec:[75,40],eff:[155,188]},
  cit:{label:'市民ランナー基準',speed:[40*60,18*60],end:[60,30],cardio:[0.7,1.45],cont:[20],steady:[60,15],rec:[75,48],eff:[152,180]}};
-const RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#4a7018'],[40,'E','#9c6ade'],[30,'F','#4e6472'],[0,'G','#4e6472']];
+const RANKS=[[90,'S','var(--rk-s)'],[80,'A','var(--rk-a)'],[70,'B','var(--rk-b)'],[60,'C','var(--rk-c)'],[50,'D','var(--rk-d)'],[40,'E','var(--rk-e)'],[30,'F','var(--rk-f)'],[0,'G','var(--rk-f)']]; /* 12/15 評価：ライト専用の暗さだとダークで2.03:1。変数にしてライト／ダークで切り替える */
 const rank=v=>RANKS.find(r=>v>=r[0]);
 const AB=[['speed','スピード'],['end','持久力'],['cardio','心肺'],['steady','安定感'],['cont','継続力']];
 const AB_ME=[['rec','回復力'],['eff','効率']];

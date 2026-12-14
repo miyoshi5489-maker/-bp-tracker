@@ -49,14 +49,16 @@ const PACE_STAGES=[
   {from:'2027-02-01',name:'2月〜本番（3時間30分切り）',why:'1月に、25km以上を平均5\'40"/kmより速く走れたら（30km走②で最後の10kmを5\'05"/km）',easy:"5'35〜6'10/km",long:"5'30〜6'00/km",mp:"4'55〜5'00/km",tempo:"4'35〜4'40/km",interval:"4'14〜4'18/km"},
 ];
 // 次の段階が開く条件（日付が来ただけでは開かない）
+/* 12/15 評価：締切日と break のせいで、窓を1日ずれただけで二度と開かなかった。走れた事実は後からでも数える */
 const PACE_GATE=[null,
-  {ok:R=>R.some(r=>r.d>='2026-12-14'&&r.d<='2027-01-03'&&((r.km>=21&&r.sec/r.km<=315)||(r.km>=10&&r.sec/r.km<=295)))},
-  {ok:R=>R.some(r=>r.d>='2027-01-04'&&r.d<='2027-01-31'&&r.km>=25&&r.sec/r.km<=340)}];
+  {ok:R=>R.some(r=>r.d>='2026-12-14'&&((r.km>=21&&r.sec/r.km<=315)||(r.km>=10&&r.sec/r.km<=295)))},
+  {ok:R=>R.some(r=>r.d>='2027-01-04'&&r.km>=25&&r.sec/r.km<=340)}];
 const paceRuns=R=>(R||(typeof window!=='undefined'&&window.RUN_RECS)||[]).map(r=>({d:r.date||r.d,km:+(r.runDist||r.km)||0,sec:+(r.runTime||r.sec)||0})).filter(r=>r.km>0&&r.sec>0);
 const TEN_LIM=330; /* 5'30"/kmより遅いランは「測った10km」に使わない（ふつうの10kmジョグでペース表が崩れるため） */
-const tenTest=(R,s)=>R.filter(r=>r.d>='2026-12-16'&&r.d<=s&&r.km>=9.5&&r.km<=12&&r.sec/r.km<=TEN_LIM).map(r=>({d:r.d,t:r.sec*Math.pow(10/r.km,1.06)})).sort((a,b)=>a.t-b.t)[0]||null;
+/* 12/17は「アップ2km＋本番10km＋ダウン1km＝13km」を1本で記録するのがふつう。12km上限だとその記録を捨てていた（換算は遅い側に出るので安全） */
+const tenTest=(R,s)=>R.filter(r=>r.d>='2026-12-16'&&r.d<=s&&r.km>=9.5&&r.km<=14&&r.sec/r.km<=TEN_LIM).map(r=>({d:r.d,t:r.sec*Math.pow(10/r.km,1.06)})).sort((a,b)=>a.t-b.t)[0]||null;
 const paceAt=(s,R)=>{const PR=paceRuns(R);let st=PACE_STAGES[0];
-  for(let i=1;i<PACE_STAGES.length;i++){if(s>=PACE_STAGES[i].from&&PACE_GATE[i].ok(PR))st=PACE_STAGES[i];else break;}
+  for(let i=1;i<PACE_STAGES.length;i++){if(s>=PACE_STAGES[i].from&&PACE_GATE[i].ok(PR))st=PACE_STAGES[i];}
   if(st!==PACE_STAGES[0])return st;
   const tt=tenTest(PR,s);
   if(tt){const md2=tt.d.slice(5).replace('-','/');return paceSet(tt.t/10,`測った10km（${md2}）から`,`${md2}の10km換算 ${Math.floor(tt.t/60)}分${pad(Math.round(tt.t%60))}秒 から自動で計算（ダニエルズのVDOT表）`);}
@@ -204,13 +206,13 @@ const RUN_WEEKS=[
   {mon:'2026-12-14',km:44,title:'10kmリベンジ（12/17）とLSD',key:[['LSD','120分（約17km）',()=>LSD],['10km本気走リベンジ（12/17木の朝）','10km（アップ2km・ダウン1kmで計13km）。目標は50分台前半（5\'00"〜5\'10"/km）\n①アップ：2kmジョグ 6\'30"〜6\'50"/km（心拍130くらいまで）\n②流し：100m×2本（1本20〜25秒＝4\'00"/kmくらいの気持ちよい速さ。全力ではない）。間は歩いて1分\n③2〜3分歩いて息を整えてからスタート\n④1〜2km：5\'10"/km（2kmで10分20秒）。心拍165まで。ここで速く入らない。12/8はここを4\'33"〜4\'42"で入って6kmで潰れた\n⑤3〜7km：5\'00"/km（5kmで25分20秒・7kmで35分20秒）。心拍172まで。上りはペースを落として心拍を守り、下りで取り返そうとしない\n⑥8〜10km：ここから上げて出し切る。残り3kmで初めてきつくなるのが正しい配分\n⑦ダウン：1kmジョグ 7\'00"/kmより遅く\n・やめる・落とす決まり：5kmまでに心拍が175を超えたら、その場でペースを10秒/km落とす。ひざの違和感が3/10を超えたら中止\n・いつものコース（12/8の記録）：2km・5kmは下り、3km（+22m）・4km（+14m）・6km（+18m）は上り。下りで速くなりすぎないこと\n・47分は「3時間30分プランに切り替える条件」で、今日の目標ではない。今の練習から出る予想は10kmで約54分なので、50分台前半なら大きな前進。きれいに配分して走り切れば、その数字から1〜2月の練習ペースが自動で決まる（今はまだ12/8の中止しかデータがない）\n・12/15にラウンド（6〜8時間立って約10km歩く）の2日後。脚が重い日は④を5\'20"/kmにして、心拍を優先する\n・ピッチは172以上（左ひざ・お皿の上の対策）\n・30〜60分前にバナナかゼリー＋水\n・ズームフライ6で',()=>'5\'10"→5\'00"→上げる'],],easy:'イージー3回（5km）。12/16はラウンドの翌日だが走る日（洋平さん 12/14）：30分ジョグ＋流し100m×3本で、脚を目覚めさせてから12/17の本気走へ'}, // 12/8の中止を受けて、マラソンペース走の代わりに10km本気走（洋平さんの希望 12/8）
   {mon:'2026-12-21',km:42,title:'★ハーフをレースペースで',key:[['ハーフ走（12/23水の夜か24木の朝）','21.1kmを マラソンペースで（最後まで同じ速さで保てることが目的。4\'58"/kmは3時間30分プランに切り替える条件で、今日の目標ではない）',P=>P.mp]],easy:'イージー4回（5〜7km）＋流し。ハーフの2日前からは軽く',star:'half'},
   {mon:'2026-12-28',km:36,title:'年末年始・回復',key:[['LSD','130分（約18km）',()=>LSD]],easy:'イージー4回（4〜6km）'},
-  {mon:'2027-01-04',km:54,title:'★30km走①',key:[['30km走（1/6水の夜か7木の朝）','30km。ゆっくり入り、最後の5kmだけ5\'10"/km。本番のズームフライ6で、ジェルも本番と同じに',P=>P.long],['テンポ走','8km（うち6km）',P=>P.tempo]],easy:'イージー3回（6km）。3日前から軽く',star:'30a'},
-  {mon:'2027-01-11',km:52,title:'スピードとロング',key:[['ロング','24km（最後の10kmをマラソンペース）',P=>P.mp],['1kmインターバル','12km（1km×7本）',P=>P.interval]],easy:'イージー3回（6〜7km）'},
-  {mon:'2027-01-18',km:56,title:'★30km走②',key:[['30km走（1/20水の夜か21木の朝）','30km。最後の10kmを5\'05"/km。ズームフライ6で',P=>P.long],['テンポ走','8km（うち5km）',P=>P.tempo]],easy:'イージー3回（6〜7km）。3日前から軽く',star:'30b'},
+  {mon:'2027-01-04',km:54,title:'★30km走①',key:[['30km走（1/6水の夜か7木の朝）','30km。ゆっくり入り、最後の5kmだけマラソンペース。本番のズームフライ6で、ジェルも本番と同じに',P=>`前半 ${P.long}／最後の5km ${P.mp}`],['テンポ走','8km（うち6km）',P=>P.tempo]],easy:'イージー3回（6km）。3日前から軽く',star:'30a'},
+  {mon:'2027-01-11',km:52,title:'スピードとロング',key:[['ロング','24km（最後の10kmをマラソンペース）',P=>`前半 ${P.long}／最後の10km ${P.mp}`],['1kmインターバル','12km（1km×7本）',P=>P.interval]],easy:'イージー3回（6〜7km）'},
+  {mon:'2027-01-18',km:56,title:'★30km走②',key:[['30km走（1/20水の夜か21木の朝）','30km。最後の10kmをマラソンペース。ズームフライ6で',P=>`前半 ${P.long}／最後の10km ${P.mp}`],['テンポ走','8km（うち5km）',P=>P.tempo]],easy:'イージー3回（6〜7km）。3日前から軽く',star:'30b'},
   {mon:'2027-01-25',km:56,title:'1月の仕上げ',key:[['ロング','24km（うち12kmを マラソンペース）',P=>P.mp],['マラソンペース走','14km（うち8kmを マラソンペース）',P=>P.mp]],easy:'イージー3回（6〜7km）'},
   {mon:'2027-02-01',km:46,title:'疲れを抜きつつ（回復週）',key:[['LSD','120分（約17km）',()=>LSD],['テンポ走','12km（うち8km）',P=>P.tempo]],easy:'イージー3回（6〜7km）'},
   {mon:'2027-02-08',km:58,title:'★30kmの壁の練習',key:[['30kmの壁の練習（2/10水の夜か2/11木・祝の朝）','32km。はじめの20kmはLSDより少し速いくらいで入り、残り12kmを マラソンペース。脚が減った状態からレースペースに上げるのが目的で、30km過ぎのきつさをここで一度ぜんぶ味わっておく。靴（ズームフライ6）・給水・ジェル（30分ごと）は本番と同じに。途中でレースペースを保てなくなったら、そこでやめて歩かずジョグで帰る',P=>P.mp]],easy:'イージー4回（6〜7km）。2日前からは軽く',star:'wall30'},
-  {mon:'2027-02-15',km:42,title:'回復してから最後のロング',key:[['ロング','18km（最後の5kmを マラソンペース）',P=>P.mp],['1kmインターバル','8km（1km×4本）',P=>P.interval]],easy:'イージー3回（6km）'},
+  {mon:'2027-02-15',km:42,title:'回復してから最後のロング',key:[['ロング','18km（最後の5kmをマラソンペース）',P=>`前半 ${P.long}／最後の5km ${P.mp}`],['1kmインターバル','8km（1km×4本）',P=>P.interval]],easy:'イージー3回（6km）'},
   {mon:'2027-02-22',km:32,title:'調整（テーパー）',key:[['マラソンペース走','12km（うち6kmを マラソンペース）',P=>P.mp],['LSD','90分（約13km）',()=>LSD]],easy:'イージー2回（4〜5km）'},
   {mon:'2027-03-01',km:14,title:'レース週',key:[['刺激走','6km（うち3kmを マラソンペース）',P=>P.mp]],easy:'あとは3〜5kmのジョグだけ。前日は散歩',star:'race'},
 ];
@@ -241,7 +243,7 @@ function sub330Calc(R){R=R.filter(r=>r.runDist>0&&r.runTime>0);
   return {on,from,ten,half,okTen,okHalf};}
 const weekAt=(w,R)=>{const st=sub330Status(R);const o=st.on&&w.mon>=st.from&&SUB330_WEEKS[w.mon];return o?{...w,...o,title:w.title+'（3時間30分プラン）',sub330:true,base:w}:w;};
 const runWeeks=R=>RUN_WEEKS.map(w=>weekAt(w,R));
-const runWeek=s=>{const w=RUN_WEEKS.find(w=>w.mon===mondayOf(s));return w?weekAt(w):null;};
+const runWeek=(s,R)=>{const w=RUN_WEEKS.find(w=>w.mon===mondayOf(s));return w?weekAt(w,R):null;}; /* 12/15 評価：差し替えだけ window.RUN_RECS を見ていた */
 const weekText=w=>{const P=paceAt(w.mon);return w.key.map(k=>`${k[0]} ${k[1]}（${k[2](P)}）`).join('／')+'／'+w.easy+`（${P.easy}）`;};
 function planFor0(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.phase)return p;
   const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label)));
@@ -271,7 +273,7 @@ const runsIn=(R,a,b)=>R.filter(r=>r.date>=a&&r.date<=b);
 const sumKm=R=>R.reduce((s,r)=>s+(+r.runDist||0),0);
 const avgHr=R=>{const H=R.filter(r=>r.runHr>0);return H.length?H.reduce((s,r)=>s+ +r.runHr,0)/H.length:0;};
 const rPace=r=>r.runDist>0?r.runTime/r.runDist:0;
-function weekTarget(mon){const w=runWeek(mon);return w?w.km:plannedKm(mon,addDays(mon,6));}
+function weekTarget(mon,R){const w=runWeek(mon,R);return w?w.km:plannedKm(mon,addDays(mon,6));}
 // 前の週の結果から、この週の量を決める
 // 量の決め方（プロの決まり）：
 //  ・達成率（ファッツィンガー）：予定の90%以上できていれば順調→予定どおり。75〜90%→先週と同じ量で足固め。75%未満→先週の実績の1.1倍まで戻す
@@ -280,13 +282,13 @@ function weekTarget(mon){const w=runWeek(mon);return w?w.km:plannedKm(mon,addDay
 const ef=r=>r.runHr>0&&r.runTime>0?(r.runDist*1000/(r.runTime/60))/r.runHr:0;
 const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 function weekAdjust(mon,R,t){
-  t=t||today();const w=runWeek(mon);const base=w?w.km:weekTarget(mon);const pm=addDays(mon,-7),pe=addDays(mon,-1);const notes=[];
+  t=t||today();const w=runWeek(mon,R);const base=w?w.km:weekTarget(mon,R);const pm=addDays(mon,-7),pe=addDays(mon,-1);const notes=[];
   if(pm>t||!R.length)return {target:base,base,factor:1,notes:['先週の結果が出たら調整します'],comp:null,tired:false,longCap:150};
   const live=pe>t;const prevSc=live?weekSchedule(pm,R,t):null;
-  const prevTarget=prevSc?prevSc.target:weekTarget(pm);const pR=runsIn(R,pm,pe);let done=sumKm(pR);
+  const prevTarget=prevSc?prevSc.target:weekTarget(pm,R);const pR=runsIn(R,pm,pe);let done=sumKm(pR);
   if(live)done+=prevSc.days.filter(d=>d.d>=t&&!(d.d===t&&d.done.length)).reduce((a,d)=>a+d.plan.reduce((b,p)=>b+p.km,0),0);
   let target=base;const comp=prevTarget?done/prevTarget:1;const lab=live?'今週の見込み（残りを予定どおり走った場合）':'先週の達成率';
-  if(runWeek(pm)&&prevTarget){
+  if(runWeek(pm,R)&&prevTarget){
     if(comp>=0.9)notes.push(`${lab} ${Math.round(comp*100)}%（${km1(done)} / ${Math.round(prevTarget)}km）→ 90%以上で順調。予定どおり`);
     else if(comp>=0.75){target=Math.min(base,prevTarget);notes.push(`${lab} ${Math.round(comp*100)}% → 75〜90%なので、先週と同じ量（${Math.round(target)}km）で足固め`);}
     else{target=Math.min(base,Math.round(Math.max(done*1.1,prevTarget*0.85)));notes.push(`${lab} ${Math.round(comp*100)}% → 75%未満なので、実績の1.1倍（${Math.round(target)}km）まで戻す`);}}
@@ -312,20 +314,25 @@ function weekAdjust(mon,R,t){
   const run3=(()=>{let n=0;for(let i=0;i<14;i++){const v=kmap[addDays(t,-i)];
     if(v==null){if(i===0&&n===0)continue;break;}
     if(v>=4)n++;else break;}return n;})();
-  if(run3>=3){target=Math.round(target*0.7);tired=true;notes.push(`ひざの違和感が ${run3}日続けて4以上 → 量を3割減らし、ポイント練習を1回お休み（走るのはジョグだけ）`);}
+  let kneeStop=false;
+  if(run3>=3){target=Math.round(target*0.7);tired=true;kneeStop=true;notes.push(`ひざの違和感が ${run3}日続けて4以上 → 長い1本を短く切り上げ、量を3割減らします（洋平さんの決まり「違和感が3/10を超えたら量を減らす」）`);}
   else if(hi.length>=2){target=Math.round(target*0.8);notes.push(`ひざの違和感が7日で ${hi.length}回 4以上 → 量を2割減らし、下りのあるLSDは平らなイージーに`);}
   else if(k7.length)notes.push(`ひざの違和感は7日で最大 ${Math.max(...k7.map(x=>x.v))}/10 → 3以下なので予定どおり`);
   // ロング走の上限：直近3週で一番長かったラン＋20分、最大180分（ダニエルズ）
   /* 12/15 評価：関門（30km走・ハーフ）が上限をすり抜けていたので、30km級も通す。上限は180分まで広げ、
      「直近3週の一番長いラン＋20分」は残す（1回の長さが腱の痛みを決めるため） */
   const lastLong=Math.max(0,...runsIn(R,addDays(mon,-21),pe).map(r=>r.runTime/60));const longCap=Math.min(180,lastLong?Math.round(lastLong/5)*5+20:150);
-  return {target:Math.round(target),base,factor:target/base,notes,comp,tired,longCap,lastKm:Math.max(0,...runsIn(R,addDays(mon,-21),pe).map(r=>r.runDist))};}
+  return {target:Math.round(target),base,factor:target/base,notes,comp,tired,kneeStop,longCap,lastKm:Math.max(0,...runsIn(R,addDays(mon,-21),pe).map(r=>r.runDist))};}
 const km1=x=>Math.round(x*10)/10;
 // ポイント練習の量（ダニエルズの上限）：テンポ走の速い部分は週の10%まで（最低20分＝4km）、インターバルは8%・10kmまで、ロングは上の上限まで
 function sizeKey(k,adj,P){
   /* 12/15 評価：関門は longCap も疲れ判定もすり抜けていた。距離は洋平さんの決定なので変えないが、
      直近3週の最長から離れすぎている時は、画面で先に知らせる（ギャベットは週の量、腱は1回の長さ） */
-  if(k.type==='gate'){if(k.km>=20){const lastKm=adj.lastKm||adj.longCap/7.25;if(k.km>lastKm*1.25)return {...k,warn:`いちばん長いランから ${Math.round(k.km/Math.max(1,lastKm)*100-100)}% 増えます。前半をいつものLSDより遅く入って、歩かず終えることを最優先に`};}return k;}
+  /* 12/15 評価：ひざで量を減らすと、消えるのは短いジョグばかりで30km走が残っていた。腱を痛めるのは長い1本なので、まずそこを短くする */
+  if(k.type==='gate'){
+    if(adj.kneeStop&&k.km>=20){const km=Math.min(k.km,12);return {...k,km,desc:`${km}kmまでで切り上げ（ひざの違和感が3日続いたため）。痛みが3/10を超えたらそこでやめて、歩かずジョグで帰る`,cut:true,warn:'ひざが落ち着いたら、同じ練習を来週にずらします'};}
+    if(k.km>=20){const lastKm=adj.lastKm||adj.longCap/7.25;if(k.km>lastKm*1.25)return {...k,warn:`いちばん長いランから ${Math.round(k.km/Math.max(1,lastKm)*100-100)}% 増えます。前半をいつものLSDより遅く入って、歩かず終えることを最優先に`};}
+    return k;}
   const T=adj.target;let o={...k};
   if(k.type==='long'){if(k.min){const min=Math.min(k.min,adj.longCap,adj.tired?Math.round(k.min*0.9/5)*5:k.min);if(min!==k.min){o.min=min;o.km=Math.round(min/7.25);o.desc=`${min}分（約${o.km}km）`;o.cut=true;o.why=min===adj.longCap&&min<k.min?`直近3週の一番長いラン＋20分まで`:'疲れがあるので1割短く';}}
     else{const km=adj.tired?Math.round(k.km*0.9):k.km;if(km!==k.km){o.km=km;o.desc=k.desc.replace(/^\d+km/,km+'km');o.cut=true;}}return o;}
@@ -345,7 +352,7 @@ function weekSchedule(mon,R,t){
   /* 12/15 評価：ひざの点数がキーに入らず、入れても今週のメニューが変わらなかった */
   const kk=(()=>{try{if(typeof localStorage==='undefined')return '';return [...Array(14)].map((_,i)=>localStorage.getItem('knee:'+addDays(t,-i))||'').join('.');}catch(e){return '';}})();
   const key=mon+'|'+t+'|'+kk+'|'+R.map(r=>r.date+':'+r.runDist+':'+r.runTime+':'+(r.runHr||0)).join(',');if(SCHED_CACHE[key])return SCHED_CACHE[key];
-  const w=runWeek(mon);if(!w)return null;
+  const w=runWeek(mon,R);if(!w)return null;
   const adj=weekAdjust(mon,R,t);
   const P=paceAt(mon,R);const days=[...Array(7)].map((_,i)=>addDays(mon,i)); /* 12/15 評価：ペースだけグローバルを見ていた */
   const keys=w.key.map(keyInfo).map(k=>sizeKey(k,adj,P));
@@ -359,7 +366,7 @@ function weekSchedule(mon,R,t){
   // 走った記録をポイント練習に当てる（どの日に走ってもOK）
   const wR=runsIn(R,mon,t).slice().sort((a,b)=>a.date<b.date?-1:1);const used=new Set();
   const byType=x=>x.type==='gate'?0:x.type==='long'?1:2; // 12/14 評価：本気走（関門）から先に当てる。LSDが先だと13kmの本気走をLSDに数えていた
-  [...keys].sort((a,b)=>byType(a)-byType(b)).forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?(r.runDist>=k.km*0.8&&r.runTime>0&&rPace(r)<=lim+20):k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;return;}
+  [...keys].sort((a,b)=>byType(a)-byType(b)).forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?(r.runDist>=k.km*(k.km>=20?0.9:0.8)&&r.runTime>0&&rPace(r)<=lim+20):k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;return;}
     /* 12/10 洋平さん：LSDを朝夕のジョグに分けた日は、同じ日の合計で「やった」にする（週の量を増やしすぎないため） */
     if(k.type==='long'){const byDay={};wR.filter(x=>!used.has(x)).forEach(x=>{(byDay[x.date]=byDay[x.date]||[]).push(x);});
       const d=Object.keys(byDay).find(d=>byDay[d].length>1&&byDay[d].reduce((a,x)=>a+x.runDist,0)>=k.km*0.7);
@@ -386,11 +393,17 @@ function weekSchedule(mon,R,t){
   //            決まりは「ポイントの翌日はリカバリージョグ／前日は30分ジョグか休み」で、休んでいいのは前日の方
   const hardAt=x=>plan[x]&&plan[x].some(q=>q.type==='gate'||q.type==='long'||q.type==='q')||hard.has(x);
   const rank=d=>hardAt(addDays(d,-1))?0:hardAt(addDays(d,1))?2:1;
+  /* 洋平さんが「この日は走る」と決めた日は先に埋める（12/16はラウンドの翌日だが走る日・12/14の指示）。
+     前は pref の曜日順で土曜が先に埋まり、12/17の本気走の前日ジョグが消えていた */
+  const EASY_PIN={'2026-12-16':1};
   const free=pref.filter(d=>future.includes(d)&&!plan[d].length&&!blocked(d)&&di(d)!==0)
-    .map((d,i)=>[d,i]).sort((x,y)=>rank(x[0])-rank(y[0])||x[1]-y[1]).map(x=>x[0]);
+    .map((d,i)=>[d,i]).sort((x,y)=>(EASY_PIN[y[0]]||0)-(EASY_PIN[x[0]]||0)||rank(x[0])-rank(y[0])||x[1]-y[1]).map(x=>x[0]);
   let n=Math.min(Math.max(0,E.n-easyDone),free.length);
   // イージーは1回30分以上（約4.5km・ダニエルズ）。それより少なくなるなら回数を減らす
-  const tiredEasy=keys.filter(k=>k.type==='easy'&&!k.done);n+=tiredEasy.length;
+  /* 12/15 評価：疲れでテンポ→イージーに差し替えた分は type が 'easy' になるため、置く処理から外れてどの日にも出ていなかった（7kmが行方不明） */
+  const tiredEasy=keys.filter(k=>k.type==='easy'&&!k.done);
+  tiredEasy.forEach(k=>{const d=free.shift();if(!d)return;
+    plan[d].push({name:k.name,km:k.km,detail:`${k.desc}（${k.pace(P)}）`,shoe:shoeOf('イージー'),type:'easy',cut:true});hard.add(d);});
   // 走る回数も大事（週3回以上）：残りが2km以上あれば30分のイージーを1回は入れる
   if(left<2)n=0;else n=Math.min(n,Math.max(1,Math.floor(left/4.5)));
   const isHard=x=>plan[x]&&plan[x].some(p=>p.type==='gate'||p.type==='long'||p.type==='q')||hard.has(x);
@@ -406,7 +419,7 @@ function weekSchedule(mon,R,t){
   out.keys=keys;
   SCHED_CACHE[key]=out;return out;}
 // 来週の見通し（今週の今の達成率から。日曜に確定）
-function nextWeekPreview(mon,R,t){const nm=addDays(mon,7);const w=runWeek(nm);if(!w)return null;const a=weekAdjust(nm,(R||[]).filter(r=>r.date<=t),t);return {w,target:a.target,adj:a};}
+function nextWeekPreview(mon,R,t){const nm=addDays(mon,7);const w=runWeek(nm,(R||[]).filter(r=>r.date<=t));if(!w)return null;const a=weekAdjust(nm,(R||[]).filter(r=>r.date<=t),t);return {w,target:a.target,adj:a};}
 
 function nextRound(t){return ROUNDS.find(r=>r>=t&&!(typeof ROUND_DEFS!=='undefined'&&((ROUND_DEFS.find(x=>x.date===r)||{}).result||{}).score))||null;}
 function plannedKm(from,to){let s=from,t=0;while(s<=to){const w=runWeek(s);if(w&&s!==RACE)t+=w.km/7;else planFor(s).items.forEach(i=>{if(i.km&&i.kind!=='event')t+=i.km;});s=addDays(s,1);}return Math.round(t*10)/10;}

@@ -26,7 +26,7 @@ const hsl=(h,s,l)=>`hsl(${h} ${Math.round(s)}% ${Math.round(l)}%)`;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // 文字に使う色は読みやすい明るさに寄せる（ライトは暗め・ダークは明るめ）
 const ink=([h,s,l],dark)=>hsl(h,s,dark?clamp(l,62,78):clamp(l,22,40));
-const fill=([h,s,l],dark)=>hsl(h,s,dark?clamp(l,38,55):clamp(l,30,48)); // 白い文字を乗せる面
+const fill=([h,s,l],dark)=>hsl(h,s,dark?clamp(l,26,32):clamp(l,30,48)); // 12/15 評価：ダークで白文字が2.5〜3.6:1だった（グラデの地が明るすぎ） // 白い文字を乗せる面
 function tokens(p,dark){
   const A=hex2hsl(p[1]),B=hex2hsl(p[2]),C=hex2hsl(p[3]);const h=A[0],ns=Math.min(A[1],40)*0.35;
   const base=dark?{
@@ -38,7 +38,7 @@ function tokens(p,dark){
     '--bg':hsl(h,ns,96),'--surface':'#FFFFFF','--field':'#FFFFFF','--fg':hsl(h,ns*0.8,11),'--muted':hsl(h,ns*0.6,37),'--line':hsl(h,ns,88),
     '--accent-soft':hsl(h,clamp(A[1],20,80)*0.8,93),'--accent2-soft':hsl(B[0],clamp(B[1],20,80)*0.8,93),'--pop-soft':hsl(C[0],clamp(C[1],20,90)*0.9,91),'--photo':'#0D100E',
     '--sand':hsl(40,64,29),'--sand-soft':hsl(40,62,91),'--sky':hsl(206,64,34),'--sky-soft':hsl(206,52,92),
-    '--plum':hsl(275,30,41),'--plum-soft':hsl(275,34,93),'--warn':hsl(12,56,42),'--warn-soft':hsl(12,58,92),'--warn2':hsl(40,100,33),
+    '--plum':hsl(275,30,41),'--plum-soft':hsl(275,34,93),'--warn':hsl(12,56,42),'--warn-soft':hsl(12,58,92),'--warn2':hsl(40,100,30),
   };
   return {...base,'--accent':ink(A,dark),'--accent2':ink(B,dark),'--pop':ink(C,dark),
     '--grad-a':fill(A,dark),'--grad-b':fill(B,dark),'--pop-fill':hsl(C[0],C[1],clamp(C[2],50,62)),

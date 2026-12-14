@@ -3,7 +3,7 @@
 // 物差しは1つ（12/11 夜からレベル基準・SWC_T）。番手ごとに1枚・横にスワイプ。▲▼は同じ番手の前回の動画と比べる。
 // レベル＝測ったスイング10本で1つ、称号＝総合点、特殊能力＝同じ項目で2回続けてA（80）以上。
 // ランナーカード（runner.js）は中に閉じているので、同じ形の部品をここにも置く
-const SWC_RANKS=[[90,'S','#e0a800'],[80,'A','#e0457b'],[70,'B','#e0457b'],[60,'C','#3aa76d'],[50,'D','#8bc34a'],[40,'E','#9c6ade'],[30,'F','#90a4ae'],[0,'G','#90a4ae']];
+const SWC_RANKS=[[90,'S','var(--rk-s)'],[80,'A','var(--rk-a)'],[70,'B','var(--rk-b)'],[60,'C','var(--rk-c)'],[50,'D','var(--rk-d)'],[40,'E','var(--rk-e)'],[30,'F','var(--rk-f)'],[0,'G','var(--rk-f)']]; /* ランナーカードと同じ色にそろえる（12/15 評価） */
 const swcRank=v=>SWC_RANKS.find(r=>v>=r[0]);
 const SWC_CHIP={gold:['金特','#b8860b','#fff4cc'],blue:['青特','#1e6fd9','#e3efff']};
 function swcRadar(v,keys,col){const N=keys.length,cx=110,cy=100,r=72;const pt=(i,s)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*r*s,cy+Math.sin(a)*r*s];};

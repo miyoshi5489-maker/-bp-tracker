@@ -123,11 +123,14 @@ window.renderRunStats=async function(){
   const FL=window.runningFriends();
   // 関門
   const runOn=(d,sp,fast)=>runs.filter(r=>(sp?(r.date>=addDays(d,sp[0])&&r.date<=addDays(d,sp[1])):r.date===d)&&(!fast||r.runDist>=9.5)).sort((a,b)=>fast?(a.runTime/a.runDist-b.runTime/b.runDist):(b.runDist-a.runDist))[0]; // fast：10km本気走は、一番速いペースの9.5km以上のラン
+  /* 12/15 評価：関門の合格ラインが4'58"/km固定で、週メニューが指示したマラソンペースで走ると「未達」の赤が出ていた */
+  const P=window.PLAN.paceAt(t,runs);
+  const mpSlow=(()=>{const m=String(P.mp).match(/(\d+)'(\d+)/g);if(!m)return 298;const x=m[m.length-1].match(/(\d+)'(\d+)/);return +x[1]*60+ +x[2];})();
   const gates=[
-    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標は50分台前半（5\'00"〜5\'10"/km）。アップ2km＋流し100m×2本→1〜2km 5\'10"（心拍165まで）→3〜7km 5\'00"（心拍172まで・上りは心拍を守る）→8〜10kmで上げて出し切る。通過：2km 10分20秒・5km 25分20秒・7km 35分20秒。5kmまでに心拍175を超えたらペースを10秒/km落とす。47分は3時間30分プランに切り替える条件で、今日の目標ではない',dist:10,span:[-10,3],fast:1,lim:2820},
-    {d:'2026-12-24',t:'ハーフをレースペースで（12/23水の夜か24木の朝）',goal:'1時間44分50秒以内',lim:6290,dist:21.0975,span:[-10,7]}, /* 12/14 評価：3時間30分の条件②は12/14〜12/31を見るのに、ここは12/23〜24だけで食い違っていた */
+    {d:'2026-12-17',t:'10km本気走リベンジ（12/17木の朝）',goal:'目標は50分台前半（5\'00"〜5\'10"/km）。アップ2km＋流し100m×2本→1〜2km 5\'10"（心拍165まで）→3〜7km 5\'00"（心拍172まで・上りは心拍を守る）→8〜10kmで上げて出し切る。通過：2km 10分20秒・5km 25分20秒・7km 35分20秒。5kmまでに心拍175を超えたらペースを10秒/km落とす。47分は3時間30分プランに切り替える条件で、今日の目標ではない',dist:10,span:[-10,3],fast:1,lim:3180},
+    {d:'2026-12-24',t:'ハーフをマラソンペースで（12/23水の夜か24木の朝）',goal:'21.1kmを最後まで同じ速さで。4\'58"/kmは3時間30分プランに切り替える条件で、今日の目標ではない',lim:Math.round(mpSlow*21.0975),dist:21.0975,span:[-10,7]}, /* 12/14 評価：3時間30分の条件②は12/14〜12/31を見るのに、ここは12/23〜24だけで食い違っていた */
     {d:'2027-01-07',t:'30km走①（1/6水の夜か7木の朝）',goal:'ゆっくり入って、最後まで歩かずに走りきる',dist:30,span:[-1,0]},
-    {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:"最後の10kmを5'05\"/km",dist:30,span:[-1,0]},
+    {d:'2027-01-21',t:'30km走②（1/20水の夜か21木の朝）',goal:`最後の10kmをマラソンペースで（${P.mp}）。ここで余裕があれば、本番は3時間40分前後を狙える`,dist:30,span:[-1,0]},
     {d:'2027-02-11',t:'30kmの壁の練習（2/10水の夜か11木・祝の朝）',goal:'32km。はじめの20kmはLSDより少し速いくらいで入り、残り12kmを 4\'58"/km。歩かずに終える',dist:32,span:[-1,0]}, /* 12/15 評価：2/11は「36kmをレースペース」をやめたのに関門だけ36kmのままで、32kmを走っても「記録なし」になっていた */
     {d:RACE,t:'篠山マラソン',goal:'3時間30分切り',lim:GOAL,dist:42.195},
   ]  .map(g=>({...g,goal:g.lim?`${g.goal}　＝ 1km ${paceStr(Math.floor(g.lim/g.dist))} より速く`:g.goal}))
@@ -137,7 +140,7 @@ window.renderRunStats=async function(){
     else if((g.span?addDays(g.d,g.span[1]):g.d)<t)st='miss';return {...g,res,st,left:diffDays(t,g.d)};});
   // 今週
   const mon=mondayOf(t);const week=[...Array(7)].map((_,i)=>addDays(mon,i));
-  const RW=window.PLAN.runWeeks(runs);const S3=window.PLAN.sub330Status(runs);const curW=window.PLAN.runWeek(t);const wDone=m=>runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((x,r)=>x+r.runDist,0);
+  const RW=window.PLAN.runWeeks(runs);const S3=window.PLAN.sub330Status(runs);const curW=window.PLAN.runWeek(t,runs);const wDone=m=>runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((x,r)=>x+r.runDist,0);
   const MON_GOAL=[['2026-12',165],['2027-01',230]];const monKm=k=>runs.filter(r=>r.date.startsWith(k)).reduce((x,r)=>x+r.runDist,0);
   // 週の距離（10/26〜本番）
   const w0='2026-10-26';const wk=[];for(let m=w0;m<=mondayOf(RACE);m=addDays(m,7)){const e=addDays(m,6);wk.push({d:m,plan:plannedKm(m,e),v:runs.filter(r=>r.date>=m&&r.date<=e).reduce((s,r)=>s+r.runDist,0)});}
@@ -153,17 +156,17 @@ window.renderRunStats=async function(){
     return {kmw:R.reduce((s,r)=>s+r.runDist,0)/wks,nw:new Set(R.map(r=>r.date)).size/wks,ef:H.length?H.reduce((s,r)=>s+eff(r),0)/H.length:0,hard:M.length?M.filter(r=>pace(r)<300).length/wks:0,b10};};
   const race20=runs.find(r=>/バレンタイン/.test(r.note||''));
   const peak=race20?sumUp(addDays(race20.date,-70),addDays(race20.date,-1)):null,now=sumUp(addDays(t,-69),t);
-  const P=window.PLAN.paceAt(t);const PS=window.PLAN.PACE_STAGES;
+  const PS=window.PLAN.PACE_STAGES;
   /* 12/15 評価：段階は日付でなく走れた記録で開く。今どこにいて、次が開く条件は何かを出す */
   const pi=PS.indexOf(P);const ni=pi>=0?pi+1:PS.findIndex(x=>!window.PLAN.paceGateOpen(PS.indexOf(x)));
   const nextP=PS[ni>0?ni:1]||null;const nextOpen=nextP?window.PLAN.paceGateOpen(PS.indexOf(nextP)):false;
   const dot=st=>st==='ok'?'<span class="text-accent">✓ 達成</span>':st==='ng'?'<span class="text-warn">未達</span>':st==='miss'?'<span class="text-muted">記録なし</span>':'';
   el.innerHTML=`
   <div class="hero p-5"><div class="relative z-[1] grid gap-3">
-    <div class="flex items-center justify-between text-[12px] font-bold opacity-90"><span>篠山マラソン 3/7（日）</span><span class="rounded-full bg-white/20 px-2.5 py-0.5">あと ${days} 日</span></div>
+    <div class="flex items-center justify-between text-[12px] font-bold"><span>篠山マラソン 3/7（日）</span><span class="rounded-full bg-black/25 px-2.5 py-0.5">あと ${days} 日</span></div>
     <div class="grid grid-cols-2 gap-2">
-      <div class="rounded-2xl bg-white/15 p-3"><div class="text-[11px] font-bold opacity-90">目標</div><div class="num text-[24px] font-semibold leading-tight">3:30:00</div><div class="text-[11px] opacity-90">4'58"/km</div></div>
-      <div class="rounded-2xl bg-white/15 p-3"><div class="text-[11px] font-bold opacity-90">今の予想（練習から）</div><div class="num text-[24px] font-semibold leading-tight">${ME.pro?fmtT(ME.pro):'—'}</div><div class="text-[11px] opacity-90">${ME.pro?paceStr(ME.pro/42.195)+'/km':'情報なし'}</div></div>
+      <div class="rounded-2xl bg-black/20 p-3"><div class="text-[11px] font-bold opacity-90">目標</div><div class="num text-[24px] font-semibold leading-tight">3:30:00</div><div class="text-[11px] opacity-90">4'58"/km</div></div>
+      <div class="rounded-2xl bg-black/20 p-3"><div class="text-[11px] font-bold opacity-90">今の予想（練習から）</div><div class="num text-[24px] font-semibold leading-tight">${ME.pro?fmtT(ME.pro):'—'}</div><div class="text-[11px] opacity-90">${ME.pro?paceStr(ME.pro/42.195)+'/km':'情報なし'}</div></div>
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
@@ -215,7 +218,7 @@ window.renderRunStats=async function(){
       <div class="mt-1">${S3.okTen?'✓':'□'} ①10km本気走（12/17リベンジ）を47分以内${S3.ten?`：${md(S3.ten.r.date)} ${fmtT(S3.ten.t)}（10km換算）`:''}</div>
       <div>${S3.okHalf?'✓':'□'} ②ハーフ（12/23〜24）を平均4'58"/km以内${S3.half?`：${md(S3.half.date)} ${km1(S3.half.runDist)}km・${paceStr(S3.half.runTime/S3.half.runDist)}/km`:''}</div>
       <div class="mt-1 text-[12px] text-muted">2つそろうと、次の週から自動で差し替え：週の距離を約15%増やし（いちばん多い週62km）、レースペースで走る距離を増やします（30km走は最後の10〜12kmをレースペース、1月末にロング26km・うち16kmをレースペース）。急に増やしすぎない決まりと疲れの判定はそのまま効くので、体が追いつかない週は自動で減ります。</div></div>
-    ${(()=>{const rowf=w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].replace(/（.*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;};const near=RW.filter(w=>w.mon>=mondayOf(t)&&w.mon<=addDays(mondayOf(t),21));const rest=RW.filter(w=>near.indexOf(w)<0);return `<div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${near.map(rowf).join('')}</tbody></table></div>`+(rest.length?`<details><summary class="flex min-h-[44px] cursor-pointer list-none items-center text-[12.5px] font-bold text-accent">本番までの全部の週（${rest.length}週）›</summary><div class="card mt-1 overflow-hidden"><table class="w-full text-[13px]"><tbody>${rest.map(rowf).join('')}</tbody></table></div></details>`:'');})()}
+    ${(()=>{const rowf=w=>{const past=w.mon<=t;const v=wDone(w.mon);const cur=curW&&w.mon===curW.mon;return `<tr class="border-t border-line first:border-0 ${cur?'font-bold':''}" ${cur?'style="background:var(--accent-soft)"':''}><td class="px-3 py-2 align-top whitespace-nowrap">${+w.mon.slice(5,7)}/${+w.mon.slice(8)}〜</td><td class="py-2 align-top">${esc(w.title)}<div class="text-[11.5px] font-normal text-muted">${esc(w.key.map(k=>k[0]+' '+k[1].split('\n')[0].replace(/（[\s\S]*$/,'')).join('・'))}</div></td><td class="num px-3 py-2 text-right align-top whitespace-nowrap">${past?`<b>${km1(v)}</b>/`:''}${w.km}km</td></tr>`;};const near=RW.filter(w=>w.mon>=mondayOf(t)&&w.mon<=addDays(mondayOf(t),21));const rest=RW.filter(w=>near.indexOf(w)<0);return `<div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${near.map(rowf).join('')}</tbody></table></div>`+(rest.length?`<details><summary class="flex min-h-[44px] cursor-pointer list-none items-center text-[12.5px] font-bold text-accent">本番までの全部の週（${rest.length}週）›</summary><div class="card mt-1 overflow-hidden"><table class="w-full text-[13px]"><tbody>${rest.map(rowf).join('')}</tbody></table></div></details>`:'');})()}
     <p class="text-[11px] text-muted">月の目標：${MON_GOAL.map(([k,g])=>`${+k.slice(5)}月${g}km`).join('・')}。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
   </div>
 

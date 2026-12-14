@@ -27,6 +27,7 @@
   .btn-sub{@apply btn border border-line bg-surface text-fg}
   .btn-sm{@apply inline-flex min-h-[44px] items-center justify-center rounded-full border border-line bg-surface px-3.5 text-[13px] font-bold text-muted transition focus-visible:ring-2 focus-visible:ring-accent active:scale-[.97]}
   /* 12/15 評価：丸いタブ（30日/90日/1年・物差し・体調の期間など）が高さ22〜27pxで指で押せなかった */
+  /* ランナーカード・スイングカードのランク文字（ライトは暗め・ダークは明るめ） */
   .pill{@apply inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-bold transition active:scale-[.97]}
   .seg{@apply flex gap-1 rounded-2xl bg-line p-1 text-sm font-bold}
   .seg button{@apply min-h-[44px] flex-1 whitespace-nowrap rounded-xl px-1 py-2 text-muted transition}

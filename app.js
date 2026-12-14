@@ -318,7 +318,7 @@ async function renderToday(){
     return `<div class="hero cursor-pointer p-5" onclick="show('golf',{routine:'rounds'})">
       <div class="relative z-[1] grid gap-3">
         <div class="text-[12px] font-bold opacity-85">${words[new Date(t).getDate()%words.length]}</div>
-        ${r>=0?`<div class="flex items-end justify-between gap-3"><div><div class="text-[12px] font-bold opacity-85">次のゴルフ ${md(nr)}${rb.course?'・'+esc(rb.course):''}</div><div class="flex items-baseline gap-1.5"><span class="text-sm font-bold">あと</span><span class="num text-6xl font-semibold leading-none">${r}</span><span class="text-lg font-bold">日</span></div></div>${tg?`<div class="rounded-2xl bg-white/20 px-3.5 py-2 text-center"><div class="text-[11px] font-bold opacity-90">目標</div><div class="num text-3xl font-semibold leading-none">${tg}</div></div>`:''}</div>`:'<div class="font-display text-2xl">次のラウンドを決めよう</div>'}
+        ${r>=0?`<div class="flex items-end justify-between gap-3"><div><div class="text-[12px] font-bold opacity-85">次のゴルフ ${md(nr)}${rb.course?'・'+esc(rb.course):''}</div><div class="flex items-baseline gap-1.5"><span class="text-sm font-bold">あと</span><span class="num text-6xl font-semibold leading-none">${r}</span><span class="text-lg font-bold">日</span></div></div>${tg?`<div class="rounded-2xl bg-black/25 px-3.5 py-2 text-center"><div class="text-[11px] font-bold opacity-90">目標</div><div class="num text-3xl font-semibold leading-none">${tg}</div></div>`:''}</div>`:'<div class="font-display text-2xl">次のラウンドを決めよう</div>'}
         ${best?`<div class="grid gap-1.5"><div class="flex items-baseline justify-between text-[12px] font-bold"><span>ドライバー最高 <b class="num text-base">${best}y</b></span><span class="opacity-85">今月の目標 ${goal}y まで あと${Math.max(0,Math.round((goal-best)*10)/10)}y</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`:''}
       </div></div>`;})()}
   <div class="grid grid-cols-3 gap-2.5">
@@ -402,7 +402,7 @@ async function openNextYB(){
   const up=L.filter(x=>x.date>=t&&!done(x)).sort((a,b)=>a.date<b.date?-1:1),past=L.filter(x=>x.date<t||done(x)).sort((a,b)=>a.date<b.date?1:-1);
   const card=(x,i)=>{const n=diffDays(t,x.date);
     if(i===0)return `<button class="hero w-full p-4 text-left active:scale-[.99]" onclick="ybFromList('${x.date}')"><div class="relative z-[1] grid gap-1.5">
-      <div class="flex items-center justify-between text-[12px] font-bold opacity-90"><span>📗 次のラウンド</span><span class="rounded-full bg-white/20 px-2.5 py-0.5">${n===0?'今日':'あと '+n+' 日'}</span></div>
+      <div class="flex items-center justify-between text-[12px] font-bold opacity-90"><span>📗 次のラウンド</span><span class="rounded-full bg-black/25 px-2.5 py-0.5">${n===0?'今日':'あと '+n+' 日'}</span></div>
       <div class="font-display text-[22px] leading-tight">${esc(x.course)}</div>
       <div class="text-[13px] opacity-90">${md(x.date)}${x.time?'・'+esc(x.time):''}${x.target?'・目標 '+x.target:''}</div>
       <div class="mt-1 inline-flex w-fit rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-accent">ヤーデージブックを開く →</div></div></button>`;
