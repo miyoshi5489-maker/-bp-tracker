@@ -8,7 +8,7 @@
     roundOpen:typeof ROUND_OPEN!=='undefined'?ROUND_OPEN:null,
     hm:(typeof HM!=='undefined'&&HM&&document.getElementById('holemap'))?{date:HM.date,no:HM.no,view:HM.view,src:HM.src||0,z:HM.z||1,pos:(()=>{const s=document.getElementById('hm-scroll');return s?[s.scrollLeft,s.scrollTop]:null;})()}:null,
     yb:(typeof YB!=='undefined'&&YB&&document.getElementById('yb'))?{date:YB.date,plan:YB.plan||'',top:(document.getElementById('yb')||{}).scrollTop||0,hole:(()=>{const sc=document.querySelector('#yb .yb-screen');return sc&&sc.clientWidth?Math.round(sc.scrollLeft/sc.clientWidth):0;})()}:null, /* 12/14 評価：どのホールを見ていたかも覚える */
-    y:window.scrollY||0,t:Date.now()});
+    y:window.scrollY||0,d:(typeof today==='function'?today():''),t:Date.now()});
   const save=()=>{if(restoring)return;try{localStorage.setItem(KEY,JSON.stringify(st()));}catch{}};
   const later=()=>{clearTimeout(T);T=setTimeout(save,250);};
   window.resumeSave=later;
@@ -51,7 +51,7 @@
 
   // 起動時：前回の画面を復元（ホームの「#today」で開いた時・URLに画面の指定がない時）
   const s=load();const h=(location.hash||'').slice(1);
-  if(s&&s.p&&(Date.now()-(s.t||0)<7*864e5)&&(!h||h==='today'||h===s.p)&&!(s.p==='today'&&!s.hm&&!s.yb)){
+  if(s&&s.p&&(Date.now()-(s.t||0)<7*864e5)&&!((s.hm||s.yb)&&(Date.now()-(s.t||0)>3*36e5||(s.d||'')!==(typeof today==='function'?today():'')))&&(!h||h==='today'||h===s.p)&&!(s.p==='today'&&!s.hm&&!s.yb)){
     restoring=true;
     try{
       if(s.golfR&&typeof GOLF_R!=='undefined'){GOLF_R=s.golfR;GOLF_PART=s.golfPart||'';}

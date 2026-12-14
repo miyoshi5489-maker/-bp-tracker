@@ -164,6 +164,26 @@ window.renderRunStats=async function(){
     </div>
     ${ME.pro?`<div class="text-[14px] font-bold">${ME.pro>GOAL?`あと <span class="num text-xl">${Math.round((ME.pro-GOAL)/60)}</span> 分 縮める`:'目標ペースに届いています'}</div>`:''}
   </div></div>
+  ${(()=>{const sc=curW?window.PLAN.weekSchedule(curW.mon,runs,t):null;if(!sc)return '<div class="card p-4 text-[13px] text-muted">週プランは11/30の週から始まります。</div>';
+    const pct=sc.target?Math.round(sc.doneKm/sc.target*100):0;const nx=window.PLAN.nextWeekPreview(curW.mon,runs,t);
+    const row=d=>{const run=d.done;const isT=d.d===t;const st=d.status==='done'?'<span class="text-accent font-bold">✓</span>':d.status==='today'?'<span class="chip k-genie">今日</span>':'';
+      const pl=d.plan.map(p=>`<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span><div class="whitespace-pre-line text-[11.5px] text-muted">${esc(p.detail)}　👟 ${esc(p.shoe)}</div></div>`).join('');
+      const dn=run.map(r=>`<div class="text-[12.5px]"><span class="text-accent font-bold">走った</span> <span class="num">${km1(r.runDist)}km・${paceStr(r.runTime/r.runDist)}/km${r.runHr?'・心拍'+Math.round(r.runHr):''}</span></div>`).join('');
+      const rest=!pl&&!dn?`<div class="text-[12px] text-muted">${d.blocked?'ゴルフの日（走らない）':d.status==='past'?'—':'ランはお休み'}</div>`:'';
+      return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-[4.6rem] shrink-0 whitespace-nowrap num text-[13px] font-bold">${md(d.d)}</div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
+    return `<div class="grid gap-2"><div class="flex items-baseline justify-between"><h2 class="h2">今週のラン（毎日）</h2><span class="num text-[13px] text-muted"><b class="text-fg">${km1(sc.doneKm)}</b> / ${sc.target} km（${pct}%）</span></div>
+    <div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 font-bold text-[15px]">${esc(curW.title)}</div>
+      ${bar(sc.doneKm,sc.target)}
+      <div class="mt-2">${sc.days.map(row).join('')}</div>
+      ${sc.moved.length||sc.dropped.length?`<div class="border-t border-line py-2 text-[12px] font-bold text-sand">${esc([...sc.moved.map(x=>x+'動かしました'),...sc.dropped.map(k=>k.name+'は今週は入る日がないので見送り（来週に回す）')].join('。'))}</div>`:''}
+      <div class="border-t border-line py-2 text-[12px] text-muted"><b class="text-fg">今週の量の決め方</b>　${esc(sc.adj.notes.join('。')||'予定どおり')}</div>
+      <div class="border-t border-line py-2 text-[12px] font-bold text-sand">${esc(window.PLAN.shoeNote(curW))}</div>
+      <p class="text-[11.5px] text-muted">走った記録（距離・ペース・心拍）が入るたびに、残りの日を組み直します。予定の日に走れなくても、ポイント練習（ロング・速い練習）は間を1日あけて残りの日に移します。</p></div>
+    ${nx?(()=>{const nmon=addDays(curW.mon,7);let scN=null;try{scN=window.PLAN.weekSchedule(nmon,runs,t);}catch(e){}const sun=parse(t).getDay()===0;
+      return `<div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">来週のラン：${esc(nx.w.title)}　<span class="num">${nx.target}km</span></div><div class="mt-1 text-[12px] text-muted">${esc(nx.adj.notes.join('。'))}。${sun?'今日（日曜）の時点のメニューです。今日走った分が入ると組み直します。':'日曜には毎日のメニューが開いた状態で出ます。'}</div>
+      ${scN?`<details class="mt-2" ${sun?'open':''}><summary class="cursor-pointer text-[12.5px] font-bold text-accent">来週の毎日のメニュー</summary><div class="mt-1">${scN.days.map(row).join('')}</div></details>`:''}</div>`;})():''}
+    </div>`;})()}
+
   ${predChart(MEPR,t)}${window.tstatusMe?tstatusMe(t):''}
   
   ${window.runDetailCard?runDetailCard():''}
@@ -193,25 +213,6 @@ window.renderRunStats=async function(){
   <div class="grid gap-2"><h2 class="h2">月の目標</h2>
     <div class="card divide-y divide-line px-4">${MON_GOAL.map(([k,g])=>{const v=monKm(k);return `<div class="py-2.5"><div class="flex items-baseline justify-between text-[13px]"><b>${+k.slice(5)}月 ${g}km</b><span class="num"><b>${km1(v)}</b> / ${g}km</span></div><div class="mt-1 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${Math.min(100,v/g*100)}%;background:var(--accent)"></div></div></div>`;}).join('')}</div></div>
 
-  ${(()=>{const sc=curW?window.PLAN.weekSchedule(curW.mon,runs,t):null;if(!sc)return '<div class="card p-4 text-[13px] text-muted">週プランは11/30の週から始まります。</div>';
-    const pct=sc.target?Math.round(sc.doneKm/sc.target*100):0;const nx=window.PLAN.nextWeekPreview(curW.mon,runs,t);
-    const row=d=>{const run=d.done;const isT=d.d===t;const st=d.status==='done'?'<span class="text-accent font-bold">✓</span>':d.status==='today'?'<span class="chip k-genie">今日</span>':'';
-      const pl=d.plan.map(p=>`<div><b>${esc(p.name)}</b> <span class="num text-sky">${p.km}km</span><div class="whitespace-pre-line text-[11.5px] text-muted">${esc(p.detail)}　👟 ${esc(p.shoe)}</div></div>`).join('');
-      const dn=run.map(r=>`<div class="text-[12.5px]"><span class="text-accent font-bold">走った</span> <span class="num">${km1(r.runDist)}km・${paceStr(r.runTime/r.runDist)}/km${r.runHr?'・心拍'+Math.round(r.runHr):''}</span></div>`).join('');
-      const rest=!pl&&!dn?`<div class="text-[12px] text-muted">${d.blocked?'ゴルフの日（走らない）':d.status==='past'?'—':'ランはお休み'}</div>`:'';
-      return `<div class="flex gap-3 border-t border-line py-2 first:border-0 ${isT?'rounded-xl bg-accent-soft px-2':''}"><div class="w-[4.6rem] shrink-0 whitespace-nowrap num text-[13px] font-bold">${md(d.d)}</div><div class="min-w-0 flex-1 grid gap-1">${dn}${pl}${rest}</div><div class="shrink-0">${st}</div></div>`;};
-    return `<div class="grid gap-2"><div class="flex items-baseline justify-between"><h2 class="h2">今週のラン（毎日）</h2><span class="num text-[13px] text-muted"><b class="text-fg">${km1(sc.doneKm)}</b> / ${sc.target} km（${pct}%）</span></div>
-    <div class="card p-4 text-[13px] leading-relaxed"><div class="mb-1 font-bold text-[15px]">${esc(curW.title)}</div>
-      ${bar(sc.doneKm,sc.target)}
-      <div class="mt-2">${sc.days.map(row).join('')}</div>
-      ${sc.moved.length||sc.dropped.length?`<div class="border-t border-line py-2 text-[12px] font-bold text-sand">${esc([...sc.moved.map(x=>x+'動かしました'),...sc.dropped.map(k=>k.name+'は今週は入る日がないので見送り（来週に回す）')].join('。'))}</div>`:''}
-      <div class="border-t border-line py-2 text-[12px] text-muted"><b class="text-fg">今週の量の決め方</b>　${esc(sc.adj.notes.join('。')||'予定どおり')}</div>
-      <div class="border-t border-line py-2 text-[12px] font-bold text-sand">${esc(window.PLAN.shoeNote(curW))}</div>
-      <p class="text-[11.5px] text-muted">走った記録（距離・ペース・心拍）が入るたびに、残りの日を組み直します。予定の日に走れなくても、ポイント練習（ロング・速い練習）は間を1日あけて残りの日に移します。</p></div>
-    ${nx?(()=>{const nmon=addDays(curW.mon,7);let scN=null;try{scN=window.PLAN.weekSchedule(nmon,runs,t);}catch(e){}const sun=parse(t).getDay()===0;
-      return `<div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">来週のラン：${esc(nx.w.title)}　<span class="num">${nx.target}km</span></div><div class="mt-1 text-[12px] text-muted">${esc(nx.adj.notes.join('。'))}。${sun?'今日（日曜）の時点のメニューです。今日走った分が入ると組み直します。':'日曜には毎日のメニューが開いた状態で出ます。'}</div>
-      ${scN?`<details class="mt-2" ${sun?'open':''}><summary class="cursor-pointer text-[12.5px] font-bold text-accent">来週の毎日のメニュー</summary><div class="mt-1">${scN.days.map(row).join('')}</div></details>`:''}</div>`;})():''}
-    </div>`;})()}
 
   <div class="grid gap-2"><h2 class="h2">週ごとのプラン（本番まで）</h2>
     <div class="card p-4 text-[13px] leading-relaxed"><div class="font-bold">${S3.on?`✓ 3時間30分プランに切り替え済み（${+S3.from.slice(5,7)}/${+S3.from.slice(8)}の週から）`:'3時間30分プランへの切り替え'}</div>
@@ -247,7 +248,7 @@ window.renderRunStats=async function(){
   <div class="grid gap-2"><h2 class="h2">最近のラン</h2>
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${runs.slice(-8).reverse().map(r=>`<tr class="border-t border-line first:border-0"><td class="px-3 py-2">${md(r.date)}</td><td class="num py-2 text-right font-bold">${km1(r.runDist)}km</td><td class="num py-2 text-right">${fmtT(r.runTime)}</td><td class="num py-2 text-right">${paceStr(pace(r))}</td><td class="num px-3 py-2 text-right">${r.runHr||'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">Garminで走ると自動で入ります。このページを開くと、Garminの取り込みもすぐ始めます（1〜2分）。</p></div>`;
-  el.insertAdjacentHTML('afterbegin',gsBar());gsAuto();
+  el.insertAdjacentHTML('beforeend',gsBar());gsAuto(); // 12/14 評価：道具の操作（取り込み）は一番下へ
 };
 // ── Garminの取り込みを「今すぐ」動かす（GitHubの自動実行は数時間おくれることがあるため）。
 //    GitHubの鍵（この端末だけに保存・Actionsの実行だけできるもの）でワークフローを動かし、1〜2分後に記録を読み直す
@@ -270,7 +271,7 @@ window.gsRun=async function(manual){const tk=gsTok();if(!tk){if(manual){gsMsg('�
   for(const w of [45,30,30,30,30,30]){await new Promise(r=>setTimeout(r,w*1000));await getRecs(true);const now=(window.RUN_FRIENDS_LIVE||{}).at;if(now&&now!==before){GS.busy=false;GS.msg='取り込みました';if(typeof CUR!=='undefined'&&CUR==='runstats')window.renderRunStats();setTimeout(()=>{GS.msg='';},8000);return;}}
   GS.busy=false;gsMsg('まだ終わっていません。少ししてから開き直してください');};
 // 自動の取り込みは1時間に1回（GitHub Actionsが自分で次の回を予約）。鍵がなくても待てば入る
-function gsNext(){const n=new Date();const m=n.getMinutes();const t=new Date(n.getTime()+((m<10?10-m:70-m)*60000));const hm=t.toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'});return `毎時10分ごろに自動で取り込みます（仲間とゴルフは毎日20時すぎ）。次は${hm}ごろ`;}
+function gsNext(){const n=new Date();const m=n.getMinutes();const t=new Date(n.getTime()+((m<23?23-m:83-m)*60000));const hm=t.toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'});return `毎時23分ごろに自動で取り込みます（仲間とゴルフは毎日20時すぎ）。次は${hm}ごろ`;}
 function gsMsg(m){GS.msg=m;const e=$('gs-msg');if(e)e.textContent=m;}
 // ページを開いた時：前の取り込みから20分以上たっていたら、自動で今すぐ取り込む（鍵がある時だけ）
 function gsAuto(){if(!gsTok()||GS.busy)return;let last=0;try{last=+localStorage.getItem(GS_LAST)||0;}catch{}if(Date.now()-last>20*60*1000)gsRun(false);}

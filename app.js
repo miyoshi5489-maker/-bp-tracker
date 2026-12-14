@@ -7,8 +7,8 @@ const SUPABASE_KEY='sb_publishable_6nSJ-7MfHwr4e2p2Esgp8A_0BTGPODN';
 const SB_HEADERS={'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY};
 
 const {ROUND,ROUNDS,nextRound,RACE,PHASES,PACE,planFor:planForAll,plannedKm,longRuns}=window.PLAN;
-// ゴルフとランニング専用：筋トレ・ピラティスの予定は出さない
-const planFor=d=>{const p=planForAll(d);return {...p,items:(p.items||[]).filter(i=>!['gym','pilates'].includes(i.kind))};};
+// ピラティスの予定は出さない（筋トレは12/14の評価で「今日」に出すようにした：毎朝の通知だけが頼りだった）
+const planFor=d=>{const p=planForAll(d);return {...p,items:(p.items||[]).filter(i=>i.kind!=='pilates')};};
 const {pad,ymd,parse,addDays,diffDays,mondayOf,today}=window.PLAN.util;
 const DOW=['日','月','火','水','木','金','土'];
 const $=id=>document.getElementById(id);
@@ -209,10 +209,11 @@ function itemRow(it,a,withAction,d){
     if(it.routine)act=`<button class="btn-sm" onclick="show('golf',{routine:'${it.routine}${it.part?':'+it.part:''}'})">メニュー</button>`;
     else if(['run','gym','pilates','event'].includes(it.kind)&&d&&d<=today())act=`<button class="btn-sm" onclick="actOpen('${d}')">記録</button>`;
   }
-  return `<div class="flex items-start gap-3 py-2.5">
+  const det=it.detail?(String(it.detail).length>60?`<details class="text-[13px] text-muted"><summary class="cursor-pointer list-none py-0.5 font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div></details>`:`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):'';
+  return `<div class="grid items-start gap-x-2 gap-y-1 py-2.5" style="grid-template-columns:auto minmax(0,1fr) auto">
     <div class="pt-0.5">${chip(it.kind)}</div>
-    <div class="min-w-0 flex-1"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
-      ${it.detail?`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`:''}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>
+    <div class="min-w-0"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
+      ${det}${it.extra?`<div class="text-[13px] font-bold text-sand">${esc(it.extra)}</div>`:''}</div>
     <div class="flex shrink-0 items-center gap-2">${statusMark(st)}${act}</div></div>`;
 }
 function dayCard(s,a,opts){
@@ -292,6 +293,8 @@ async function renderToday(){
   const st=streakDays(bd);const wd=weekDone(bd,mon);
   const tm=addDays(t,1);
   el.innerHTML=`
+  ${(()=>{const V=typeof condVerdict==='function'?condVerdict():null;return V?`<button class="card w-full p-4 text-left" onclick="show('cond')"><div class="flex items-baseline justify-between"><span class="lbl">ゆうべの体調</span><span class="text-[11px] text-muted">くわしく ›</span></div><div class="text-[22px] font-bold" style="color:${V.go[1]}">${esc(V.go[0])}</div><div class="text-[12.5px] text-muted">${V.out.slice(0,2).map(x=>esc(x[1])).join('・')}</div></button>`:'';})()}
+  <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今日やること</h2><span class="text-[12px] text-muted">${md(t)}</span></div>${dayCard(t,dayActual(bd[t]),{action:true})}</div>
   ${(()=>{const rb=nr&&typeof ROUND_BASE==='function'?(ROUND_BASE(nr)||{}):{};const tg=rb.target||'';
     const L=typeof D300_LOG!=='undefined'?D300_LOG:[];const best=L.reduce((m,x)=>Math.max(m,x.best||0),0);const goal=280;const pct=best?Math.min(100,Math.round(best/goal*100)):0;
     const words=['小さな積み重ねが、スコアを連れてくる。','今日の1回が、本番の1打になる。','余裕は、準備から生まれる。','昨日の自分を1つだけ超える。'];
@@ -302,11 +305,10 @@ async function renderToday(){
         ${best?`<div class="grid gap-1.5"><div class="flex items-baseline justify-between text-[12px] font-bold"><span>ドライバー最高 <b class="num text-base">${best}y</b></span><span class="opacity-85">今月の目標 ${goal}y まで あと${Math.max(0,Math.round((goal-best)*10)/10)}y</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`:''}
       </div></div>`;})()}
   <div class="grid grid-cols-3 gap-2.5">
-    <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-pop-soft text-base">🔥</div><div class="num text-2xl font-semibold leading-tight">${st}<span class="text-xs text-muted"> 日</span></div><div class="lbl">連続で記録</div></div>
-    <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-base">💪</div><div class="num text-2xl font-semibold leading-tight">${wd.done}<span class="text-xs text-muted"> / ${wd.plan}</span></div><div class="lbl">今週やった日</div></div>
+    <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-pop-soft text-base">🔥</div><div class="num text-2xl font-semibold leading-tight">${st}<span class="text-xs text-muted"> 日</span></div><div class="lbl">連続で動いた日</div></div>
+    <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-base">💪</div><div class="num text-2xl font-semibold leading-tight">${wd.done}<span class="text-xs text-muted"> / ${wd.plan}</span></div><div class="lbl">今週 動いた日</div></div>
     <div class="card p-3 text-center"><div class="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-accent2-soft text-base">🏃</div><div class="num whitespace-nowrap text-xl font-semibold leading-tight">${km1(wAct)}<span class="text-xs text-muted"> / ${wPlan}</span></div><div class="lbl">今週のラン km</div></div>
   </div>
-  ${(()=>{const mi=p.items.find(i=>i.kind==='mob');return mi?`<div class="card px-4 py-1">${itemRow(mi,null,true,t)}</div>`:'';})()}
   ${sleepCard(t)}
   ${wellCard(t)}
   ${m>=0?`<div class="card flex items-center gap-3 p-3.5"><div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-xl">🏅</div><div class="min-w-0 flex-1"><div class="lbl">篠山マラソン 3/7（日）</div><div class="text-[12px] text-muted">目標 3時間30分切り</div></div><div class="text-right"><span class="num text-3xl font-semibold text-sky">${m}</span><span class="text-sm text-muted"> 日</span></div></div>`:''}
