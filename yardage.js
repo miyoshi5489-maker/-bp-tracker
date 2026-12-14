@@ -251,7 +251,7 @@ function drawYardageBook(){
   let el=$('yb');if(!el){el=document.createElement('div');el.id='yb';document.body.appendChild(el);document.body.style.overflow='hidden';document.body.classList.add('yb-open');}
   const mob=window.innerWidth<700;el.classList.toggle('yb-m',mob);const dayv=ybMode()==='day';el.classList.remove('yb-dayv');const keepX=mob&&el.querySelector('.yb-screen')?el.querySelector('.yb-screen').scrollLeft:0;
   el.innerHTML=`<div class="yb-bar">
-    <button class="btn-sm" onclick="closeYardageBook()">✕ 閉じる</button>
+    <button class="btn-sm !min-h-[44px]" onclick="closeYardageBook()">✕ 閉じる</button>
     ${x0.plans?`<div class="seg !p-0.5 text-[12px]"><button class="${YB.plan?'':'on'} !min-h-[44px] !px-2" onclick="YB.plan='';drawYardageBook()">100切り</button>${Object.entries(x0.plans).map(([k,P])=>`<button class="${YB.plan===k?'on':''} !min-h-[44px] !px-2" onclick="YB.plan='${k}';drawYardageBook()">${P.name}</button>`).join('')}</div>`:''}
     <div class="seg !p-0.5 text-[12px]"><button class="${ybMode()==='day'?'on':''} !min-h-[44px] !px-2" onclick="ybSetMode('day')">当日</button><button class="${ybMode()==='day'?'':'on'} !min-h-[44px] !px-2" onclick="ybSetMode('full')">詳しく</button></div>
     <button class="btn !min-h-[38px] !px-3" onclick="window.print()">🖨 印刷</button></div>
@@ -260,7 +260,7 @@ function drawYardageBook(){
    ${mob?`<div class="yb-jump"><button class="yb-jc" data-i="0" onclick="ybGo(0)">表紙</button>${order.map((h,k)=>`<button class="yb-jp${h[1]}" data-i="${k+1}" onclick="ybGo(${k+1})">${h[0]}</button>`).join('')}<button class="yb-js" data-i="${SI}" onclick="ybGo(${SI})">スコア</button></div>`:''}
    <div class="yb-screen">${[`<div class="yb-card yb-combo">${cards[0].replace('class="yb-card yb-mag"','class="yb-mag"')}${cards[1].replace('class="yb-card yb-cover"','class="yb-cover yb-cover-in"')}</div>`,...cards.slice(2)].join('')}</div>
    <div class="yb-print">${sheets.map(c=>`<div class="yb-sheet">${c.join('')}<i class="yb-cut-v"></i><i class="yb-cut-h"></i></div>`).join('')}</div>`;
-  if(dayv)el.classList.add('yb-dayv');if(typeof gpsDraw==='function')gpsDraw();
+  if(dayv)el.classList.add('yb-dayv');if(typeof gpsDraw==='function')gpsDraw();if(typeof gpsResume==='function')gpsResume();
   if(typeof jpWalk==='function')jpWalk(el);
   if(mob){const sc=el.querySelector('.yb-screen');sc.scrollLeft=keepX;const mark=()=>{const i=Math.round(sc.scrollLeft/sc.clientWidth);el.querySelectorAll('.yb-jump button').forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle('on',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'});});};sc.onscroll=()=>{clearTimeout(sc._t);sc._t=setTimeout(mark,80);};mark();}
   const fit=()=>{const sc=el.querySelector('.yb-screen');if(!sc||mob)return;const pw=YB_CARD_W*96/25.4;sc.style.zoom=Math.min(1.4,(el.clientWidth-16)/pw);};fit();

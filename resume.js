@@ -7,7 +7,7 @@
   const st=()=>({p:typeof CUR!=='undefined'?CUR:'today',golfR:typeof GOLF_R!=='undefined'?GOLF_R:null,golfPart:typeof GOLF_PART!=='undefined'?GOLF_PART:'',
     roundOpen:typeof ROUND_OPEN!=='undefined'?ROUND_OPEN:null,
     hm:(typeof HM!=='undefined'&&HM&&document.getElementById('holemap'))?{date:HM.date,no:HM.no,view:HM.view,src:HM.src||0,z:HM.z||1,pos:(()=>{const s=document.getElementById('hm-scroll');return s?[s.scrollLeft,s.scrollTop]:null;})()}:null,
-    yb:(typeof YB!=='undefined'&&YB&&document.getElementById('yb'))?{date:YB.date,plan:YB.plan||'',top:(document.getElementById('yb')||{}).scrollTop||0}:null,
+    yb:(typeof YB!=='undefined'&&YB&&document.getElementById('yb'))?{date:YB.date,plan:YB.plan||'',top:(document.getElementById('yb')||{}).scrollTop||0,hole:(()=>{const sc=document.querySelector('#yb .yb-screen');return sc&&sc.clientWidth?Math.round(sc.scrollLeft/sc.clientWidth):0;})()}:null, /* 12/14 評価：どのホールを見ていたかも覚える */
     y:window.scrollY||0,t:Date.now()});
   const save=()=>{if(restoring)return;try{localStorage.setItem(KEY,JSON.stringify(st()));}catch{}};
   const later=()=>{clearTimeout(T);T=setTimeout(save,250);};
@@ -67,7 +67,7 @@
       }else if(s.yb&&typeof openYardageBook==='function'){
         openYardageBook(s.yb.date);if(YB){YB.plan=s.yb.plan||'';drawYardageBook();}
         history.pushState&&history.pushState({ov:'yb',p:s.p},'',location.hash);
-        setTimeout(()=>{const e=document.getElementById('yb');if(e)e.scrollTop=s.yb.top||0;},400);
+        setTimeout(()=>{const e=document.getElementById('yb');if(e)e.scrollTop=s.yb.top||0;const sc=document.querySelector('#yb .yb-screen');if(sc&&s.yb.hole>0&&sc.clientWidth)sc.scrollLeft=s.yb.hole*sc.clientWidth;},400);
       }
       if(s.y&&!s.hm&&!s.yb)goY(s.y);else if(s.y)ovY=s.y;
     }catch(e){}setTimeout(fin,900);},500);

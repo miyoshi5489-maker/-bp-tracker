@@ -4,10 +4,12 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const ctx={console,Math,Date,JSON,Number,String,Object,Array,Set,Map,RegExp,parseInt,parseFloat,isNaN,isFinite,
   window:{},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},
-  document:{addEventListener(){},createElement:()=>({}),createElementNS:()=>({setAttribute(){}}),querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null},
+  GPSEL:{innerHTML:''},
+  document:{addEventListener(){},createElement:()=>({}),createElementNS:()=>({setAttribute(){}}),querySelectorAll:()=>[],querySelector:()=>null,
+    getElementById(id){return id==='yb-gps'?ctx.GPSEL:null;}},
   navigator:{},addEventListener(){},setInterval(){},clearInterval(){},requestAnimationFrame(){},
   $:()=>null,esc:s=>String(s==null?'':s),today:()=>new Date().toISOString().slice(0,10)};
-vm.createContext(ctx);
+ctx.window=ctx.window||{};ctx.fetch=()=>Promise.reject(new Error('offline'));ctx.setInterval=()=>1;vm.createContext(ctx);
 for(const f of ['clubs.js','holemaps.js','hazards.js','rounds.js','yardage.js','gps.js'])vm.runInContext(R(f),ctx,{filename:f});
 const G=s=>vm.runInContext(s,ctx);
 G('buildClubs([])'); // トラックマンの組み込みの数字だけで番手表を作る
@@ -60,6 +62,23 @@ t('GPSの枠の番手の決め方（gpsClub）',()=>{
   assert.deepStrictEqual([...r(18,334,2)],['3H','作戦']);   // 番手表より遠い
   assert.deepStrictEqual([...r(1,143,2)],['7I','表']);
   assert.strictEqual(G(`gpsClub('arima',4,${H(4)},165,1,clubFor(165)).alt.c`),'5H');
+});
+// ④c GPSの枠を実際に描く（12/14：コメントが行の続きを消して ReferenceError になった版を一度公開したので、描けることを機械で見る）
+t('GPSの枠が本当に描ける（1打目・2打目・手で固定）',()=>{
+  G(`YB={date:'2026-12-15',plan:'',hole:null};GPS.on=true;GPS.acc=8;GPS.hole=null;GPS.manual=null;`);
+  const draw=pos=>{G(`GPS.hole=null;GPS.manual=null;GPS._cand=null;GPS.pos=${pos};gpsUpdate();`);return String(G('GPSEL.innerHTML'));}; // ホールの行き来止めを通さず、その場所の表示だけを見る
+  const tee=draw('HOLE_GPS.arima["1"].t');
+  assert.ok(/📍 1番/.test(tee),'1番と出ない');
+  assert.ok(/ホール 383y/.test(tee)&&/1打目は/.test(tee)&&/ドライバー/.test(tee),'ティーで「ホール◯y → 1打目は ドライバー」が出ない：'+tee.slice(0,200));
+  const mid=draw('(()=>{const h=HOLE_GPS.arima["9"],t=h.t,g=h.g[1],k=240/400;return [t[0]+(g[0]-t[0])*k,t[1]+(g[1]-t[1])*k];})()');
+  assert.ok(/高低差\+15y/.test(mid),'9番の2打目に高低差+15yが出ない');
+  assert.ok(/作戦：/.test(mid)&&/58°/.test(mid),'9番の2打目に「作戦：58°で刻む」が出ない：'+mid.slice(0,200));
+  const six=draw('HOLE_GPS.arima["6"].t');
+  assert.ok(/谷/.test(six)&&!/池/.test(six),'6番は「谷」であって「池」ではない：'+six.slice(0,220));
+  const man=draw('HOLE_GPS.arima["5"].t');void man;
+  G('GPS.manual=5;gpsUpdate();');
+  assert.ok(/手で固定/.test(String(G('GPSEL.innerHTML'))),'手で固定の表示が出ない');
+  G('GPS.manual=null;GPS.on=false;GPS.pos=null;');
 });
 // ⑤ 高低差：作戦の文の「上りで約Ny長い」と HOLE_ELEV が同じ数字
 t('高低差：作戦の文と HOLE_ELEV が同じ数字',()=>{
