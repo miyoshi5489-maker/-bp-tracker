@@ -29,6 +29,12 @@
   /* 12/15 評価：丸いタブ（30日/90日/1年・物差し・体調の期間など）が高さ22〜27pxで指で押せなかった */
   /* ランナーカード・スイングカードのランク文字（ライトは暗め・ダークは明るめ） */
   .pill{@apply inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-bold transition active:scale-[.97]}
+  /* オンオフのスイッチ（12/15 洋平さん「オンオフで消せるように」）。押す所は44px、見た目の帯は46×26px */
+  .swt{@apply inline-flex min-h-[44px] w-[52px] shrink-0 items-center justify-center transition focus-visible:ring-2 focus-visible:ring-accent active:scale-[.97]}
+  .swt i{position:relative;display:block;width:44px;height:26px;border-radius:999px;border:2px solid var(--muted);background:var(--field);transition:background .15s,border-color .15s}
+  .swt i::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--muted);transition:left .15s,background .15s}
+  .swt[aria-checked="true"] i{border-color:var(--accent);background:var(--accent)}
+  .swt[aria-checked="true"] i::after{left:21px;background:var(--surface)}
   .seg{@apply flex gap-1 rounded-2xl bg-line p-1 text-sm font-bold}
   .seg button{@apply min-h-[44px] flex-1 whitespace-nowrap rounded-xl px-1 py-2 text-muted transition}
   .seg button.on{@apply text-white shadow-sm;background:linear-gradient(135deg,var(--grad-a),var(--grad-b))}

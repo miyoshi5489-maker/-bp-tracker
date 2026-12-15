@@ -155,6 +155,21 @@ t('ヤーデージブックのホールの行がホールマップと同じ',()=
   /* 中に字を入れたので、ホール番号は data-n で見つける（textContent だと「1ミドル」になる） */
   assert.ok(/dataset\.n/.test(R('gps.js'))&&/dataset\.n/.test(R('yardage.js')),'ホール番号を文字から読んでいる');
 });
+// ⑨ ゴルフ場マップ：行った所が新しい順・スイッチでオフにすると数えないが行は残る（12/15 洋平さんの指示）
+t('ゴルフ場マップが新しい順で、オンオフで数を外せる',()=>{
+  vm.runInContext(R('gmap.js'),ctx,{filename:'gmap.js'});
+  G(`GMAP_PREFS=[['28','兵庫','M0 0']];GM_DATA={'28':[['有馬カンツリー倶楽部',0,0,'神戸市北区','',''],['宝塚クラシックゴルフ倶楽部',0,0,'宝塚市','',''],['三田ゴルフクラブ',0,0,'三田市','',''],['ヤシロカントリークラブ',0,0,'加東市','',''],['妙見富士カントリークラブ',0,0,'川西市','',''],['東条湖カントリー倶楽部',0,0,'加東市','','']]};window.GMAP_USER={v:{},x:{}};`);
+  const dates=()=>G('(()=>{const V=gmVisits([]);return Object.keys(V).filter(n=>V[n].d.length).sort((a,b)=>gmSortKey(V[a])<gmSortKey(V[b])?1:-1).map(n=>V[n].d[V[n].d.length-1]);})()');
+  const d=dates();assert.ok(d.length>=3,'行ったゴルフ場が少なすぎる');
+  d.forEach((x,i)=>{if(i)assert.ok(d[i-1]>=x,`新しい順になっていない：${d[i-1]} のあとに ${x}`);});
+  const k=()=>G('Object.values(gmVisits([])).filter(gmPlayed).length');
+  const before=k();const name=G('(()=>{const V=gmVisits([]);return Object.keys(V).find(n=>V[n].d.length);})()');
+  G(`window.GMAP_USER={v:{},x:{${JSON.stringify(name)}:1}}`);
+  assert.strictEqual(k(),before-1,'オフにしても制覇の数が減らない');
+  assert.ok(G(`gmHasRec(gmVisits([])[${JSON.stringify(name)}])`),'オフにしたら行ごと消えてしまう（戻せない）');
+  assert.ok(/aria-checked="false"/.test(G('gmPrefHtml("28",gmVisits([]))')),'オフのスイッチが出ていない');
+  G('window.GMAP_USER={v:{},x:{}}');assert.strictEqual(k(),before,'オンに戻しても数が戻らない');
+});
 // ⑦ sw.js の版：JSを変えたのに版が前のコミットのままなら止める
 t('sw.js の版が前のコミットより上がっている',()=>{
   const cp=require('child_process'),cwd=path.join(__dirname,'..');
