@@ -216,6 +216,8 @@ function kneeCard(t){const v=kneeGet(t);const n7=[...Array(7)].map((_,i)=>kneeGe
     <div class="mt-2 grid gap-1" style="grid-template-columns:repeat(6,1fr)">${[...Array(11)].map((_,i)=>`<button class="rounded-lg text-[13px] font-bold" style="min-height:44px;background:${v===i?(i<=3?'var(--accent)':'var(--warn)'):'var(--line)'};color:${v===i?'#fff':'inherit'}" onclick="kneeSet('${t}',${i})">${i}</button>`).join('')}</div>
     <p class="mt-2 text-[11.5px] text-muted">${msg}</p></div>`;}
 function mobToggle(d){const k='mobdone:'+d;try{localStorage.getItem(k)==='1'?localStorage.removeItem(k):localStorage.setItem(k,'1');}catch(e){}const y=scrollY;show(CUR);setTimeout(()=>scrollTo(0,y),0);}
+function vidList(v){return `<div class="pt-2"><div class="font-bold text-ink">▶ 動画で見る（押すとここで再生）</div>${v.map(([t,id])=>`<div><button class="pill w-full justify-start text-left" onclick="vidToggle(this,'${id}')">▶ ${esc(t)}</button><div class="vbox"></div></div>`).join('')}</div>`;}
+function vidToggle(b,id){const box=b.nextElementSibling;if(box.innerHTML){box.innerHTML='';return;}document.querySelectorAll('.vbox').forEach(x=>x.innerHTML='');box.innerHTML=`<div class="my-1 overflow-hidden rounded-xl bg-black" style="aspect-ratio:16/9"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&autoplay=1" class="h-full w-full" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><a class="text-[12px] text-accent underline" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">YouTubeで開く</a>`;}
 function itemRow(it,a,withAction,d){
   const mobK=it.kind==='mob'&&d?'mobdone:'+d:null;let mobOn=false;if(mobK){try{mobOn=localStorage.getItem(mobK)==='1';}catch(e){}}
   const st=mobK?(mobOn?'done':null):a?itemDone(it,a):null;
@@ -225,7 +227,7 @@ function itemRow(it,a,withAction,d){
     if(it.routine)act=`<button class="btn-sm" onclick="show('golf',{routine:'${it.routine}${it.part?':'+it.part:''}'})">メニュー</button>`;
 
   }
-  const det=it.detail?(String(it.detail).length>60?`<details class="text-[13px] text-muted"><summary class="flex min-h-[44px] cursor-pointer list-none items-center font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div></details>`:`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):'';
+  const det=it.detail?(String(it.detail).length>60?`<details class="text-[13px] text-muted"><summary class="flex min-h-[44px] cursor-pointer list-none items-center font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div>${it.vids?vidList(it.vids):''}</details>`:`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):'';
   return `<div class="grid items-start gap-x-2 gap-y-1 py-2.5" style="grid-template-columns:auto minmax(0,1fr) auto">
     <div class="pt-0.5">${chip(it.kind)}</div>
     <div class="min-w-0"><div class="font-bold leading-snug">${esc(it.label)}${it.km?` <span class="num text-sm text-sky">${it.km}km</span>`:''}</div>
