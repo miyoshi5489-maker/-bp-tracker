@@ -173,8 +173,9 @@ function roundList(recs){
     ['course','time','tee','members','plan','memo','link'].forEach(k=>{if(e[k])o[k]=e[k];});
     if(parseInt(e.target))o.target=parseInt(e.target);
     if(parseInt(e.stars)||parseFloat(e.cr))o.diff={...(b.diff||{}),...(parseInt(e.stars)?{stars:parseInt(e.stars)}:{}),...(parseFloat(e.cr)?{cr:parseFloat(e.cr)}:{})};
-    if(parseInt(e.score))o.result={...(b.result||{}),score:parseInt(e.score),putts:0};
-    {const hs=String(e.holes||'').split(/[\s,、・]+/).map(v=>parseInt(v)).filter(v=>v>0);if(hs.length===18){const out=hs.slice(0,9).reduce((a,b)=>a+b,0),inn=hs.slice(9).reduce((a,b)=>a+b,0);o.result={...(o.result||b.result||{}),holes:hs,out,in:inn,score:(o.result&&o.result.score)||out+inn};}}
+    const fixed=b.builtin&&b.result&&(b.result.holes||[]).length===18; /* スコア表どおりに入れた結果（18ホールそろい）は、保存した数字や時計の数字で上書きしない（12/15 有馬：時計の117が119を消していた） */
+    if(parseInt(e.score)&&!fixed)o.result={...(b.result||{}),score:parseInt(e.score),putts:0};
+    if(!fixed){const hs=String(e.holes||'').split(/[\s,、・]+/).map(v=>parseInt(v)).filter(v=>v>0);if(hs.length===18){const out=hs.slice(0,9).reduce((a,b)=>a+b,0),inn=hs.slice(9).reduce((a,b)=>a+b,0);o.result={...(o.result||b.result||{}),holes:hs,out,in:inn,score:(o.result&&o.result.score)||out+inn};}}
     m[d]=o;});
   const byDay = new Map();
   for (const card of window.GARMIN_GOLF?.rounds || []) {
@@ -199,6 +200,7 @@ function roundList(recs){
     for (const entry of record.exercises || []) {
       if (entry.kind !== 'round' || !(num(entry.score) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(record.date)) continue;
       const round = m[record.date] ||= {date:record.date, course:entry.course || ''};
+      if (round.builtin && (round.result?.holes || []).length === 18) { if (num(entry.putts) > 0 && !round.result.putts) round.result = {...round.result, putts:num(entry.putts)}; continue; }
       round.result = {...round.result, score:num(entry.score), putts:num(entry.putts)};
     }
   }
