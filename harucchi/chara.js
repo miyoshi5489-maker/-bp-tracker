@@ -90,6 +90,7 @@ const POM_MOSS=new Set(['ko','sp','me','mt']);
 // 12/14 春の姿（3〜5月のこども）・お誕生日（生まれて30・100・365日）の絵があるタイプ
 const POM_SPR=new Set(['ko','sp','me','mt']),POM_BD=new Set(['ko','sp','me','mt']);window.POM_SPR=POM_SPR;window.POM_BD=POM_BD;
 const POM_SUM=new Set(['ko','sp','me','mt']),POM_SHELL=new Set(['ko','sp','me','mt']);window.POM_SUM=POM_SUM;window.POM_SHELL=POM_SHELL;   // 12/14 夏の姿・ぬけがら
+const POM_POL=new Set(['ko','sp','me','mt']),POM_LATE=new Set(['ko','sp','me','mt']),POM_FULL=new Set(['ko','sp','me','mt']);window.POM_POL=POM_POL;window.POM_LATE=POM_LATE;window.POM_FULL=POM_FULL;const POM_PB=new Set(['ko','sp','me','mt']),POM_SUN=new Set(['ko','sp','me','mt']),POM_LONELY=new Set(['ko','sp','me','mt']);window.POM_PB=POM_PB;window.POM_SUN=POM_SUN;window.POM_LONELY=POM_LONELY;const POM_HILL=new Set(['ko','sp','me','mt']),POM_WORN=new Set(['ko','sp','me','mt']);window.POM_HILL=POM_HILL;window.POM_WORN=POM_WORN;   /* 12/15 花粉・夜ふかし・食べすぎ */
 function pomImg(o){
   const st=o.stage||0,m=o.mood||'normal',size=o.size||120,t=POM[o.kind]?o.kind:'ko';
   let file,extra='',cls='hc-bob',tf='';
@@ -101,9 +102,17 @@ function pomImg(o){
     else if(o.moss&&st===3&&m!=='sleep'&&POM_MOSS.has(t)){file=t+'_l3x';cls='hc-slow';}   // きのこ・苔：サボりのおとなが7日走らない
     else if(o.kinen&&POM_K[o.kinen]&&POM_K[o.kinen].has(t)&&m!=='sleep'){file=t+'_'+o.kinen;cls='hc-jump';}   // 記念の姿：その距離を初めて走った日から3日間
     else if(o.legend&&st===4&&m!=='sleep'){file=t+'_x4';cls='hc-jump';}   // 伝説の姿：目標タイムでフル完走
+    else if(o.full&&st===2&&m!=='sleep'&&POM_FULL.has(t)){file=t+'_full';cls='hc-slow';}   /* 食べすぎ：ぽっちゃりが5日続いたこども */
     else if(m==='sleep'){file=st>=3&&POM_MOOD.has(file+'_sleep')?file+'_sleep':t+'_sleep';cls='';}
     else if(st>=3&&m==='tired'&&POM_MOOD.has(file+'_tired')){file+='_tired';cls='hc-slow';}   // おとな・完全体のつかれ（絵があるものだけ）
     else if(o.heal&&st>=2){file=t+'_heal';cls='hc-bob';}   // 病み上がり：おやすみモード明けの3日間
+    else if(o.lonely&&st===2&&POM_LONELY.has(t)){file=t+'_lonely';cls='hc-slow';}   /* さみしんぼ：仲間がだれも3日走っていない（こども） */
+    else if(o.worn&&st===2&&POM_WORN.has(t)){file=t+'_worn';cls='hc-jump';}   /* ぼろぼろシューズ：合計300kmごとに3日間（こども） */
+    else if(o.hill&&st===2&&POM_HILL.has(t)){file=t+'_hill';cls='hc-slow';}   /* 坂でへろへろ：坂の多いランの日と次の日（こども） */
+    else if(o.sun&&st===2&&POM_SUN.has(t)){file=t+'_sun';cls='hc-jump';}   /* 日焼け：夏に長く走った日と次の日（こども） */
+    else if(o.pb&&st===2&&POM_PB.has(t)){file=t+'_pb';cls='hc-jump';}   /* 自己ベストのドヤ顔（こども） */
+    else if(o.late&&st===2&&POM_LATE.has(t)){file=t+'_late';cls='hc-slow';}   /* 夜ふかし：前の日に23時以降に走った（こども） */
+    else if(o.pol&&st===2&&m==='tired'&&POM_POL.has(t)){file=t+'_pol';cls='hc-slow';}   /* 花粉：2〜4月のつかれのこども */
     else if(o.bd&&st===2&&POM_BD.has(t)){file=t+'_bd';cls='hc-jump';}   // お誕生日（こども）
     else if(o.sore&&st===2&&m!=='fat'&&POM_MOSS.has(t)){file=t+'_sore';cls='hc-slow';}   // 筋肉痛：前の日に15km以上走った（こども）
     else if(o.spr&&st===2&&(m==='normal'||m==='happy')&&POM_SPR.has(t)){file=t+'_spr';cls=m==='happy'?'hc-jump':'hc-bob';}   // 春の姿：3〜5月
@@ -114,6 +123,7 @@ function pomImg(o){
     else if(m==='tired'){cls='hc-slow';extra='<span class="hc-fx" style="right:4%;top:8%">💦</span>';}
     else if(m==='happy'){cls='hc-jump';extra='<span class="hc-fx" style="left:0;top:4%">✨</span><span class="hc-fx" style="right:0;top:20%">✨</span>';}}
   if(o.shell&&st===4&&!o.shellOnly&&POM_SHELL.has(t))extra+=`<img src="img/${t}_shell.png" alt="ぬけがら" draggable="false" style="position:absolute;left:-34%;bottom:0;width:42%;opacity:.85">`;   // ぬけがら：完全体になった日から3日間、横に転がる
+  if(o.late&&st>=3&&m!=='sleep')extra+='<span class="hc-fx" style="right:2%;top:2%">💤</span>';   /* おとな以上の夜ふかし */
   if(o.bd&&st>=3&&m!=='sleep')extra+='<span class="hc-fx" style="left:2%;top:0">🎂</span>';   // おとな以上のお誕生日
   return `<span class="hc-pom" style="width:${size}px;height:${size}px"><span class="${cls}" style="display:block;width:100%;height:100%"><img src="img/${file}.png" alt="${st?POM[t].name:'なぞのたまご'}" draggable="false" style="width:100%;height:100%;object-fit:contain;object-position:50% 100%;${tf}"></span>${extra}</span>`;
 }
