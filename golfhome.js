@@ -17,7 +17,7 @@ function ghVisited(){try{return JSON.parse(localStorage.getItem('golfvisit:'+tod
 function ghMark(n){const v=ghVisited();if(!v.includes(n)){v.push(n);try{localStorage.setItem('golfvisit:'+today(),JSON.stringify(v));}catch(e){}}}
 function ghNextRound(){const t=today();const L=(typeof ROUND_DEFS!=='undefined'?ROUND_DEFS:[]);
  const next=L.filter(x=>x.date>=t&&!(x.result&&x.result.score)).sort((a,b)=>a.date<b.date?-1:1)[0];
- const prev=L.filter(x=>x.result&&x.result.score&&x.date<t).sort((a,b)=>a.date<b.date?1:-1)[0];return {next,prev};}
+ const prev=L.filter(x=>x.result&&x.result.score&&x.date<=t).sort((a,b)=>a.date<b.date?1:-1)[0];return {next,prev};}
 function ghLines(){const out={};
  try{const it=planFor(today()).items.find(i=>i.routine);out.train=it?`今日：${(typeof GOLF_NAME!=='undefined'&&GOLF_NAME[it.routine])||'トレ'}`:'今日はお休み・軽く体のチェック';}catch(e){out.train='パワールーティン・ジム';}
  try{const x=SWING_POSE.find(s=>s.club==='ドライバー')||SWING_POSE[0];const v=swcSession(x,swcScale());out.swing=`総合 ${swcRank(v.total)[1]} ${v.total.toFixed(0)}`;}catch(e){out.swing='スイングカード';}
