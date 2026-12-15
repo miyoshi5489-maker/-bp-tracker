@@ -54,7 +54,7 @@ const ROUND_DEFS=[
   prep:['スタート前：①可動域の3種＋骨盤分離 片足10回＋ヒップツイスト10回。','練習場（10/19まで）：5Wのティーショットを毎回20球。右寄りに構えて、左に戻る球で真ん中に落とす（今の5Wは平均13y左）。','シャンク対策：ハーフスイングで、かかと寄りに体重を乗せたまま10球。本番で出たら次の1打はハーフスイング。','アプローチ：50y・30y・10yを、クラブ1本（PWか52°）で打ち分ける。'],
   note:'ホールの形と狙いは、ショットナビのホール解説をもとにしています。マップは図なので、当日はカートのナビでも確認してください。',
  },
- {date:'2026-12-15',course:'有馬カンツリー倶楽部',time:'8:42',tee:'レギュラー（Green）6,442y・Par72',members:'2〜4名',
+ {date:'2026-12-15',course:'有馬カンツリー倶楽部',time:'8:42',tee:'レギュラー（Green）6,442y・Par72',members:'2〜4名',result:{score:119,putts:0,out:57,in:62,holes:[7,6,7,5,7,4,7,8,6,9,7,6,7,5,8,7,5,8]},/* 12/15 洋平さん：カートのスコア表の写真（時計の117は入力ちがい） */
   plan:'firstee.jp：セルフ・スループレー・GPSナビ付きカート　8,000円（前払い・カード可・昼食別）。休場日プランのためクラブハウス・ロッカー・風呂・レストランは使えない→着替えて来場。折り返しで待ち時間あり。',
   goal:'95切り',target:94,limit:94,link:'',mapKey:'arima',note:'ハンデはGDO／楽天GORAでINの7ホールが違うので「GDO/GORA」で両方載せています。ヤード・パーはGDO・楽天GORAで一致（レギュラー＝Greenティー 6,442y）。',sources:[['公式 ホール紹介（有馬カンツリー倶楽部）','https://arimacc.jp/hole'],['YouTube ゴリゴルチャンネル（2021・全18H解説）','https://www.youtube.com/watch?v=ZKDZsCEVdtQ'],['YouTube サンテレビ 必死のパッチ 前篇（2024）','https://www.youtube.com/watch?v=kSmqorFrT94'],['YouTube サンテレビ 必死のパッチ 後篇（2024）','https://www.youtube.com/watch?v=n3ccfA8TxSM'],['GDO コース情報','https://reserve.golfdigest.co.jp/golf-course/640112/course-info/'],['じゃらんゴルフ','https://golf-jalan.net/gc01933/detail/'],['楽天GORA','https://booking.gora.golf.rakuten.co.jp/guide/course_info/disp/c_id/280016']],
   diff:{stars:3,cr:71.1,par:72,yards:6442,bunkers:60,water:6,green:'ベント（9〜11月の晴天時9.0フィート）',terrain:'丘陵・適度なアップダウン',why:['コースレート71.1（レギュラー）・Par72','バンカー60・池が絡むホール6（GDO）','ほぼ全ホールでOB（左右OBが11ホール）・上りのホールが多い（ゴリゴル動画）']},
