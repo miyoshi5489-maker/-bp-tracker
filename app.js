@@ -223,7 +223,7 @@ function itemRow(it,a,withAction,d){
   if(mobK&&withAction&&d<=today())act=`<button class="btn-sm" onclick="mobToggle('${d}')">${mobOn?'取り消す':'やった'}</button>`;
   if(withAction){
     if(it.routine)act=`<button class="btn-sm" onclick="show('golf',{routine:'${it.routine}${it.part?':'+it.part:''}'})">メニュー</button>`;
-    else if(['run','gym','pilates','event'].includes(it.kind)&&d&&d<=today())act=`<button class="btn-sm" onclick="actOpen('${d}')">記録</button>`;
+
   }
   const det=it.detail?(String(it.detail).length>60?`<details class="text-[13px] text-muted"><summary class="flex min-h-[44px] cursor-pointer list-none items-center font-bold text-accent">やり方を見る ›</summary><div class="whitespace-pre-line pt-1">${esc(it.detail)}</div></details>`:`<div class="whitespace-pre-line text-[13px] text-muted">${esc(it.detail)}</div>`):'';
   return `<div class="grid items-start gap-x-2 gap-y-1 py-2.5" style="grid-template-columns:auto minmax(0,1fr) auto">
@@ -333,9 +333,8 @@ async function renderToday(){
   <div class="grid gap-2"><div class="flex items-center justify-between"><h2 class="h2">今週</h2><button class="btn-sm" onclick="show('runstats')">ランを見る</button></div>
     <div class="card grid grid-cols-7 gap-1 p-3 text-center">${days.map(d=>{const pp=planFor(d);const mk=dayMarks(bd[d],d);return `<button onclick="MONTH='${d.slice(0,7)}';MSEL='${d}';show('month')" class="grid content-start gap-0.5 rounded-2xl py-1.5 ${d===t?'today-tile':''}"><div class="text-[11px] text-muted">${DOW[parse(d).getDay()]}</div><div class="num text-sm font-semibold">${parse(d).getDate()}</div><div class="grid min-h-[34px] content-start justify-items-center gap-0.5">${mk.any?marksHtml(mk,1):`<div class="flex justify-center gap-0.5 pt-1 opacity-50">${pp.items.filter(i=>i.kind!=='off'&&!i.week).slice(0,3).map(i=>`<span class="dot" style="background:${KIND_DOT[i.kind]}"></span>`).join('')}</div>`}</div></button>`;}).join('')}</div>
     ${/* 12/15 評価：記録の入力欄がカレンダーと凡例の間に割り込み、説明が約1,000px下に離れていた。書くものは一番下に */''}
-    <div class="flex flex-wrap justify-center gap-x-3 text-[11px] text-muted"><span>🏃 ラン（km）</span><span>🏌️ 打ちっぱなし・トラックマン</span><span>⛳ ラウンド</span><span>💪 筋トレ</span><span>タップで月のカレンダー</span></div></div>
-  <div id="act-box" class="grid gap-5"></div>`;
-  if(typeof renderActual==='function')renderActual(ACT_DATE||t); // 12/14 評価：記録の入力欄（actual.js）が置き場所なしで一度も描かれていなかった
+    <div class="flex flex-wrap justify-center gap-x-3 text-[11px] text-muted"><span>🏃 ラン（km）</span><span>🏌️ 打ちっぱなし・トラックマン</span><span>⛳ ラウンド</span><span>💪 筋トレ</span><span>タップで月のカレンダー</span></div></div>`;
+  /* 12/15 洋平さん「いらんこれ」：「今日の記録をつける」の記入欄（actual.js）は「今日」に出さない。ランはGarmin、ほぐしは「やった」ボタン、ラウンドはスコア表から入る */
 }
 
 // ── ゴルフ ──

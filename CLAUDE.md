@@ -159,6 +159,9 @@
 - 押す所は `.pill`（src/input.css）で44px。色は `--warn2` を足し、固定色をやめた。`--sand` はライトで #7D5B13。
 - 390pxの実測のしかた：plan.js〜runner.js を vm で読んで renderRunStats() のHTMLを作り、index.html の head を付けて保存 → preview で測る（高さ・44px未満の数・コントラスト比）。
 
+## 記入欄は出さない（12/15 洋平さん「いらんこれ」→記入欄まるごと）
+- 「今日の記録をつける」（actual.js の renderActual・#act-box）と、メニューの行の「記録」ボタン（actOpen）は「今日」から外した。actual.js のコードは残してある。戻す時は app.js の renderToday に `<div id="act-box">` と renderActual の呼び出しを足す。
+
 ## 2回目の評価（12/15・コーチ76／使いやすさ78／コード76 → 直した）
 - **色は theme.js が index.html の `:root` を上書きする**。色を直す時は index.html ではなく `theme.js` の `tokens()`（ライト／ダークの2か所）を直す。12/15：`--sand` を 37%→29%、`--muted` を 40%→37%、`--warn2` を両方に追加。
 - 選んでいるボタンの白文字はダークで読めない（`--accent` が薄い緑）。`text-white` ではなく **`text-surface`** を使う。
