@@ -339,6 +339,8 @@ async function renderToday(){
 
 // ── ゴルフ ──
 let GOLF_R=null,GOLF_PART='';
+/* 体のチェックの記録（新しい順）。2週ごとに同じ6枚（立ち姿の正面・横・後ろ／オーバーヘッドスクワットの正面の下・横の立ち・横の下）を撮って足す */
+const BODY_CHECKS=[{d:'2026-12-15',img:'img/body/check_20261215.jpg',notes:['② 横：頭が肩より前・背中の上が丸い・手が太ももの前に垂れる＝巻き肩・猫背ぎみ（屋敷さんの①）','⑤ 立って腕を上げただけで、腕が前に傾く＝肩と胸の背骨が硬い（いちばん大事な1枚）','⑥ いちばん下で上体がほぼ水平・腕が前に落ちる＝前傾したまま沈めない→スイングの伸び上がり・骨盤が前に出る','④ 棒が傾いて右手側が下がる・ひじが曲がる＝左右差','前屈・片脚立ちも「全くできない」（本人）','優先順位：肩・胸の背骨 → 骨盤 → 足首。肩の高さの左右差・かかとはこの映像では判断できない（次は体の線が出る服・足先まで入れて撮る）']}];
 function golfData(r){if(r==='genie')return window.EX_G;if(r==='check')return window.EX_C;return [window.EX_Y[Number(r.slice(1))-1]];}
 // 11/29 洋平さんの指示：筋トレ（脚・胸・背中・肩）の日に、YouTubeのジーニー（香妻陣一朗プロ）とゴルトレ（ニューヨーク屋敷さん）から、同じ部位・飛距離に効く種目を合わせて出す
 const GENIE_SETS={
@@ -376,6 +378,7 @@ function renderGolf(req){
   const src=r==='genie'?(GENIE_SETS[GOLF_PART]?'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」とニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間':'香妻陣一朗プロ（ジーニーゴルフ）「飛距離アップする為のトレーニングルーティン」'):r==='check'?'ニューヨーク屋敷さん #72 ゴルフボディチェック':'ニューヨーク屋敷さん #72 ゴルフ専門ジムの3日間';
   $('golf-body').innerHTML=`
    <div class="grid gap-2"><div class="font-display text-2xl">${GOLF_NAME[r]}</div><div class="text-[12px] text-muted">出典：${src}。${GENIE_SETS[GOLF_PART]&&r==='genie'?'':'動画の順番どおり。'}写真はタップすると次の写真に切り替わります。</div>${parts}</div>
+   ${r==='check'?BODY_CHECKS.map(c=>`<details class="card p-3" ${c===BODY_CHECKS[0]?'open':''}><summary class="cursor-pointer font-bold">📷 ${c.d.slice(5).replace('-','/')} の記録</summary><img src="${c.img}" alt="" loading="lazy" class="mt-2 w-full rounded-xl"><ul class="mt-2 grid gap-1 text-[13px]">${c.notes.map(n=>`<li>・${esc(n)}</li>`).join('')}</ul></details>`).join(''):''}
    ${blocks.map(b=>`<div class="grid gap-3"><div class="flex flex-wrap items-baseline gap-x-3 border-b-2 border-fg pb-1"><h3 class="h2">${esc(b.b)}</h3><span class="font-mono text-xs text-muted">${esc(b.t)}</span>${b.p?`<p class="basis-full text-[13px] text-muted">${esc(b.p)}</p>`:''}</div>
     <div class="grid gap-3 sm:grid-cols-2">${b.ex.map(e=>{const c=img[e.id]||0;const on=chk.includes(e.id);const no=r==='check'?'':String(++n).padStart(2,'0');return `
      <article class="card overflow-hidden ${on?'ring-2 ring-accent':''}">
