@@ -58,3 +58,4 @@ jobs:
         with:
           path: garmin.enc
           key: garmin-enc-${{ github.run_id }}
+# 12/15 有馬のラウンドを今すぐ読む
