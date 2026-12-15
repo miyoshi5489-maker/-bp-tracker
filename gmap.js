@@ -29,8 +29,8 @@ function gmFind(name){const n=gmNorm(name);if(!n)return null;let hit=null;
 // 行った・予定のゴルフ場：{名前:{pc, d:[日付], s:[スコア], plan}}
 function gmVisits(recs){const t=today(),out={};
   const add=(name,pc,d,s,plan)=>{const o=out[name]||(out[name]={pc,d:[],s:[],plan:false,manual:false});if(d&&!o.d.includes(d))o.d.push(d);if(s)o.s.push(s);if(plan)o.plan=true;if(!o.pc)o.pc=pc;return o;};
-  try{(typeof roundList==='function'?roundList(recs):[]).forEach(x=>{if(!x.course)return;const f=gmFind(x.course);const name=f?f.c[0]:x.course;const done=x.date<t||(x.result&&x.result.score);
-    add(name,f&&f.pc,done?x.date:'',x.result&&x.result.score,!done&&x.date>=t);});}catch(e){}
+  try{(typeof roundList==='function'?roundList(recs):[]).forEach(x=>{if(!x.course)return;const f=gmFind(x.course);const name=f?f.c[0]:x.course;const done=x.date<=t||(x.result&&x.result.score); /* 当日もその日から「行った」に数える（12/15 洋平さん：コースに着いた日に記録したい） */
+    add(name,f&&f.pc,done?x.date:'',x.result&&x.result.score,!done&&x.date>t);});}catch(e){}
   Object.entries(gmUser().v||{}).forEach(([name,v])=>{const f=gmFind(name);const o=add(name,(v&&v.pc)||(f&&f.pc),v&&v.d,0,false);o.manual=true;o.d=o.d.filter(Boolean);});
   Object.values(out).forEach(o=>o.d.sort());
   return out;}
