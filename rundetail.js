@@ -44,7 +44,7 @@ function verdict(A){const out=[];
   return out;}
 /* ランごとの評価（洋平さんが「読み取って評価も入れて」と言ったラン）。日付ごと */
 window.RUN_NOTES={
-  '2026-12-17':['12/17 10km本気走リベンジ 49分34秒（50分切り）','大雨の中、いつもと違うコース（上り計102m・下り計128m、4.9〜6.4kmに30mの上り）で50分切り。12/8は6kmで中止→今日は10km走りきった。2〜9kmを4\'51"〜5\'20"でほぼそろえられた（12/8は入り4\'33"で失速）。','いちばん良かった所：9〜10kmが3\'58"（ランニング再開後はじめての3分台）。このコースは最後の2kmが下り（上り11m・下り47m）で、最後の1kmも下り33mあるので下りの助けもあるが、最後に一番速く走れた＝ペース配分が当たった証拠（洋平さん「練習の成果が出てうれしい」）。6kmの上り22mも4\'57"で耐えた。','ピッチは175〜181で、ひざ対策の172以上をずっと守れた。心拍は5kmから170台・最後186（全力の手前まで使い切った）。','これで練習ペースが「測った10km」から自動で入れ替わった：イージー6\'01"〜6\'36"、テンポ5\'06"〜5\'11"、インターバル4\'41"〜4\'46"、マラソンペース5\'21"〜5\'26"。','3時間30分プランの条件①（47分以内）にはあと2分半。次の測る機会（ハーフ 12/23〜24）までに、1月の量（週50km台）で持久力を上げるのが近道。明日はリカバリージョグ、ひざの違和感を入れてください。'],
+  '2026-12-17':['12/17 10km本気走リベンジ 49分34秒（50分切り）','大雨の中、リングロード（いつもの平谷川とは違うコース。上り計102m・下り計128m、4.9〜6.4kmに30mの上り）で50分切り。12/8は6kmで中止→今日は10km走りきった。2〜9kmを4\'51"〜5\'20"でほぼそろえられた（12/8は入り4\'33"で失速）。','いちばん良かった所：9〜10kmが3\'58"（ランニング再開後はじめての3分台）。このコースは最後の2kmが下り（上り11m・下り47m）で、最後の1kmも下り33mあるので下りの助けもあるが、最後に一番速く走れた＝ペース配分が当たった証拠（洋平さん「練習の成果が出てうれしい」）。6kmの上り22mも4\'57"で耐えた。','ピッチは175〜181で、ひざ対策の172以上をずっと守れた。心拍は5kmから170台・最後186（全力の手前まで使い切った）。','これで練習ペースが「測った10km」から自動で入れ替わった：イージー6\'01"〜6\'36"、テンポ5\'06"〜5\'11"、インターバル4\'41"〜4\'46"、マラソンペース5\'21"〜5\'26"。','3時間30分プランの条件①（47分以内）にはあと2分半。次の測る機会（ハーフ 12/23〜24）までに、1月の量（週50km台）で持久力を上げるのが近道。明日はリカバリージョグ、ひざの違和感を入れてください。'],
   '2026-12-16':['12/16 軽いジョグ＋流し5本','メニューは流し100m×3本だったが、5本実施（洋平さん）。明日の10km本気走に向けて脚を目覚めさせる目的。流しは全力の8〜9割・本数が少し多くても距離が短いので疲れは残りにくい。今夜は早めに寝て、明日の朝のアップでも流しを2本入れる。'],
  '2026-12-10':['ビルドアップ走として◎（12/10 朝）',
   '6\'15"/km・心拍142で10km。前半6kmは心拍114〜141のゆっくり、7km（5\'47"）から上げて、最後の2kmは心拍166〜174（テンポ走の強さ）。だんだん速くするビルドアップ走になっていた。',
@@ -59,11 +59,13 @@ window.RUN_NOTES={
 const rdPts=r=>(r.s||[]).filter(x=>x[4]!=null&&x[5]!=null).map(x=>[x[4],x[5],x[3]]);
 const rdD=(a,b)=>{const k=111320,dx=(a[1]-b[1])*k*Math.cos(a[0]*Math.PI/180),dy=(a[0]-b[0])*k;return Math.hypot(dx,dy);};
 function rdMatch(A,B){/* Aの点のうちBから60m以内の割合と、その時のBでの位置 */let n=0;const idx=[];for(const p of A){let best=1e9,bi=-1;for(let j=0;j<B.length;j++){const d=rdD(p,B[j]);if(d<best){best=d;bi=j;}}if(best<=60){n++;idx.push(bi);}}let inc=0,dec=0;for(let i=1;i<idx.length;i++){const d=idx[i]-idx[i-1];if(d>0&&d<15)inc++;else if(d<0&&d>-15)dec++;}return{f:A.length?n/A.length:0,dir:inc>=dec?1:-1};}
+/* 12/17 洋平さん：コースの名前。そのコースを走ったランを1本ずつ書けば、同じ道のランにも同じ名前が付く。新しいコースの名前を言われたらここに足す */
+const COURSE_NAMES={'25418549283':'リングロード','25347405842':'平谷川','25325238452':'平谷川'};
 function rdCourses(){const D=window.RUN_DETAIL;if(!D||!D.runs)return{};if(window._RDC&&window._RDC.k===D.at)return window._RDC.v;
   const L=Object.entries(D.runs).map(([k,r])=>[k,r,rdPts(r)]).filter(x=>x[2].length>=10).sort((a,b)=>a[1].d!==b[1].d?(a[1].d<b[1].d?-1:1):b[2].length-a[2].length);const C=[];const out={};
   for(const [k,r,p] of L){let hit=null;for(const c of C){const m1=rdMatch(p,c.p),m2=rdMatch(c.p,p);/* 3km未満（アップ・ダウン）は、その道の一部なら同じコースに入れる */if(m1.f>=.6&&(m2.f>=.6||p.length<30)){hit={c,dir:m1.dir};break;}}
     if(!hit&&p.length<30){out[k]={name:'短いラン',dir:1,runs:[[k,r.d,1]]};continue;}if(!hit){C.push({p,k,runs:[]});hit={c:C[C.length-1],dir:1};}hit.c.runs.push([k,r.d,hit.dir]);}
-  const nL=c=>c.runs.filter(x=>(D.runs[x[0]].km||0)>=3).length;C.sort((a,b)=>nL(b)-nL(a));C.forEach((c,i)=>{c.name=i===0&&nL(c)>1?'いつものコース':'コース'+String.fromCharCode(65+(nL(C[0])>1?i-1:i));for(const [k,d,dir] of c.runs)out[k]={name:c.name,dir,runs:c.runs};});
+  const nL=c=>c.runs.filter(x=>(D.runs[x[0]].km||0)>=3).length;C.sort((a,b)=>nL(b)-nL(a));let nx=0;C.forEach((c,i)=>{const nm=c.runs.map(x=>COURSE_NAMES[x[0]]).find(Boolean);c.name=nm||(i===0&&nL(c)>1?'いつものコース':'コース'+String.fromCharCode(65+nx++));for(const [k,d,dir] of c.runs)out[k]={name:c.name,dir,runs:c.runs};});
   window._RDC={k:D.at,v:out};return out;}
 function rdElev(h){let up=0,dn=0;for(let i=1;i<h.length;i++){const d=h[i]-h[i-1];d>0?up+=d:dn-=d;}/* 続いている上り：途中で5m以上下ったら区切る */let best=[0,0,0],lo=0,hi=0;for(let i=1;i<h.length;i++){if(h[i]>h[hi])hi=i;if(h[hi]-h[i]>5){lo=i;hi=i;}if(h[i]<h[lo]){lo=i;hi=i;}const g=h[hi]-h[lo];if(g>best[0])best=[g,lo,hi];}const n=h.length,l2=Math.max(1,n-20);let u2=0,d2=0;for(let i=l2;i<n;i++){const d=h[i]-h[i-1];d>0?u2+=d:d2-=d;}return{up:Math.round(up),dn:Math.round(dn),climb:Math.round(best[0]),cFrom:(best[1]/10).toFixed(1),cTo:(best[2]/10).toFixed(1),u2:Math.round(u2),d2:Math.round(d2),net:Math.round(h[n-1]-h[0])};}
 function routeCard(k,R){const p=rdPts(R);
