@@ -286,6 +286,8 @@ function weekTarget(mon,R){const w=runWeek(mon,R);return w?w.km:plannedKm(mon,ad
 //  ・疲れ：ゆっくりランの「心拍1拍あたりに進む距離」が直近4週より5%以上落ちた、または心拍が+5以上→量を1割減らし、テンポ走などはお休み
 const ef=r=>r.runHr>0&&r.runTime>0?(r.runDist*1000/(r.runTime/60))/r.runHr:0;
 const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+/* 12/17 洋平さん「来週も50走る」：急な増え方の上限（4週平均×1.3）を、洋平さんが決めた週だけ外す。ひざ・疲れのブレーキは残す */
+const KM_FORCE={'2026-12-21':1,'2026-12-28':1};
 function weekAdjust(mon,R,t){
   t=t||today();const w=runWeek(mon,R);const base=w?w.km:weekTarget(mon,R);const pm=addDays(mon,-7),pe=addDays(mon,-1);const notes=[];
   if(pm>t||!R.length)return {target:base,base,factor:1,notes:['先週の結果が出たら調整します'],comp:null,tired:false,longCap:150};
@@ -299,7 +301,7 @@ function weekAdjust(mon,R,t){
     else{target=Math.min(base,Math.round(Math.max(done*1.1,prevTarget*0.85)));notes.push(`${lab} ${Math.round(comp*100)}% → 75%未満なので、実績の1.1倍（${Math.round(target)}km）まで戻す`);}}
   // 急な増え方（直近4週の平均×1.3まで）
   const wk=[0,1,2,3].map(i=>{const m=addDays(pm,-7*i);return i===0?done:sumKm(runsIn(R,m,addDays(m,6)));});const chronic=avgOf(wk);
-  if(chronic>0){const cap=Math.round(chronic*1.3);if(target>cap){notes.push(`直近4週の平均${km1(chronic)}km×1.3＝${cap}kmまで（急に増やすとケガが増えるため。予定は${Math.round(target)}km）`);target=cap;}
+  if(chronic>0){const cap=Math.round(chronic*1.3);if(target>cap&&KM_FORCE[mon]){notes.push(`直近4週の平均${km1(chronic)}km×1.3＝${cap}kmを超えるが、洋平さんの決定で${Math.round(target)}km（ひざ・疲れのブレーキはそのまま効く）`);}else if(target>cap){notes.push(`直近4週の平均${km1(chronic)}km×1.3＝${cap}kmまで（急に増やすとケガが増えるため。予定は${Math.round(target)}km）`);target=cap;}
     else notes.push(`直近4週の平均${km1(chronic)}km → 今週${Math.round(target)}kmは増やしすぎではない（平均の${(target/chronic).toFixed(2)}倍。1.3倍まで）`);}
   // 疲れ（ゆっくりランの効率と心拍）
   /* 12/15 評価：線が6'00"/km 固定だと、1月からイージーの指定が5'55〜6'30になった時に材料が足りなくなり、
