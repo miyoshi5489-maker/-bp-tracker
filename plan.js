@@ -373,7 +373,7 @@ function weekSchedule(mon,R,t){
   // 走った記録をポイント練習に当てる（どの日に走ってもOK）
   const wR=runsIn(R,mon,t).slice().sort((a,b)=>a.date<b.date?-1:1);const used=new Set();
   const byType=x=>x.type==='gate'?0:x.type==='long'?1:2; // 12/14 評価：本気走（関門）から先に当てる。LSDが先だと13kmの本気走をLSDに数えていた
-  [...keys].sort((a,b)=>byType(a)-byType(b)).forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?(r.runDist>=k.km*(k.km>=20?0.9:0.8)&&r.runTime>0&&rPace(r)<=lim+20):k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;return;}
+  [...keys].sort((a,b)=>byType(a)-byType(b)).forEach(k=>{const pm=String(k.pace(P)).match(/\d+'\d+/g);const lim=pm?secPace(pm[pm.length-1])+20:EASY_SLOW;const r=wR.find(r=>!used.has(r)&&(k.type==='gate'?(r.runDist>=k.km*(k.km>=20?0.9:0.8)&&r.runTime>0&&rPace(r)<=lim+20):k.type==='long'?r.runDist>=k.km*0.7:(r.runDist>=k.km*0.6&&rPace(r)<=lim)));if(r){used.add(r);k.done=r;/* 12/17：同じ日のアップ・ダウン（4km未満）は、そのポイント練習の一部（イージー1回に数えない） */wR.filter(x=>x!==r&&x.date===r.date&&x.runDist<4).forEach(x=>used.add(x));return;}
     /* 12/10 洋平さん：LSDを朝夕のジョグに分けた日は、同じ日の合計で「やった」にする（週の量を増やしすぎないため） */
     if(k.type==='long'){const byDay={};wR.filter(x=>!used.has(x)).forEach(x=>{(byDay[x.date]=byDay[x.date]||[]).push(x);});
       const d=Object.keys(byDay).find(d=>byDay[d].length>1&&byDay[d].reduce((a,x)=>a+x.runDist,0)>=k.km*0.7);
@@ -397,7 +397,7 @@ function weekSchedule(mon,R,t){
     if(d!==id)moved.push(`${k.name}を${DOW_JA[di(d)]}曜に`);
     hard.add(d);plan[d].push({name:k.name,km:k.km,detail:`${k.desc}（${k.pace(P)}）`+(k.why?`。${k.why}`:'')+(k.warn?`\n⚠ ${k.warn}`:''),shoe:shoeOf(k.name),type:k.type,cut:k.cut,warn:k.warn});});
   // イージー：残りの距離を空いている日に分ける
-  const E=easyInfo(w);const easyDone=wR.filter(r=>!used.has(r)).length;
+  const E=easyInfo(w);const easyDone=new Set(wR.filter(r=>!used.has(r)).map(r=>r.date)).size;/* 12/17：イージーの回数は「走った日」で数える（朝夕の2本や、分けて記録したジョグを2回にしない） */
   const keyLeft=keys.filter(k=>!k.done&&!dropped.includes(k)).reduce((s,k)=>s+k.km,0);
   let left=target-sumKm(runsIn(R,mon,addDays(mon,6)))-keyLeft;
   const pref=[1,5,2,4,6,3,0].map(i=>days[i]);
@@ -425,10 +425,18 @@ function weekSchedule(mon,R,t){
   const isHard=x=>plan[x]&&plan[x].some(p=>p.type==='gate'||p.type==='long'||p.type==='q')||hard.has(x)||keyDoneDays.has(x);
   /* 12/14 評価：ポイント練習の前後で5kmに切った分を、どこにも戻していなかった（週の合計が目標に届かず、翌週の調整が自分でブレーキをかけていた） */
   const picked=free.slice(0,n).sort();let rest=left;
-  picked.forEach((d,i)=>{const before=isHard(addDays(d,1)),after=isHard(addDays(d,-1));
-    let km=r5(Math.min(10,Math.max(4.5,rest/(picked.length-i))));if(before||after)km=Math.min(km,5);rest-=km;
+  const putEasy=(d,km)=>{const before=isHard(addDays(d,1)),after=isHard(addDays(d,-1));
     const nagashi=!before&&!after&&(di(d)===1||di(d)===6);
-    plan[d].push({name:before?'軽いジョグ（ポイント練習の前日）':after?'リカバリージョグ（ポイント練習の翌日）':nagashi?'イージーラン＋流し':'イージーラン',km,detail:P.easy+(before?'。30分だけ＋最後に流し100m×3本（翌日のポイント練習に向けて脚を目覚めさせる）。疲れていれば休み':after?'。脚の回復が目的。ゆっくり30〜35分':nagashi?'。最後に100m×4本の流し（フォームづくり）':''),shoe:shoeOf(before?'軽いジョグ':after?'リカバリージョグ':'イージー'),type:'easy'});});
+    plan[d].push({name:before?'軽いジョグ（ポイント練習の前日）':after?'リカバリージョグ（ポイント練習の翌日）':nagashi?'イージーラン＋流し':'イージーラン',km,detail:P.easy+(before?'。30分だけ＋最後に流し100m×3本（翌日のポイント練習に向けて脚を目覚めさせる）。疲れていれば休み':after?'。脚の回復が目的。ゆっくり30〜35分':nagashi?'。最後に100m×4本の流し（フォームづくり）':''),shoe:shoeOf(before?'軽いジョグ':after?'リカバリージョグ':'イージー'),type:'easy'});};
+  picked.forEach((d,i)=>{const before=isHard(addDays(d,1)),after=isHard(addDays(d,-1));
+    let km=r5(Math.min(10,Math.max(4.5,rest/(picked.length-i))));if(before||after)km=Math.min(km,5);rest-=km;putEasy(d,km);});
+  /* 12/17 精度（洋平さん「今週のランは正確に。その通り動くから」）：ポイント練習が週の割合の決まりで短くなった分や、
+     前後の日を5kmに切った分が行き場をなくし、予定どおり走っても週の目標に3〜4km届かなかった（1/11週 48.5/52km）。
+     残りを①ほかのイージーに10kmまで足し、②それでも4km以上残れば空いている日にもう1回イージーを置く */
+  if(rest>=1){for(const d of picked){const a=isHard(addDays(d,1))||isHard(addDays(d,-1));const it=plan[d].find(p=>p.type==='easy');if(a||!it)continue;
+      const add=r5(Math.min(rest,10-it.km));if(add>=0.5){it.km+=add;rest-=add;}}
+    const extra=free.filter(d=>!picked.includes(d)&&!plan[d].length).sort((x,y)=>rank(x)-rank(y));
+    while(rest>=4&&extra.length){const d=extra.shift();const a=isHard(addDays(d,1))||isHard(addDays(d,-1));const km=r5(Math.min(rest,a?5:8));rest-=km;putEasy(d,km);}}
   const doneKm=sumKm(runsIn(R,mon,addDays(mon,6)));
   const out={mon,w,target,doneKm,adj,moved,dropped,days:days.map(d=>({d,dow:DOW_JA[di(d)],plan:plan[d],done:doneDay(d),blocked:blocked(d),
     status:doneDay(d).length?'done':d<t?'past':d===t?'today':'plan'}))};

@@ -69,6 +69,16 @@ t('3本に分けて記録した本気走を数える',()=>{
   assert.ok(d18.plan.some(p=>/リカバリー/.test(p.name)),'本気走の翌日（12/18）にリカバリージョグが入っていない：'+JSON.stringify(d18.plan.map(p=>p.name)));
 });
 
+// ⑱ 12/17 精度：メニューどおりに走ったら週の目標に届く（前は1/11週が48.5/52km・2/1週が42/46km。アップ・ダウンをイージー1回に数えて残りが消えた分も）
+t('メニューどおりに走れば週の目標に届く',()=>{
+  const P=G('PLAN'),U=P.util;let recs=base.slice();let id=900;const day=(d,km,sp,hr)=>recs.push(Object.assign(mk(d,km,km*sp,hr),{id:id++}));
+  const tot={},tgt={};
+  for(let d='2027-01-04';d<='2027-02-14';d=U.addDays(d,1)){const mon=U.mondayOf(d);const sc=P.weekSchedule(mon,recs,d);if(d===mon)tgt[mon]=sc.target;
+    for(const p of sc.days.find(x=>x.d===d).plan){if(p.km>=8&&p.type!=='easy'){day(d,2,400,130);day(d,p.km-3,p.type==='long'?430:300,p.type==='long'?140:160);day(d,1,420,120);}else day(d,p.km,p.type==='easy'?390:300,135);}}
+  recs.filter(r=>r.date>='2027-01-04').forEach(r=>{const m=U.mondayOf(r.date);tot[m]=(tot[m]||0)+r.runDist;});
+  for(const m of Object.keys(tgt))assert.ok(tot[m]>=tgt[m]*0.95,`${m}の週：メニューどおりで${(tot[m]||0).toFixed(1)}km、目標${tgt[m]}km`);
+});
+
 // ③ 走った記録の当てはめ：本気走はLSDではない／筋トレと同じ日のラン（cat='full'）も数える
 t('走った記録の当てはめ（本気走をLSDに数えない）',()=>{
   const sc=G('PLAN').weekSchedule('2026-12-14',base.concat([mk('2026-12-17',13,13*282,172)]),'2026-12-18');
