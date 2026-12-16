@@ -85,6 +85,10 @@ const POM_K=Object.fromEntries(['k5','k10','kh','kf','ku'].map(k=>[k,new Set(['k
 window.POM_K=POM_K;
 // 12/14 冬の姿（季節）：12〜2月のこども（ふつう・ごきげんの日）の絵があるタイプ
 const POM_WIN=new Set(['ko','sp','me','mt']);window.POM_WIN=POM_WIN;
+const POM_HANA=new Set(['ko','sp','me','mt']),POM_JEAL=new Set(['ko','sp','me','mt']);window.POM_HANA=POM_HANA;window.POM_JEAL=POM_JEAL;   /* 12/16 お花見・やきもち（絵があるタイプだけ） */
+const POM_SOUL=new Set(['ko','sp','me','mt']),POM_HUN=new Set(['ko','sp','me','mt']);window.POM_SOUL=POM_SOUL;window.POM_HUN=POM_HUN;   /* 12/16 魂が抜けた・はらぺこ（絵があるタイプだけ） */
+const POM_VAL=new Set(['ko','sp','me','mt']),POM_KOT=new Set(['ko','sp','me','mt']),POM_BED=new Set(['ko','sp','me','mt']);window.POM_VAL=POM_VAL;window.POM_KOT=POM_KOT;window.POM_BED=POM_BED;   /* 12/16 バレンタイン・こたつむり・寝ぐせ（絵があるタイプだけ） */
+const POM_NY=new Set(['ko','sp','me','mt']),POM_HW=new Set(['ko','sp','me','mt']),POM_SULK=new Set(['ko','sp','me','mt']);window.POM_NY=POM_NY;window.POM_HW=POM_HW;window.POM_SULK=POM_SULK;   /* 12/16 お正月・ハロウィン・へそ曲がり（絵があるタイプだけ） */
 // 12/14 きのこ・苔（失敗進化）：サボり育ちのおとなが7日以上走らない時の絵があるタイプ
 const POM_MOSS=new Set(['ko','sp','me','mt']);
 // 12/14 春の姿（3〜5月のこども）・お誕生日（生まれて30・100・365日）の絵があるタイプ
@@ -106,15 +110,25 @@ function pomImg(o){
     else if(m==='sleep'){file=st>=3&&POM_MOOD.has(file+'_sleep')?file+'_sleep':t+'_sleep';cls='';}
     else if(st>=3&&m==='tired'&&POM_MOOD.has(file+'_tired')){file+='_tired';cls='hc-slow';}   // おとな・完全体のつかれ（絵があるものだけ）
     else if(o.heal&&st>=2){file=t+'_heal';cls='hc-bob';}   // 病み上がり：おやすみモード明けの3日間
+    else if(o.soul&&st===2&&POM_SOUL.has(t)){file=t+'_soul';cls='hc-slow';}   /* 魂が抜けた：その日に25km以上走った（こども） */
+    else if(o.sulk&&st===2&&POM_SULK.has(t)){file=t+'_sulk';cls='hc-slow';}   /* へそ曲がり：ごきげん30未満が3日続いたこども */
+    else if(o.jeal&&st===2&&POM_JEAL.has(t)){file=t+'_jeal';cls='hc-jump';}   /* やきもち：今週、仲間に10km以上・1.5倍以上走られた（こども） */
     else if(o.lonely&&st===2&&POM_LONELY.has(t)){file=t+'_lonely';cls='hc-slow';}   /* さみしんぼ：仲間がだれも3日走っていない（こども） */
     else if(o.worn&&st===2&&POM_WORN.has(t)){file=t+'_worn';cls='hc-jump';}   /* ぼろぼろシューズ：合計300kmごとに3日間（こども） */
     else if(o.hill&&st===2&&POM_HILL.has(t)){file=t+'_hill';cls='hc-slow';}   /* 坂でへろへろ：坂の多いランの日と次の日（こども） */
     else if(o.sun&&st===2&&POM_SUN.has(t)){file=t+'_sun';cls='hc-jump';}   /* 日焼け：夏に長く走った日と次の日（こども） */
     else if(o.pb&&st===2&&POM_PB.has(t)){file=t+'_pb';cls='hc-jump';}   /* 自己ベストのドヤ顔（こども） */
     else if(o.late&&st===2&&POM_LATE.has(t)){file=t+'_late';cls='hc-slow';}   /* 夜ふかし：前の日に23時以降に走った（こども） */
+    else if(o.hun&&st===2&&m==='normal'&&POM_HUN.has(t)){file=t+'_hun';cls='hc-slow';}   /* はらぺこ：おなか40〜54のこども */
+    else if(o.bed&&st===2&&POM_BED.has(t)){file=t+'_bed';cls='hc-slow';}   /* 寝ぐせ：朝5〜8時台に走った日（こども） */
     else if(o.pol&&st===2&&m==='tired'&&POM_POL.has(t)){file=t+'_pol';cls='hc-slow';}   /* 花粉：2〜4月のつかれのこども */
     else if(o.bd&&st===2&&POM_BD.has(t)){file=t+'_bd';cls='hc-jump';}   // お誕生日（こども）
     else if(o.sore&&st===2&&m!=='fat'&&POM_MOSS.has(t)){file=t+'_sore';cls='hc-slow';}   // 筋肉痛：前の日に15km以上走った（こども）
+    else if(o.hana&&st===2&&(m==='normal'||m==='happy')&&POM_HANA.has(t)){file=t+'_hana';cls='hc-bob';}   /* お花見：3/25〜4/7のこども */
+    else if(o.val&&st===2&&(m==='normal'||m==='happy')&&POM_VAL.has(t)){file=t+'_val';cls='hc-bob';}   /* バレンタイン：2/10〜2/14のこども */
+    else if(o.kot&&st===2&&(m==='normal'||m==='happy')&&POM_KOT.has(t)){file=t+'_kot';cls='hc-slow';}   /* こたつむり：12〜2月に2日以上走っていないこども */
+    else if(o.ny&&st===2&&(m==='normal'||m==='happy')&&POM_NY.has(t)){file=t+'_ny';cls='hc-bob';}   /* お正月：1/1〜1/3のこども */
+    else if(o.hw&&st===2&&(m==='normal'||m==='happy')&&POM_HW.has(t)){file=t+'_hw';cls='hc-slow';}   /* ハロウィン：10/25〜10/31のこども */
     else if(o.spr&&st===2&&(m==='normal'||m==='happy')&&POM_SPR.has(t)){file=t+'_spr';cls=m==='happy'?'hc-jump':'hc-bob';}   // 春の姿：3〜5月
     else if(o.win&&st===2&&(m==='normal'||m==='happy')&&POM_WIN.has(t)){file=t+'_win';cls=m==='happy'?'hc-jump':'hc-bob';}   // 冬の姿：12〜2月
     else if(o.sum&&st===2&&(m==='normal'||m==='happy')&&POM_SUM.has(t)){file=t+'_sum';cls='hc-slow';}   // 夏の姿：6〜8月

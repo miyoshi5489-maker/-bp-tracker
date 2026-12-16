@@ -42,6 +42,16 @@ function isSpring(d){const m=+d.slice(5,7);return m>=3&&m<=5;}
 function isSummer(d){const m=+d.slice(5,7);return m>=6&&m<=8;}   // 12/14 夏の姿：6〜8月
 const SHELL_DAYS=3;   // 12/14 ぬけがら：完全体になった日から3日間
 function isPollen(d){const m=+d.slice(5,7);return m>=2&&m<=4;}   /* 12/15 花粉の姿：2〜4月 */
+function isNewYear(d){const m=d.slice(5);return m>='01-01'&&m<='01-03';}   /* 12/16 お正月の姿：1/1〜1/3 */
+function isHalloween(d){const m=d.slice(5);return m>='10-25'&&m<='10-31';}   /* 12/16 ハロウィンの姿：10/25〜10/31 */
+function isValentine(d){const m=d.slice(5);return m>='02-10'&&m<='02-14';}   /* 12/16 バレンタインの姿：2/10〜2/14 */
+function isHanami(d){const m=d.slice(5);return m>='03-25'&&m<='04-07';}   /* 12/16 お花見の姿：3/25〜4/7 */
+/* 12/16 やきもち：その週（月曜から）に仲間のだれかが自分より10km以上・1.5倍以上多く走った */
+function jealOn(mine,pals,d){const mon=monday(d),wk=rs=>(rs||[]).filter(r=>r.d>=mon&&r.d<=d).reduce((a,r)=>a+(+r.km||0),0),m=wk(mine);return pals.some(rs=>{const k=wk(rs);return k>=m+10&&k>=m*1.5;});}
+const SOUL_KM=25,HUNGRY=55;   /* 12/16 魂が抜けた：その日に25km以上走ったこども／はらぺこ：おなか40〜54のこども */
+const KOTA_DAYS=2;   /* 12/16 こたつむり：12〜2月に2日以上走っていないこども */
+const amRun=(byDay,d)=>(byDay[d]||[]).some(r=>r.t&&r.km>0&&+r.t.slice(0,2)>=5&&+r.t.slice(0,2)<9);   /* 12/16 寝ぐせ：その日の5〜8時台に走り始めた */
+const SULK_GOKI=30,SULK_DAYS=3;   /* 12/16 へそ曲がり：ごきげん30未満が3日続いたこども */
 function isWinter(d){const m=+d.slice(5,7);return m===12||m<=2;}
 function todayJST(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
 
@@ -110,12 +120,14 @@ function lonelyOn(mine,pals,d){if(!pals.length)return false;const from=addDays(d
 function lateRun(byDay,d){return(byDay[addDays(d,-1)]||[]).some(r=>r.t&&+r.t.slice(0,2)>=LATE_H);}
 function resting(rest,d){return(rest||[]).some(x=>d>=x.from&&d<=(x.to||addDays(x.from,REST_MAX-1))&&d<=addDays(x.from,REST_MAX-1));}
 
+/* 12/16 その日のごきげん（simulate の最後と同じ計算）。へそ曲がりを毎日数えるため */
+function gokiOn(p,runs,d,opt,C){const mon=monday(d),wk=kmBetween(runs,mon,d,C.active),tg=target({...p,runs},mon,opt);const expect=Math.max(0,(diff(mon,d)+1-2)/7);const ach=Math.min(1.2,wk.km/tg.km)*.6+Math.min(1.2,wk.n/tg.n)*.4;return Math.round(clamp(expect?ach/expect:1,0,1)*100);}
 function simulate(p,today,opt){
   opt=opt||{};today=today||todayJST();
   const runs=(p.runs||[]).filter(r=>r.d&&r.km>0).sort((a,b)=>a.d<b.d?-1:1);
   const C=courseOf(p),walk=p.course==='walk',G3=C.gates;
   const base=fitBase(runs);base.w=walk?walkBase(runs):0;const byDay={};for(const r of runs)(byDay[r.d]=byDay[r.d]||[]).push(r);
-  let wornDay='',wornEver=false,hillEver=false,fatDays=[],sunEver=false,pbEver=false,polEver=false,lateEver=false,full=false,fullEver=false,fuKm=0,fatRun=0,s4day='',shellEver=false,sumEver=false,sprEver=false,bdEver=false,soreEver=false,moss=false,mKm=0,mossEver=false,winEver=false,kinen={},legend=false,zombie=false,zKm=0,zEver=false,sickRun=0,branch='',cnt={days:0,tired:0,lazy:0,timed:0,am:0,pm:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
+  let wornDay='',wornEver=false,hillEver=false,fatDays=[],sunEver=false,pbEver=false,polEver=false,lateEver=false,full=false,fullEver=false,fuKm=0,fatRun=0,s4day='',shellEver=false,sumEver=false,sprEver=false,bdEver=false,soreEver=false,moss=false,mKm=0,mossEver=false,winEver=false,nyEver=false,hwEver=false,valEver=false,kotEver=false,bedEver=false,soulEver=false,hunEver=false,hanaEver=false,sulkRun=0,sulkEver=false,kinen={},legend=false,zombie=false,zKm=0,zEver=false,sickRun=0,branch='',cnt={days:0,tired:0,lazy:0,timed:0,am:0,pm:0},hatched='',cond='ok',belly=60,total=0,stage=0,last=addDays(START,-1),maxRun=0,streak=0;const ev=[];
   for(let d=START;d<=today;d=addDays(d,1)){
     const km=(byDay[d]||[]).reduce((a,r)=>a+r.km,0);
     if(km>=C.active){belly=Math.min(100,belly+km*C.perKm);total+=km;last=d;streak++;maxRun=Math.max(maxRun,...byDay[d].map(r=>r.km));}
@@ -138,6 +150,11 @@ function simulate(p,today,opt){
     cond=st;
     if(stage>=2&&!walk&&Math.max(0,...(byDay[addDays(d,-1)]||[]).map(r=>r.km))>=SORE_KM)soreEver=true;   // 12/14 筋肉痛を見たことがある
     if(stage===2&&st==='ok'&&isWinter(d))winEver=true;
+    if(stage===2&&!walk&&km>=SOUL_KM)soulEver=true;if(stage===2&&st==='ok'&&km<C.active&&belly<HUNGRY&&!resting(opt.rest,d))hunEver=true;   /* 12/16 魂が抜けた・はらぺこを見たことがある */
+    if(stage===2&&st==='ok'&&isHanami(d))hanaEver=true;
+    if(stage===2&&st==='ok'&&isValentine(d))valEver=true;if(stage===2&&st==='ok'&&!walk&&isWinter(d)&&diff(last,d)>=KOTA_DAYS&&!resting(opt.rest,d))kotEver=true;if(stage===2&&!walk&&st!=='sick'&&amRun(byDay,d))bedEver=true;   /* 12/16 バレンタイン・こたつむり・寝ぐせを見たことがある */
+    if(stage===2&&st==='ok'&&isNewYear(d))nyEver=true;if(stage===2&&st==='ok'&&isHalloween(d))hwEver=true;
+    if(stage===2&&st!=='sick'&&!resting(opt.rest,d)){const g=gokiOn(p,runs,d,opt,C);sulkRun=g<SULK_GOKI?sulkRun+1:0;if(sulkRun===SULK_DAYS){sulkEver=true;ev.push({d,t:'ごきげんななめが続いて、へそを曲げちゃった…'});}}else sulkRun=0;   /* 12/16 へそ曲がり：毎日のごきげんを数える（ぽっちゃりの日も数える・寝込みとおやすみモードで0に戻る） */
     if(stage===2&&st==='ok'&&!walk&&isPollen(d)){const a=kmBetween(runs,addDays(d,-6),d).km,b=kmBetween(runs,addDays(d,-34),addDays(d,-7)).km/4;if((b>5&&a>b*1.3&&a>15)||(C.streakTired&&streak>=7))polEver=true;}   /* 12/15 花粉の姿を見たことがある */
     if(stage>=2&&branch!=='n'&&lateRun(byDay,d))lateEver=true;
     if(stage>=2&&!walk&&pbOn(runs,hatched,d))pbEver=true;
@@ -189,12 +206,16 @@ function simulate(p,today,opt){
   const worn=stage===2&&!walk&&mood!=='sleep'&&!!wornDay&&diff(wornDay,today)<WORN_DAYS;
   const hill=stage===2&&!walk&&mood!=='sleep'&&mood!=='fat'&&(hillRun(byDay,today)||hillRun(byDay,addDays(today,-1)));
   const sun=stage===2&&!walk&&mood!=='sleep'&&(sunRun(byDay,today)||sunRun(byDay,addDays(today,-1)));   /* 12/15 日焼け：夏に長く走った日と次の日（こども） */
+  const tKm=(byDay[today]||[]).reduce((a,r)=>a+r.km,0),soul=stage===2&&!walk&&tKm>=SOUL_KM&&mood!=='sleep',hun=stage===2&&tKm<C.active&&belly>=FAT&&belly<HUNGRY&&mood==='normal'&&!rest;   /* 12/16 魂が抜けた・はらぺこ */
+  const hana=stage===2&&isHanami(today)&&(mood==='normal'||mood==='happy');   /* 12/16 お花見 */
+  const val=stage===2&&isValentine(today)&&(mood==='normal'||mood==='happy'),kot=stage===2&&!walk&&isWinter(today)&&diff(last,today)>=KOTA_DAYS&&(mood==='normal'||mood==='happy')&&!rest,bed=stage===2&&!walk&&amRun(byDay,today)&&mood!=='sleep'&&mood!=='fat';   /* 12/16 バレンタイン・こたつむり・寝ぐせ */
+  const ny=stage===2&&isNewYear(today)&&(mood==='normal'||mood==='happy'),hw=stage===2&&isHalloween(today)&&(mood==='normal'||mood==='happy'),sulk=stage===2&&sulkRun>=SULK_DAYS&&mood!=='sleep';   /* 12/16 お正月・ハロウィン・へそ曲がり */
   const pol=stage===2&&!walk&&isPollen(today)&&mood==='tired';   /* 12/15 花粉の姿：2〜4月の「つかれ」のこども */
   const late=stage>=2&&branch!=='n'&&mood!=='sleep'&&lateRun(byDay,today);   /* 12/15 夜ふかし：前の日のランの開始が23時以降（夜ラン育ちは除く） */
   const sore=stage===2&&!walk&&mood!=='sleep'&&mood!=='fat'&&Math.max(0,...(byDay[addDays(today,-1)]||[]).map(r=>r.km))>=SORE_KM;   // 12/14 筋肉痛：前の日に15km以上
-  return{worn,wornEver:wornEver||worn,hill,hillEver:hillEver||hill,sun,sunEver:sunEver||sun,pb,pbEver:pbEver||pb,pol,polEver:polEver||pol,late,lateEver:lateEver||late,full:full&&stage===2,fullKm:full?r1(Math.max(0,FULL_KM-fuKm)):0,fullEver,sum,sumEver,shell,shellEver,bd,bdEver,bdN:bd?diff(hatched,today):0,spr,sprEver,sore,soreEver,moss:moss&&stage===3,mossKm:moss?r1(Math.max(0,MOSS_KM-mKm)):0,mossEver,win,winEver:winEver||win,kinen:(KINEN.filter(([k])=>kinen[k]&&diff(kinen[k],today)<KINEN_DAYS).map(([k])=>k).pop())||'',kinenEver:Object.keys(kinen),legend,heal:healing(opt.rest,today),zombie,zombieKm:zombie?r1(Math.max(0,ZOMBIE_KM-zKm)):0,zombieEver:zEver,branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
+  return{hana,hanaEver:hanaEver||hana,soul,soulEver:soulEver||soul,hun,hunEver:hunEver||hun,val,valEver:valEver||val,kot,kotEver:kotEver||kot,bed,bedEver:bedEver||bed,ny,nyEver:nyEver||ny,hw,hwEver:hwEver||hw,sulk,sulkEver:sulkEver||sulk,worn,wornEver:wornEver||worn,hill,hillEver:hillEver||hill,sun,sunEver:sunEver||sun,pb,pbEver:pbEver||pb,pol,polEver:polEver||pol,late,lateEver:lateEver||late,full:full&&stage===2,fullKm:full?r1(Math.max(0,FULL_KM-fuKm)):0,fullEver,sum,sumEver,shell,shellEver,bd,bdEver,bdN:bd?diff(hatched,today):0,spr,sprEver,sore,soreEver,moss:moss&&stage===3,mossKm:moss?r1(Math.max(0,MOSS_KM-mKm)):0,mossEver,win,winEver:winEver||win,kinen:(KINEN.filter(([k])=>kinen[k]&&diff(kinen[k],today)<KINEN_DAYS).map(([k])=>k).pop())||'',kinenEver:Object.keys(kinen),legend,heal:healing(opt.rest,today),zombie,zombieKm:zombie?r1(Math.max(0,ZOMBIE_KM-zKm)):0,zombieEver:zEver,branch:stage>=3?branch:'',lean:branchOf(cnt),type:stage?ty.type:'',typeWhy:stage?ty.why:'',hatchIn,hatched,stage,belly:Math.round(belly),gokigen,mood,tired,rest,fit,total:r1(total),week:{km:r1(wk.km),n:wk.n,target:tg},next,events:ev.slice(-8).reverse(),lastRun,
     needKm:(mood==='fat'||mood==='sleep')?Math.ceil((FAT-belly)/C.perKm):0,course:p.course||'run'};
 }
-const API={WORN_KM,HILL_M,lonelyOn,LONELY_DAYS,SUN_KM,PB_KM,isPollen,FULL_DAYS,FULL_KM,LATE_H,isSummer,SHELL_DAYS,isSpring,BD_DAYS,isWinter,KINEN,LEGEND_SEC,COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK,ZOMBIE_DAYS,ZOMBIE_KM,MOSS_DAYS,MOSS_KM,SORE_KM};
+const API={isHanami,jealOn,SOUL_KM,HUNGRY,isValentine,KOTA_DAYS,isNewYear,isHalloween,SULK_GOKI,SULK_DAYS,gokiOn,WORN_KM,HILL_M,lonelyOn,LONELY_DAYS,SUN_KM,PB_KM,isPollen,FULL_DAYS,FULL_KM,LATE_H,isSummer,SHELL_DAYS,isSpring,BD_DAYS,isWinter,KINEN,LEGEND_SEC,COURSES,STEP_KM,BRANCHES,TYPES,typeOf,HATCH_DAYS,START,simulate,target,monday,addDays,diff,todayJST,REST_MAX,FAT,SICK,ZOMBIE_DAYS,ZOMBIE_KM,MOSS_DAYS,MOSS_KM,SORE_KM};
 root.HarucchiGame=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
