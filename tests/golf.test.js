@@ -170,6 +170,25 @@ t('ゴルフ場マップが新しい順で、オンオフで数を外せる',()=
   assert.ok(/aria-checked="false"/.test(G('gmPrefHtml("28",gmVisits([]))')),'オフのスイッチが出ていない');
   G('window.GMAP_USER={v:{},x:{}}');assert.strictEqual(k(),before,'オンに戻しても数が戻らない');
 });
+// ⑩ 市区町村の地図：47都道府県ぶんそろっていて、ゴルフ場の緯度経度が正しい市区町村に入る
+//    （国土地理院の逆ジオコーダ LonLatToAddress で確かめた答えと同じになること）
+t('市区町村の形がそろっていて、ゴルフ場の場所が合っている',()=>{
+  const dir=path.join(__dirname,'..','cities');
+  const files=fs.readdirSync(dir).filter(f=>/^\d\d\.json$/.test(f));
+  assert.strictEqual(files.length,47,`市区町村のファイルが ${files.length} 個しかない`);
+  const D=JSON.parse(R('cities/28.json'));
+  ['pc','n','w','h','lon','lat','kx','ky','c'].forEach(k=>assert.ok(D[k]!==undefined,`cities/28.json に ${k} がない`));
+  assert.ok(D.c.length>=40,`兵庫の区画が ${D.c.length} しかない`);
+  D.c.forEach(c=>{c[3]=G(`gmRings(${JSON.stringify(c[2])})`);});
+  ctx.CITY28=D;
+  const at=(lat,lon)=>G(`(()=>{const D=CITY28;const p=gmXY(D,${lat},${lon});const h=D.c.find(c=>gmIn(c[3],p[0],p[1]));return h?h[0]:'';})()`);
+  [[34.90417,135.17516,'三田市','有馬カンツリー倶楽部'],
+   [34.90428,135.23503,'三田市','三田ゴルフクラブ'],
+   [34.84191,135.32843,'宝塚市','宝塚クラシックゴルフ倶楽部'],
+   [34.94319,134.99044,'加東市','ヤシロCC'],
+   [35.08544,134.92466,'多可郡多可町','妙見富士CC']].forEach(([la,lo,want,nm])=>{
+     assert.strictEqual(at(la,lo),want,`${nm} の市区町村が ${at(la,lo)} になっている（国土地理院は ${want}）`);});
+});
 // ⑦ sw.js の版：JSを変えたのに版が前のコミットのままなら止める
 t('sw.js の版が前のコミットより上がっている',()=>{
   const cp=require('child_process'),cwd=path.join(__dirname,'..');
