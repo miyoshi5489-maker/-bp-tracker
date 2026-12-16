@@ -287,7 +287,7 @@ function weekTarget(mon,R){const w=runWeek(mon,R);return w?w.km:plannedKm(mon,ad
 const ef=r=>r.runHr>0&&r.runTime>0?(r.runDist*1000/(r.runTime/60))/r.runHr:0;
 const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 /* 12/17 洋平さん「来週も50走る」：急な増え方の上限（4週平均×1.3）を、洋平さんが決めた週だけ外す。ひざ・疲れのブレーキは残す */
-const KM_FORCE={'2026-12-21':1,'2026-12-28':1};
+const KM_FORCE={'2026-12-14':1,'2026-12-21':1,'2026-12-28':1};
 function weekAdjust(mon,R,t){
   t=t||today();const w=runWeek(mon,R);const base=w?w.km:weekTarget(mon,R);const pm=addDays(mon,-7),pe=addDays(mon,-1);const notes=[];
   if(pm>t||!R.length)return {target:base,base,factor:1,notes:['先週の結果が出たら調整します'],comp:null,tired:false,longCap:150};
