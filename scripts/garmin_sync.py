@@ -491,8 +491,9 @@ def run_detail(api, aid):
     if iD is None or iT is None or not pts:
         return None
     iH, iC, iE = desc.get('directHeartRate'), desc.get('directRunCadence') or desc.get('directDoubleCadence'), desc.get('directElevation')
+    iLa, iLo = desc.get('directLatitude'), desc.get('directLongitude')  # 12/17 洋平さん：走った道も残す（コースと向きを地図で見る）
     g = lambda r, i: (r[i] if i is not None and i < len(r) else None)
-    segs, cur, t0, hs, cs, el = [], 100.0, None, [], [], None
+    segs, cur, t0, hs, cs, el, la, lo = [], 100.0, None, [], [], None, None, None
     for r in pts:
         dist, t = g(r, iD), g(r, iT)
         if dist is None or t is None:
@@ -503,9 +504,12 @@ def run_detail(api, aid):
         if h: hs.append(h)
         if c: cs.append(c)
         if e is not None: el = e
+        a1, o1 = g(r, iLa), g(r, iLo)
+        if a1 is not None and o1 is not None: la, lo = a1, o1
         while dist >= cur:
             segs.append([round(t - t0, 1), round(sum(hs) / len(hs)) if hs else None, round(sum(cs) / len(cs)) if cs else None,
-                         round(el, 1) if el is not None else None])
+                         round(el, 1) if el is not None else None,
+                         round(la, 5) if la is not None else None, round(lo, 5) if lo is not None else None])
             t0, hs, cs, cur = t, [], [], cur + 100
     return segs or None
 
@@ -517,7 +521,10 @@ def details(api, runs, prev):
     got = 0
     for r in sorted(runs, key=lambda r: r['date'], reverse=True):
         k = str(r['id'])
-        if k in have or got >= 5 or r['run_dist'] < 1:
+        old = have.get(k)
+        has_route = bool(old and old.get('s') and len(old['s'][0]) >= 6 and old['s'][0][4] is not None)
+        # 12/17：前に読んだランも、道（緯度経度）がなければ読み直す（1回5本まで）
+        if (old and (has_route or (old.get('s') and len(old['s'][0]) >= 6))) or got >= 5 or r['run_dist'] < 1:
             continue
         try:
             sg = run_detail(api, r['id'])

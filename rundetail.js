@@ -53,6 +53,42 @@ window.RUN_NOTES={
   '気をつける所：最後は心拍174まで上がったので、今日はジョグではなくポイント練習1回分の疲れ。夜は40分以内・心拍135以下のゆっくりか、お休みでOK。今週のLSDはこの10kmでやったことにした。12/17の10kmリベンジまでは、速く走るのはこの1回だけにする。',
   '左ひざ：今日も少し違和感（お皿の上あたり・洋平さん）。ピッチ176でも出たので、LSDだけの問題ではない。お皿の上は太ももの前の筋肉の付け根で、下り坂と、12月に急に増えた量（11月65km→12月は10日で54km）と、月曜の脚トレの重なりで負担が集まりやすい。距離は下げない（洋平さんの決定）代わりに、①走っている間の違和感が10段階の3以下、②次の朝に悪くなっていない、の2つを守る。どちらかを超えたら、その日・次の日は量を減らす。急な下りは小股でゆっくり、脚トレのブルガリアンは深さと重さを控えめに。靴はペガサス41（約440km）のまま。']
 };
+
+/* 12/17 洋平さん「地図と標高で、どっち回りが走りやすいか」：garmin_sync.py が100mごとに緯度経度も入れる（s[i][4],[5]）。
+   同じ道のランをまとめて「コース」にし、向き（いつもの向き／逆回り）と、逆に回った時の上り下りを出す。 */
+const rdPts=r=>(r.s||[]).filter(x=>x[4]!=null&&x[5]!=null).map(x=>[x[4],x[5],x[3]]);
+const rdD=(a,b)=>{const k=111320,dx=(a[1]-b[1])*k*Math.cos(a[0]*Math.PI/180),dy=(a[0]-b[0])*k;return Math.hypot(dx,dy);};
+function rdMatch(A,B){/* Aの点のうちBから60m以内の割合と、その時のBでの位置 */let n=0;const idx=[];for(const p of A){let best=1e9,bi=-1;for(let j=0;j<B.length;j++){const d=rdD(p,B[j]);if(d<best){best=d;bi=j;}}if(best<=60){n++;idx.push(bi);}}let inc=0,dec=0;for(let i=1;i<idx.length;i++){const d=idx[i]-idx[i-1];if(d>0&&d<15)inc++;else if(d<0&&d>-15)dec++;}return{f:A.length?n/A.length:0,dir:inc>=dec?1:-1};}
+function rdCourses(){const D=window.RUN_DETAIL;if(!D||!D.runs)return{};if(window._RDC&&window._RDC.k===D.at)return window._RDC.v;
+  const L=Object.entries(D.runs).map(([k,r])=>[k,r,rdPts(r)]).filter(x=>x[2].length>=10).sort((a,b)=>a[1].d<b[1].d?-1:1);const C=[];const out={};
+  for(const [k,r,p] of L){let hit=null;for(const c of C){const m1=rdMatch(p,c.p),m2=rdMatch(c.p,p);if(m1.f>=.6&&m2.f>=.6){hit={c,dir:m1.dir};break;}}
+    if(!hit){C.push({p,k,runs:[]});hit={c:C[C.length-1],dir:1};}hit.c.runs.push([k,r.d,hit.dir]);}
+  C.sort((a,b)=>b.runs.length-a.runs.length);C.forEach((c,i)=>{c.name=i===0&&c.runs.length>1?'いつものコース':'コース'+String.fromCharCode(65+i);for(const [k,d,dir] of c.runs)out[k]={name:c.name,dir,runs:c.runs};});
+  window._RDC={k:D.at,v:out};return out;}
+function rdElev(h){let up=0,dn=0;for(let i=1;i<h.length;i++){const d=h[i]-h[i-1];d>0?up+=d:dn-=d;}let best=[0,0,0],lo=0;for(let i=1;i<h.length;i++){if(h[i]<h[lo])lo=i;const g=h[i]-h[lo];if(g>best[0])best=[g,lo,i];}const n=h.length,l2=Math.max(1,n-20);let u2=0,d2=0;for(let i=l2;i<n;i++){const d=h[i]-h[i-1];d>0?u2+=d:d2-=d;}return{up:Math.round(up),dn:Math.round(dn),climb:Math.round(best[0]),cFrom:(best[1]/10).toFixed(1),cTo:(best[2]/10).toFixed(1),u2:Math.round(u2),d2:Math.round(d2),net:Math.round(h[n-1]-h[0])};}
+function routeCard(k,R){const p=rdPts(R);
+  if(p.length<10)return `<div class="card p-4 text-[12.5px] text-muted">🗺️ 走った道：次のGarminの取り込みから地図が出ます（前のランも1時間に5本ずつ読み直します）。</div>`;
+  const c=rdCourses()[k];const h=(R.s||[]).map(x=>x[3]).filter(x=>x!=null);const F=rdElev(h),B=rdElev([...h].reverse());
+  const same=c?c.runs.filter(x=>x[0]!==k):[];const dirTxt=c&&same.length?(c.dir===1?'前に走った時と同じ向き':'前に走った時と逆回り'):'';
+  const easier=(F.up+F.climb*1.5+F.u2)<=(B.up+B.climb*1.5+B.u2);
+  setTimeout(()=>rdMapInit(k),60);
+  return `<div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex flex-wrap items-baseline justify-between gap-1"><b class="text-[14px]">🗺️ 走った道とコース</b><span class="text-[12px]">${c?c.name:''}${same.length?`（${same.length+1}回目・${dirTxt}）`:'（はじめての道）'}</span></div>
+   <div id="rd-map" style="height:260px;border-radius:12px;overflow:hidden;background:var(--line)"></div>
+   <div class="mt-1 text-[11px] text-muted">線の色：<span style="color:#e11d48">■</span>上り（1.5%以上）<span style="color:#16a34a">■</span>平ら <span style="color:#2563eb">■</span>下り　●緑＝スタート ●赤＝ゴール　© OpenStreetMap</div>
+   <table class="mt-2 w-full text-[12px]"><thead><tr class="text-[10.5px] text-muted"><th class="text-left"></th><th class="text-right">今日の向き</th><th class="text-right">逆回り</th></tr></thead><tbody>
+    <tr class="border-t border-line"><td class="py-1">上り／下りの合計</td><td class="num text-right">+${F.up}／−${F.dn}m</td><td class="num text-right">+${B.up}／−${B.dn}m</td></tr>
+    <tr class="border-t border-line"><td class="py-1">いちばん長い上り</td><td class="num text-right">${F.climb}m（${F.cFrom}→${F.cTo}km）</td><td class="num text-right">${B.climb}m（${B.cFrom}→${B.cTo}km）</td></tr>
+    <tr class="border-t border-line"><td class="py-1">最後の2km</td><td class="num text-right">+${F.u2}／−${F.d2}m</td><td class="num text-right">+${B.u2}／−${B.d2}m</td></tr>
+    <tr class="border-t border-line"><td class="py-1">スタート→ゴールの高さ</td><td class="num text-right">${F.net>0?'+':''}${F.net}m</td><td class="num text-right">${B.net>0?'+':''}${B.net}m</td></tr></tbody></table>
+   <p class="mt-2"><b>${easier?'今日の向きのほうが走りやすい':'逆回りのほうが走りやすい'}</b>。タイムを測る日は走りやすい向き、後半の上りでペースを保つ練習（マラソンペース走）は反対の向きがおすすめ。高さは時計の気圧から測るので、雨や天気の変わる日は少しずれます。</p></div>`;}
+function rdMapInit(k){const el=document.getElementById('rd-map');if(!el)return;const R=window.RUN_DETAIL.runs[k];const p=rdPts(R);if(p.length<2)return;
+  const go=()=>{if(el._map){el._map.remove();}const m=L.map(el,{zoomControl:false,attributionControl:false});el._map=m;L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18}).addTo(m);
+    for(let i=1;i<p.length;i++){const g=(p[i][2]-p[i-1][2]);const col=g>=1.5?'#e11d48':g<=-1.5?'#2563eb':'#16a34a';L.polyline([[p[i-1][0],p[i-1][1]],[p[i][0],p[i][1]]],{color:col,weight:5,opacity:.9}).addTo(m);}
+    for(let i=10;i<p.length;i+=10)L.marker([p[i][0],p[i][1]],{icon:L.divIcon({className:'',html:`<div style="font:700 10px system-ui;background:#fff;border:1px solid #999;border-radius:8px;padding:0 3px">${i/10}</div>`})}).addTo(m);
+    L.circleMarker([p[0][0],p[0][1]],{radius:7,color:'#fff',weight:2,fillColor:'#16a34a',fillOpacity:1}).addTo(m);L.circleMarker([p[p.length-1][0],p[p.length-1][1]],{radius:7,color:'#fff',weight:2,fillColor:'#dc2626',fillOpacity:1}).addTo(m);
+    m.fitBounds(p.map(x=>[x[0],x[1]]),{padding:[16,16]});};
+  if(window.L&&L.map)return go();if(window._rdLeaf)return window._rdLeaf.then(go);
+  window._rdLeaf=new Promise(res=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=res;document.head.appendChild(s);});window._rdLeaf.then(go);}
 window.runDetailCard=function(){const D=window.RUN_DETAIL;const L=D&&D.runs?Object.entries(D.runs).sort((a,b)=>a[1].d<b[1].d?1:-1):[];
   if(!L.length)return `<div class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="card p-4 text-[12.5px] text-muted">次のGarminの取り込みから、走ったランを100mごとに分けて、1kmの中の上がり下がりまで評価します。</div></div>`;
   const sel=window.RD_SEL&&D.runs[window.RD_SEL]?window.RD_SEL:L[0][0];const R=D.runs[sel];const A=analyze(R);
@@ -61,7 +97,7 @@ window.runDetailCard=function(){const D=window.RUN_DETAIL;const L=D&&D.runs?Obje
   const rows=A.kms.map(k=>`<tr class="border-t border-line align-top"><td class="px-2 py-1.5 font-bold">${k.len<1?k.k-1+'.'+Math.round(k.len*10)+'km':k.k+'km'}</td><td class="num py-1.5 text-right">${P(k.pace)}</td><td class="num py-1.5 text-right text-[11px]">${P(k.fast)}<br>${P(k.slow)}</td><td class="num py-1.5 text-right">${k.hr??'—'}</td><td class="num py-1.5 text-right text-[11px]">${k.up?'+'+k.up:''}${k.dn?'<br>'+k.dn:''}</td><td class="px-2 py-1.5 text-[11px]">${k.notes.join('・')||'<span class="text-muted">安定</span>'}</td></tr>`).join('');
   return `<div id="rd-card" class="grid gap-2"><h2 class="h2">ランの中身（100mごと）</h2><div class="flex flex-wrap gap-1.5">${tabs}</div>
    <div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex items-baseline justify-between"><b class="text-[14px]">${md(R.d)} ${km1(R.km)}km</b><span class="num text-[12px]">平均 ${P(A.avgP)}/km・心拍${A.avgH??'—'}</span></div>
-    ${chart(A)}<div class="mt-2 grid gap-1">${verdict(A).map(v=>`<div>・${v}</div>`).join('')}</div></div>${(()=>{const N=(window.RUN_NOTES||{})[R.d];return N?`<div class="card p-4 text-[12.5px] leading-relaxed" style="border-left:4px solid var(--accent)"><b class="text-[13.5px]">📝 ${N[0]}</b>${N.slice(1).map(x=>`<p class="mt-1.5">${x}</p>`).join('')}</div>`:'';})()}
+    ${chart(A)}<div class="mt-2 grid gap-1">${verdict(A).map(v=>`<div>・${v}</div>`).join('')}</div></div>${routeCard(sel,R)}${(()=>{const N=(window.RUN_NOTES||{})[R.d];return N?`<div class="card p-4 text-[12.5px] leading-relaxed" style="border-left:4px solid var(--accent)"><b class="text-[13.5px]">📝 ${N[0]}</b>${N.slice(1).map(x=>`<p class="mt-1.5">${x}</p>`).join('')}</div>`:'';})()}
    <div class="card overflow-x-auto"><table class="w-full text-[12px]"><thead><tr class="text-[10.5px] text-muted"><th class="px-2 py-1 text-left">区間</th><th class="text-right">ペース</th><th class="text-right">中の最速<br>最遅</th><th class="text-right">心拍</th><th class="text-right">上り<br>下りm</th><th class="px-2 text-left">1kmの中で</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="text-[11px] text-muted">100mごとの数字はGarminの記録から。上りで遅くなるのは正常、平らな所で遅くなるのは疲れか集中切れのサインとして分けています。</div></div>`;};
 })();
