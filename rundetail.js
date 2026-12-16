@@ -60,10 +60,10 @@ const rdPts=r=>(r.s||[]).filter(x=>x[4]!=null&&x[5]!=null).map(x=>[x[4],x[5],x[3
 const rdD=(a,b)=>{const k=111320,dx=(a[1]-b[1])*k*Math.cos(a[0]*Math.PI/180),dy=(a[0]-b[0])*k;return Math.hypot(dx,dy);};
 function rdMatch(A,B){/* Aの点のうちBから60m以内の割合と、その時のBでの位置 */let n=0;const idx=[];for(const p of A){let best=1e9,bi=-1;for(let j=0;j<B.length;j++){const d=rdD(p,B[j]);if(d<best){best=d;bi=j;}}if(best<=60){n++;idx.push(bi);}}let inc=0,dec=0;for(let i=1;i<idx.length;i++){const d=idx[i]-idx[i-1];if(d>0&&d<15)inc++;else if(d<0&&d>-15)dec++;}return{f:A.length?n/A.length:0,dir:inc>=dec?1:-1};}
 function rdCourses(){const D=window.RUN_DETAIL;if(!D||!D.runs)return{};if(window._RDC&&window._RDC.k===D.at)return window._RDC.v;
-  const L=Object.entries(D.runs).map(([k,r])=>[k,r,rdPts(r)]).filter(x=>x[2].length>=10).sort((a,b)=>a[1].d<b[1].d?-1:1);const C=[];const out={};
-  for(const [k,r,p] of L){let hit=null;for(const c of C){const m1=rdMatch(p,c.p),m2=rdMatch(c.p,p);if(m1.f>=.6&&m2.f>=.6){hit={c,dir:m1.dir};break;}}
-    if(!hit){C.push({p,k,runs:[]});hit={c:C[C.length-1],dir:1};}hit.c.runs.push([k,r.d,hit.dir]);}
-  C.sort((a,b)=>b.runs.length-a.runs.length);C.forEach((c,i)=>{c.name=i===0&&c.runs.length>1?'いつものコース':'コース'+String.fromCharCode(65+i);for(const [k,d,dir] of c.runs)out[k]={name:c.name,dir,runs:c.runs};});
+  const L=Object.entries(D.runs).map(([k,r])=>[k,r,rdPts(r)]).filter(x=>x[2].length>=10).sort((a,b)=>a[1].d!==b[1].d?(a[1].d<b[1].d?-1:1):b[2].length-a[2].length);const C=[];const out={};
+  for(const [k,r,p] of L){let hit=null;for(const c of C){const m1=rdMatch(p,c.p),m2=rdMatch(c.p,p);/* 3km未満（アップ・ダウン）は、その道の一部なら同じコースに入れる */if(m1.f>=.6&&(m2.f>=.6||p.length<30)){hit={c,dir:m1.dir};break;}}
+    if(!hit&&p.length<30){out[k]={name:'短いラン',dir:1,runs:[[k,r.d,1]]};continue;}if(!hit){C.push({p,k,runs:[]});hit={c:C[C.length-1],dir:1};}hit.c.runs.push([k,r.d,hit.dir]);}
+  C.sort((a,b)=>b.runs.length-a.runs.length);C.forEach((c,i)=>{c.name=i===0&&c.runs.length>1?'いつものコース':'コース'+String.fromCharCode(65+(C[0].runs.length>1?i:i+0));for(const [k,d,dir] of c.runs)out[k]={name:c.name,dir,runs:c.runs};});
   window._RDC={k:D.at,v:out};return out;}
 function rdElev(h){let up=0,dn=0;for(let i=1;i<h.length;i++){const d=h[i]-h[i-1];d>0?up+=d:dn-=d;}let best=[0,0,0],lo=0;for(let i=1;i<h.length;i++){if(h[i]<h[lo])lo=i;const g=h[i]-h[lo];if(g>best[0])best=[g,lo,i];}const n=h.length,l2=Math.max(1,n-20);let u2=0,d2=0;for(let i=l2;i<n;i++){const d=h[i]-h[i-1];d>0?u2+=d:d2-=d;}return{up:Math.round(up),dn:Math.round(dn),climb:Math.round(best[0]),cFrom:(best[1]/10).toFixed(1),cTo:(best[2]/10).toFixed(1),u2:Math.round(u2),d2:Math.round(d2),net:Math.round(h[n-1]-h[0])};}
 function routeCard(k,R){const p=rdPts(R);
