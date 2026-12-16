@@ -65,11 +65,11 @@ function rdCourses(){const D=window.RUN_DETAIL;if(!D||!D.runs)return{};if(window
     if(!hit&&p.length<30){out[k]={name:'短いラン',dir:1,runs:[[k,r.d,1]]};continue;}if(!hit){C.push({p,k,runs:[]});hit={c:C[C.length-1],dir:1};}hit.c.runs.push([k,r.d,hit.dir]);}
   C.sort((a,b)=>b.runs.length-a.runs.length);C.forEach((c,i)=>{c.name=i===0&&c.runs.length>1?'いつものコース':'コース'+String.fromCharCode(65+(C[0].runs.length>1?i:i+0));for(const [k,d,dir] of c.runs)out[k]={name:c.name,dir,runs:c.runs};});
   window._RDC={k:D.at,v:out};return out;}
-function rdElev(h){let up=0,dn=0;for(let i=1;i<h.length;i++){const d=h[i]-h[i-1];d>0?up+=d:dn-=d;}let best=[0,0,0],lo=0;for(let i=1;i<h.length;i++){if(h[i]<h[lo])lo=i;const g=h[i]-h[lo];if(g>best[0])best=[g,lo,i];}const n=h.length,l2=Math.max(1,n-20);let u2=0,d2=0;for(let i=l2;i<n;i++){const d=h[i]-h[i-1];d>0?u2+=d:d2-=d;}return{up:Math.round(up),dn:Math.round(dn),climb:Math.round(best[0]),cFrom:(best[1]/10).toFixed(1),cTo:(best[2]/10).toFixed(1),u2:Math.round(u2),d2:Math.round(d2),net:Math.round(h[n-1]-h[0])};}
+function rdElev(h){let up=0,dn=0;for(let i=1;i<h.length;i++){const d=h[i]-h[i-1];d>0?up+=d:dn-=d;}/* 続いている上り：途中で5m以上下ったら区切る */let best=[0,0,0],lo=0,hi=0;for(let i=1;i<h.length;i++){if(h[i]>h[hi])hi=i;if(h[hi]-h[i]>5){lo=i;hi=i;}if(h[i]<h[lo]){lo=i;hi=i;}const g=h[hi]-h[lo];if(g>best[0])best=[g,lo,hi];}const n=h.length,l2=Math.max(1,n-20);let u2=0,d2=0;for(let i=l2;i<n;i++){const d=h[i]-h[i-1];d>0?u2+=d:d2-=d;}return{up:Math.round(up),dn:Math.round(dn),climb:Math.round(best[0]),cFrom:(best[1]/10).toFixed(1),cTo:(best[2]/10).toFixed(1),u2:Math.round(u2),d2:Math.round(d2),net:Math.round(h[n-1]-h[0])};}
 function routeCard(k,R){const p=rdPts(R);
   if(p.length<10)return `<div class="card p-4 text-[12.5px] text-muted">🗺️ 走った道：次のGarminの取り込みから地図が出ます（前のランも1時間に5本ずつ読み直します）。</div>`;
   const c=rdCourses()[k];const h=(R.s||[]).map(x=>x[3]).filter(x=>x!=null);const F=rdElev(h),B=rdElev([...h].reverse());
-  const same=c?c.runs.filter(x=>x[0]!==k):[];const dirTxt=c&&same.length?(c.dir===1?'前に走った時と同じ向き':'前に走った時と逆回り'):'';
+  const D0=window.RUN_DETAIL.runs;const same=c?c.runs.filter(x=>x[0]!==k&&(D0[x[0]].km||0)>=3):[];const dirTxt=c&&same.length?(c.dir===1?'前に走った時と同じ向き':'前に走った時と逆回り'):'';
   const easier=(F.up+F.climb*1.5+F.u2)<=(B.up+B.climb*1.5+B.u2);
   setTimeout(()=>rdMapInit(k),60);
   return `<div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex flex-wrap items-baseline justify-between gap-1"><b class="text-[14px]">🗺️ 走った道とコース</b><span class="text-[12px]">${c?c.name:''}${same.length?`（${same.length+1}回目・${dirTxt}）`:'（はじめての道）'}</span></div>
