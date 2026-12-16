@@ -141,7 +141,7 @@ window.renderRunStats=async function(){
   // 今週
   const mon=mondayOf(t);const week=[...Array(7)].map((_,i)=>addDays(mon,i));
   const RW=window.PLAN.runWeeks(runs);const S3=window.PLAN.sub330Status(runs);const curW=window.PLAN.runWeek(t,runs);const wDone=m=>runs.filter(r=>r.date>=m&&r.date<=addDays(m,6)).reduce((x,r)=>x+r.runDist,0);
-  const MON_GOAL=[['2026-12',165],['2027-01',230]];const monKm=k=>runs.filter(r=>r.date.startsWith(k)).reduce((x,r)=>x+r.runDist,0);
+  const MON_GOAL=[['2026-12',174],['2027-01',230]];const monKm=k=>runs.filter(r=>r.date.startsWith(k)).reduce((x,r)=>x+r.runDist,0);
   // 週の距離（10/26〜本番）
   const w0='2026-10-26';const wk=[];for(let m=w0;m<=mondayOf(RACE);m=addDays(m,7)){const e=addDays(m,6);wk.push({d:m,plan:plannedKm(m,e),v:runs.filter(r=>r.date>=m&&r.date<=e).reduce((s,r)=>s+r.runDist,0)});}
   const curIdx=wk.findIndex(x=>x.d===mon);const thisW=wk[curIdx]||{v:0,plan:0};
