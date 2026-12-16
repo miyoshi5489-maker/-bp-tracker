@@ -183,6 +183,9 @@
 - 押す所は `.pill`（src/input.css）で44px。色は `--warn2` を足し、固定色をやめた。`--sand` はライトで #7D5B13。
 - 390pxの実測のしかた：plan.js〜runner.js を vm で読んで renderRunStats() のHTMLを作り、index.html の head を付けて保存 → preview で測る（高さ・44px未満の数・コントラスト比）。
 
+## ラン画面の見出しで畳む（12/17 洋平さん「ここらへん折り畳めるようにして」）
+- runstats.js の rsFold：ラン画面の見出し（h2.h2）を押すと、その欄の中身をたたむ・開く（▾／▸）。状態は端末に保存（localStorage rsfold:見出し）。新しい欄も h2.h2 の見出しなら自動で畳める。
+
 ## 記入欄は出さない（12/15 洋平さん「いらんこれ」→記入欄まるごと）
 - 「今日の記録をつける」（actual.js の renderActual・#act-box）と、メニューの行の「記録」ボタン（actOpen）は「今日」から外した。actual.js のコードは残してある。戻す時は app.js の renderToday に `<div id="act-box">` と renderActual の呼び出しを足す。
 

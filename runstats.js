@@ -271,7 +271,22 @@ window.renderRunStats=async function(){
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${runs.slice(-8).reverse().map(r=>`<tr class="border-t border-line first:border-0"><td class="px-3 py-2">${md(r.date)}</td><td class="num py-2 text-right font-bold">${km1(r.runDist)}km</td><td class="num py-2 text-right">${fmtT(r.runTime)}</td><td class="num py-2 text-right">${paceStr(pace(r))}</td><td class="num px-3 py-2 text-right">${r.runHr||'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">Garminで走ると自動で入ります。このページを開くと、Garminの取り込みもすぐ始めます（1〜2分）。</p></div>`;
   el.insertAdjacentHTML('beforeend',gsBar());gsAuto(); // 12/14 評価：道具の操作（取り込み）は一番下へ
+  rsFold(el);
 };
+/* 12/17 洋平さん「ここらへん折り畳めるようにして」：ラン画面の見出し（h2）を押すと、その欄の中身をたたむ・開く。
+   開け閉めは端末に覚える（localStorage rsfold:見出し）。描き直しても同じ状態で出す */
+function rsFold(root){if(!root||!root.querySelectorAll)return;root.querySelectorAll('h2.h2').forEach(h=>{
+  let sec=h;while(sec.parentElement&&sec.parentElement!==root)sec=sec.parentElement;if(sec===h||sec.parentElement!==root)return;
+  let head=h;while(head.parentElement!==sec)head=head.parentElement;
+  const title=(h.textContent||'').replace(/[▾▸]/g,'').trim();const key='rsfold:'+title;
+  const get=()=>{try{return localStorage.getItem(key)==='1';}catch(e){return false;}};
+  const apply=c=>{[...sec.children].forEach(x=>{if(x!==head)x.style.display=c?'none':'';});mk.textContent=c?'▸':'▾';h.setAttribute('aria-expanded',c?'false':'true');};
+  const mk=document.createElement('span');mk.className='rs-fold-mk';mk.style.cssText='display:inline-block;width:1.1em;margin-left:.3em;font-size:.8em;color:var(--muted)';
+  h.appendChild(mk);h.style.cursor='pointer';h.setAttribute('role','button');h.setAttribute('tabindex','0');
+  head.style.minHeight='44px';head.style.display=head===h?'':head.style.display;
+  const tog=()=>{const c=!get();try{localStorage.setItem(key,c?'1':'0');}catch(e){}apply(c);};
+  h.addEventListener('click',tog);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});
+  apply(get());});}
 // ── Garminの取り込みを「今すぐ」動かす（GitHubの自動実行は数時間おくれることがあるため）。
 //    GitHubの鍵（この端末だけに保存・Actionsの実行だけできるもの）でワークフローを動かし、1〜2分後に記録を読み直す
 const GS_REPO='miyoshi5489-maker/-bp-tracker',GS_KEY='yohei_gh_token',GS_LAST='yohei_gs_last';
