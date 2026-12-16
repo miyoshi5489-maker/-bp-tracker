@@ -72,7 +72,7 @@ function routeCard(k,R){const p=rdPts(R);
   const D0=window.RUN_DETAIL.runs;const same=c?c.runs.filter(x=>x[0]!==k&&(D0[x[0]].km||0)>=3):[];const dirTxt=c&&same.length?(c.dir===1?'前に走った時と同じ向き':'前に走った時と逆回り'):'';
   const easier=(F.up+F.climb*1.5+F.u2)<=(B.up+B.climb*1.5+B.u2);
   setTimeout(()=>rdMapInit(k),60);
-  return `<div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex flex-wrap items-baseline justify-between gap-1"><b class="text-[14px]">🗺️ 走った道とコース</b><span class="text-[12px]">${c?c.name:''}${same.length?`（${same.length+1}回目・${dirTxt}）`:'（前のランの道は1時間に5本ずつ読み込み中）'}</span></div>
+  return `<div class="card p-4 text-[12.5px] leading-relaxed"><div class="mb-1 flex flex-wrap items-baseline justify-between gap-1"><b class="text-[14px]">🗺️ 走った道とコース</b><span class="text-[12px]">${c?c.name:''}${same.length?`（${same.length+1}回目・${dirTxt}）`:(Object.values(D0).some(x=>!x.s||!x.s[0]||x.s[0][4]==null)?'（前のランの道は1時間に5本ずつ読み込み中）':'（はじめての道）')}</span></div>
    <div id="rd-map" style="height:260px;border-radius:12px;overflow:hidden;background:var(--line)"></div>
    <div class="mt-1 text-[11px] text-muted">線の色：<span style="color:#e11d48">■</span>上り（1.5%以上）<span style="color:#16a34a">■</span>平ら <span style="color:#2563eb">■</span>下り　●緑＝スタート ●赤＝ゴール　© OpenStreetMap</div>
    <table class="mt-2 w-full text-[12px]"><thead><tr class="text-[10.5px] text-muted"><th class="text-left"></th><th class="text-right">今日の向き</th><th class="text-right">逆回り</th></tr></thead><tbody>
