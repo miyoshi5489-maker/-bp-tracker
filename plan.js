@@ -403,7 +403,9 @@ function weekSchedule(mon,R,t){
   const pref=[1,5,2,4,6,3,0].map(i=>days[i]);
   // 12/14 評価：イージーが1本しか入らない週は、ポイント練習の「翌日」（リカバリー）を先に埋める。
   //            決まりは「ポイントの翌日はリカバリージョグ／前日は30分ジョグか休み」で、休んでいいのは前日の方
-  const hardAt=x=>plan[x]&&plan[x].some(q=>q.type==='gate'||q.type==='long'||q.type==='q')||hard.has(x);
+  /* 12/17 洋平さん「明日リカバリーラン入れて」：もう走り終えたポイント練習の日も「きつい日」に数える（前は予定の中だけ見ていて、本気走の翌日がただの空き日になっていた） */
+  const keyDoneDays=new Set(keys.filter(k=>k.done&&k.type!=='easy').map(k=>k.done.date));
+  const hardAt=x=>plan[x]&&plan[x].some(q=>q.type==='gate'||q.type==='long'||q.type==='q')||hard.has(x)||keyDoneDays.has(x);
   const rank=d=>hardAt(addDays(d,-1))?0:hardAt(addDays(d,1))?2:1;
   /* 洋平さんが「この日は走る」と決めた日は先に埋める（12/16はラウンドの翌日だが走る日・12/14の指示）。
      前は pref の曜日順で土曜が先に埋まり、12/17の本気走の前日ジョグが消えていた */
@@ -418,7 +420,9 @@ function weekSchedule(mon,R,t){
     plan[d].push({name:k.name,km:k.km,detail:`${k.desc}（${k.pace(P)}）`,shoe:shoeOf('イージー'),type:'easy',cut:true});hard.add(d);});
   // 走る回数も大事（週3回以上）：残りが2km以上あれば30分のイージーを1回は入れる
   if(left<2)n=0;else n=Math.min(n,Math.max(1,Math.floor(left/4.5)));
-  const isHard=x=>plan[x]&&plan[x].some(p=>p.type==='gate'||p.type==='long'||p.type==='q')||hard.has(x);
+  /* ポイント練習の翌日（リカバリー）は、イージーの回数を使い切っていても残りの距離があれば入れる */
+  if(left>=2&&n===0&&free.length&&rank(free[0])===0)n=1;
+  const isHard=x=>plan[x]&&plan[x].some(p=>p.type==='gate'||p.type==='long'||p.type==='q')||hard.has(x)||keyDoneDays.has(x);
   /* 12/14 評価：ポイント練習の前後で5kmに切った分を、どこにも戻していなかった（週の合計が目標に届かず、翌週の調整が自分でブレーキをかけていた） */
   const picked=free.slice(0,n).sort();let rest=left;
   picked.forEach((d,i)=>{const before=isHard(addDays(d,1)),after=isHard(addDays(d,-1));
