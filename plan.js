@@ -377,7 +377,12 @@ function weekSchedule(mon,R,t){
     /* 12/10 洋平さん：LSDを朝夕のジョグに分けた日は、同じ日の合計で「やった」にする（週の量を増やしすぎないため） */
     if(k.type==='long'){const byDay={};wR.filter(x=>!used.has(x)).forEach(x=>{(byDay[x.date]=byDay[x.date]||[]).push(x);});
       const d=Object.keys(byDay).find(d=>byDay[d].length>1&&byDay[d].reduce((a,x)=>a+x.runDist,0)>=k.km*0.7);
-      if(d){byDay[d].forEach(x=>used.add(x));k.done=byDay[d][0];k.split=byDay[d].length;}}});
+      if(d){byDay[d].forEach(x=>used.add(x));k.done=byDay[d][0];k.split=byDay[d].length;}}
+    /* 12/17 洋平さん：アップ・本番・ダウンを3本に分けて記録した関門（10.03km＋1.6＋1.4）を「やった」と数えず、本気走を日曜に動かしていた。
+       同じ日の合計が関門の8割（20km以上は9割）以上で、いちばん長い1本が関門の6割以上・ペースが範囲内なら、その日にやったとする */
+    if(k.type==='gate'){const byDay={};wR.filter(x=>!used.has(x)).forEach(x=>{(byDay[x.date]=byDay[x.date]||[]).push(x);});
+      const d=Object.keys(byDay).find(d=>{const L=byDay[d];const top=L.slice().sort((a,b)=>b.runDist-a.runDist)[0];return L.length>1&&L.reduce((a,x)=>a+x.runDist,0)>=k.km*(k.km>=20?0.9:0.8)&&top.runDist>=k.km*0.6&&top.runTime>0&&rPace(top)<=lim+20;});
+      if(d){const L=byDay[d].slice().sort((a,b)=>b.runDist-a.runDist);L.forEach(x=>used.add(x));k.done=L[0];k.split=L.length;}}});
   const doneDay=d=>runsIn(R,d,d);const todayDone=doneDay(t).length>0;
   const future=days.filter(d=>d>t||(d===t&&!todayDone));
   const plan={};days.forEach(d=>plan[d]=[]);
