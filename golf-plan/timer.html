@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>毎日の体17分タイマー</title>
+<meta name="theme-color" content="#1e1b4b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1e1b4b;--card:#2e2a6b;--ink:#fff;--mute:#c7c4f0;--acc:#f59e0b;--ok:#34d399;--sw:#f472b6;--rest:#60a5fa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans JP",system-ui,sans-serif;padding:env(safe-area-inset-top) 16px calc(20px + env(safe-area-inset-bottom));overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
+.top a{font-size:14px;color:var(--mute);text-decoration:none;min-height:44px;display:flex;align-items:center}
+.top b{font-size:15px}
+.sec{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.02em}
+.ring{position:relative;width:min(78vw,320px);aspect-ratio:1;margin:8px auto 6px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18%}
+.num{font-size:clamp(56px,18vw,84px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.side{margin-top:6px;font-size:20px;font-weight:900;padding:2px 14px;border-radius:999px;background:var(--sw);color:#1e1b4b;display:none}
+.name{font-size:22px;font-weight:900;text-align:center;margin:6px 0 4px}
+.how{font-size:15px;color:var(--mute);text-align:center;min-height:3em}
+.next{margin:14px 0;background:var(--card);border-radius:14px;padding:10px 14px;font-size:14px;color:var(--mute)}
+.next b{color:var(--ink)}
+.bar{height:8px;background:#ffffff22;border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:99px}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;margin:16px 0}
+button{font:inherit;border:0;border-radius:16px;min-height:56px;font-weight:900;cursor:pointer;color:var(--ink);background:var(--card)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#go{background:var(--acc);color:#1e1b4b;font-size:20px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.opts label{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px;font-size:14px}
+.opts input{width:20px;height:20px}
+.vid{display:block;text-align:center;background:#ffffff14;border-radius:14px;padding:12px;font-weight:700;text-decoration:none;min-height:44px}
+details{background:var(--card);border-radius:14px;padding:10px 14px;margin-top:14px}
+summary{font-weight:700;cursor:pointer;min-height:32px}
+ol{margin:8px 0 0;padding-left:1.4em;font-size:14px;color:var(--mute)}
+ol li.on{color:var(--ink);font-weight:700}
+.note{font-size:12px;color:var(--mute);margin-top:12px}
+.done{display:none;text-align:center;padding:30px 0}
+.done h2{font-size:28px;margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="top"><a href="./">← 図解にもどる</a><b>毎日の体17分</b></div>
+
+<div id="main">
+  <div class="sec" id="sec">はじめに</div>
+  <div class="ring">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#ffffff1f" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="0"/></svg>
+    <div class="c"><div class="num" id="num">0:30</div><div class="side" id="side">左</div></div>
+  </div>
+  <div class="name" id="name">はじめのチェック</div>
+  <div class="how" id="how">スタートを押してください</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="meta"><span id="pos">1 / 1</span><span id="left">のこり 17:00</span></div>
+  <div class="ctl"><button id="prev" aria-label="前の種目へ">◀ 前</button><button id="go">スタート</button><button id="skip" aria-label="次の種目へ">次 ▶</button></div>
+  <div class="opts">
+    <label><input type="checkbox" id="voice" checked>声で種目を案内</label>
+    <label><input type="checkbox" id="tick" checked>終わる3秒前に小さな音</label>
+  </div>
+  <a class="vid" id="vid" href="#" target="_blank" rel="noopener">▶ この種目のお手本動画</a>
+  <div class="next" id="next">次：<b>—</b></div>
+  <details><summary>今日の流れ（押すとその種目から）</summary><ol id="list"></ol></details>
+  <p class="note">音が鳴らないときは、iPhoneの左側のマナーモードを切ってください。画面は自動で消えないようにしています（対応している端末のみ）。</p>
+</div>
+
+<div class="done" id="done"><h2>おつかれさま！</h2><p>最後にもう一度、棒を頭の上に持って鏡で腕の位置を見てください。<br>始める前と比べてどうでしたか？</p><button id="again" style="padding:0 24px;margin-top:14px">もう一度</button><p><a href="./" style="display:inline-block;margin-top:14px;min-height:44px">図解にもどる</a></p></div>
+
+<script>
+{
+const V={r1:'wHGciG8uUL4&t=11s',r2:'abUi5p02-7I&t=40s',r3:'kTUZ1sTFH8o&t=0s',r4:'CKgXWE-5GXM&t=9s',r5:'YCIjmJkHOmo&t=8s',r6:'3OU6nUVI-P4&t=5s',r7:'y5MKGwAk32o&t=10s',r8:'FkqIvm3u9iA&t=210s',r9:'dCJ2wsEYF8Q&t=9s',r10:'_dxeWHfElas&t=47s',r11:'1dLGJkBAZ90&t=317s'};
+/* [セクション, 名前, 秒, 説明, 左右, 動画, 種類] 種類 rest＝移動・休み */
+const S=[
+ ['はじめに','はじめのチェック',30,'棒を頭の上に持って立ち、腕が耳の横まで来るかを鏡で見る','',null],
+ ['① ほぐす 3分','① 背中の上を転がす',60,'ローラーを肩甲骨の間〜下に横に置き、ゆっくり転がす','','r1'],
+ ['① ほぐす 3分','準備：横向きになる',15,'ローラーを脇の下に','','r2','rest'],
+ ['① ほぐす 3分','② 脇の下（広背筋）を転がす',50,'横向きで脇の下にローラー。硬い所で止まって呼吸','左','r2'],
+ ['① ほぐす 3分','左右チェンジ',5,'反対向きに','','r2','rest'],
+ ['① ほぐす 3分','② 脇の下（広背筋）を転がす',50,'横向きで脇の下にローラー。硬い所で止まって呼吸','右','r2'],
+ ['② 動かす 5分','準備：仰向けになる',10,'ローラーを肩甲骨の下に置く','','r3','rest'],
+ ['② 動かす 5分','③ 胸の背骨を反らす',90,'両手を頭の後ろか上へ。肋骨を締めたまま胸を広げて戻す。5回ごとにローラーを少し上へ（3か所）','','r3'],
+ ['② 動かす 5分','準備：四つ這いになる',10,'','','r4','rest'],
+ ['② 動かす 5分','④ 広背筋を伸ばす',30,'手を前にすべらせ、お尻をかかとへ引く。脇の下が伸びる','','r4'],
+ ['② 動かす 5分','ひと休み',10,'','','r4','rest'],
+ ['② 動かす 5分','④ 広背筋を伸ばす',30,'もう1回。息を吐きながら深く','','r4'],
+ ['② 動かす 5分','準備：横向きでひざを曲げる',15,'','','r5','rest'],
+ ['② 動かす 5分','⑤ オープンブック',50,'上の腕を大きく後ろへ開く。目で手を追う。8回','左','r5'],
+ ['② 動かす 5分','左右チェンジ',5,'反対向きに','','r5','rest'],
+ ['② 動かす 5分','⑤ オープンブック',50,'上の腕を大きく後ろへ開く。目で手を追う。8回','右','r5'],
+ ['③ 目覚めさせる 3分','準備：うつ伏せになる',10,'','','r6','rest'],
+ ['③ 目覚めさせる 3分','⑥ うつ伏せ Y',50,'腕をY字に。親指を天井へ、肩甲骨を下げて寄せて持ち上げる。10回','','r6'],
+ ['③ 目覚めさせる 3分','ひと休み',10,'','','r6','rest'],
+ ['③ 目覚めさせる 3分','⑥ うつ伏せ T',50,'腕をT字に。親指を天井へ。10回','','r6'],
+ ['③ 目覚めさせる 3分','⑦ 壁で腕の上げ下げ',60,'背中・頭・お尻を壁に。ひじと手の甲を壁につけたまま上げ下げ。腰を反らさない。10回','','r7'],
+ ['④ つなげる 3分','準備：柱の前へ',10,'','','r8','rest'],
+ ['④ つなげる 3分','⑧ つかまって深くしゃがむ',30,'かかとをつけて、胸を張る','','r8'],
+ ['④ つなげる 3分','ひと休み',10,'','','r8','rest'],
+ ['④ つなげる 3分','⑧ つかまって深くしゃがむ',30,'もう1回。ひざはつま先の方向へ','','r8'],
+ ['④ つなげる 3分','準備：棒を持つ',10,'','','r9','rest'],
+ ['④ つなげる 3分','⑨ 棒を頭の上に持ってしゃがむ',90,'ゆっくり5回。下で2秒止まる。腕が前に落ちないように','','r9'],
+ ['⑤ スイング 1分','⑩ 壁ドリル',60,'お尻を壁につけて構え、腕は胸の前。右のお尻→左のお尻を壁につけて回す。10回','','r10'],
+ ['⑥ テンポ 1分半','⑪ 逆さ素振り',90,'ドライバーを逆さに持ち、ヒュンをボールより左で鳴らす。握りはやわらかく、息を吐きながら上げる。10回','','r11']
+];
+const total=S.reduce((a,s)=>a+s[2],0);
+const $=id=>document.getElementById(id);
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+let i=0,left=S[0][2],run=false,timer=null,ac=null,lock=null;
+$('list').innerHTML=S.map((s,k)=>s[6]?'':`<li data-k="${k}">${s[1]}${s[4]?'（'+s[4]+'）':''} <small>${fmt(s[2])}</small></li>`).join('');
+/* やさしい音：サイン波＋ゆっくり消える（風鈴のような音） */
+function tone(f,t0,d,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d+.05);}
+function chime(k){if(!ac)return;const t=ac.currentTime;
+ if(k==='next'){tone(659,t,1.4,.18);tone(988,t+.18,1.6,.14);}
+ else if(k==='switch'){tone(784,t,.9,.16);tone(784,t+.35,1.1,.16);}
+ else if(k==='tick'){tone(880,t,.25,.06);}
+ else if(k==='end'){[523,659,784,1047].forEach((f,j)=>tone(f,t+j*.22,1.8,.14));}}
+function say(x){if(!$('voice').checked||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='ja-JP';u.rate=1;u.volume=.9;speechSynthesis.speak(u);}catch(e){}}
+function draw(){const s=S[i];$('sec').textContent=s[0];$('name').textContent=s[1];$('how').textContent=s[3]||'';
+ $('num').textContent=fmt(left);const sd=$('side');sd.style.display=s[4]?'inline-block':'none';sd.textContent=s[4];
+ $('arc').style.strokeDashoffset=282.7*(1-left/s[2]);$('arc').style.stroke=s[6]?'#60a5fa':(s[4]?'#f472b6':'#f59e0b');
+ const done=S.slice(0,i).reduce((a,x)=>a+x[2],0)+(s[2]-left);$('bar').style.width=(done/total*100)+'%';
+ $('left').textContent='のこり '+fmt(total-done);const real=S.filter(x=>!x[6]);$('pos').textContent=(S.slice(0,i+1).filter(x=>!x[6]).length||1)+' / '+real.length;
+ const n=S.slice(i+1).find(x=>!x[6]);$('next').innerHTML='次：<b>'+(n?n[1]+(n[4]?'（'+n[4]+'）':''):'おわり')+'</b>';
+ const v=s[5];$('vid').style.display=v?'block':'none';if(v)$('vid').href='https://www.youtube.com/watch?v='+V[v];
+ document.querySelectorAll('#list li').forEach(li=>li.classList.toggle('on',+li.dataset.k===i));
+ $('go').textContent=run?'一時停止':(left<s[2]||i>0?'再開':'スタート');}
+function announce(){const s=S[i];const p=S[i-1];
+ if(s[1]==='左右チェンジ'){chime('switch');say('左右チェンジ');return;}
+ if(p&&p[1]===s[1]&&s[4]&&p[4]!==s[4])return;
+ chime('next');say(s[1].replace(/^[①-⑳]+\s*/,'')+(s[4]?'、'+s[4]+'から':''));}
+function go(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i][2];announce();draw();}
+function tickOnce(){if(!run)return;left--;
+ if(left<=3&&left>0&&$('tick').checked)chime('tick');
+ if(left<=0){if(i>=S.length-1){finish();return;}go(i+1);}else draw();}
+function finish(){stop();chime('end');say('おつかれさまでした。最後にもう一度、腕の位置を見てください');$('main').style.display='none';$('done').style.display='block';}
+async function keep(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen');}catch(e){}}
+function start(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();
+ const first=(i===0&&left===S[0][2]);run=true;keep();if(first){announce();}timer=setInterval(tickOnce,1000);draw();}
+function stop(){run=false;clearInterval(timer);timer=null;try{lock&&lock.release();}catch(e){}lock=null;draw();}
+$('go').onclick=()=>run?stop():start();
+$('skip').onclick=()=>{go(i+1);};
+$('prev').onclick=()=>{go(left<S[i][2]-2?i:i-1);};
+$('list').onclick=e=>{const li=e.target.closest('li');if(li)go(+li.dataset.k);};
+$('again').onclick=()=>{$('done').style.display='none';$('main').style.display='block';i=0;left=S[0][2];draw();};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run)keep();});
+document.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();$('go').click();}if(e.key==='ArrowRight')$('skip').click();if(e.key==='ArrowLeft')$('prev').click();});
+$('left').textContent='のこり '+fmt(total);
+draw();
+}
+</script>
+</body>
+</html>
