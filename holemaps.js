@@ -16,8 +16,8 @@ yokawa:{
   3:{"c":[[0,0],[0,137]],"hz":[{"t":"v","side":"C","from":20,"to":100},{"t":"b","x":14,"y":135,"nd":1},{"t":"b","x":14,"y":145,"nd":1}],"t":[],"n":""},
   4:{"c":[[0,0],[0,356]],"hz":[{"t":"ob","side":"R","from":0,"to":356},{"t":"b","x":-12,"y":348,"nd":1},{"t":"b","x":14,"y":356,"nd":1}],"t":[[-8,240,"1W"]],"n":""},
   5:{"c":[[0,0],[0,219],[27,320]],"hz":[{"t":"b","x":39,"y":310,"nd":1},{"t":"b","x":17,"y":326,"nd":1}],"t":[[-8,181,"4H"]],"n":""},
-  6:{"c":[[0,0],[0,130],[210,300]],"hz":[{"t":"b","x":196,"y":294,"nd":1},{"t":"b","x":223,"y":302,"nd":1}],"t":[[85,199,"1W"]],"n":""},
-  7:{"c":[[0,0],[0,225],[-141,428]],"hz":[{"t":"b","x":10,"y":255,"ry":8},{"t":"b","x":-8,"y":275,"ry":8},{"t":"b","x":-153,"y":422,"nd":1},{"t":"b","x":-129,"y":420,"nd":1}],"t":[[-4,240,"1W"],[-92,357,"7I"]],"n":""},
+  6:{"c":[[0,0],[0,130],[210,300]],"hz":[{"t":"b","x":196,"y":294,"nd":1},{"t":"b","x":223,"y":302,"nd":1}],"t":[[0,240,"1W"]],"n":""},
+  7:{"c":[[0,0],[0,225],[-141,428]],"hz":[{"t":"b","x":10,"y":255,"ry":8},{"t":"b","x":-8,"y":275,"ry":8},{"t":"b","x":-153,"y":422,"nd":1},{"t":"b","x":-129,"y":420,"nd":1}],"t":[[-4,240,"1W"],[0,386,"7I"]],"n":""},
   8:{"c":[[0,0],[0,189]],"hz":[{"t":"ob","side":"R","from":0,"to":189},{"t":"b","x":-12,"y":183,"nd":1},{"t":"b","x":12,"y":183,"nd":1}],"t":[],"n":""},
   9:{"c":[[0,0],[0,349]],"hz":[{"t":"ob","side":"R","from":0,"to":349},{"t":"b","x":21,"y":230,"ry":10},{"t":"b","x":17,"y":320,"ry":9}],"t":[[-8,240,"1W"]],"n":""},
   10:{"c":[[0,0],[0,399]],"hz":[{"t":"ob","side":"R","from":0,"to":399},{"t":"w","x":35,"y":277,"rx":11,"ry":22},{"t":"b","x":-14,"y":399,"nd":1},{"t":"b","x":0,"y":413,"nd":1},{"t":"b","x":13,"y":393,"nd":1}],"t":[[-8,240,"1W"]],"n":""},
@@ -313,6 +313,9 @@ function illusView(I,hi,m,opt){m=tmAdjust(m);const L=(opt&&opt.L)||1;const DT=(o
 function elevItems(key,n,T0,pts,P){if(typeof gpsElev!=='function')return [];const seen=new Set(),it=[];
   for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);const id=e+':'+(k>1);if(!e||seen.has(id))continue;const a=k===1?T0:pts[k-2];if(!a)continue;seen.add(id);const b=pts[k-1]||P;it.push({k,e,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]});}
   return it;}
+/* 縦長の矢印（上り＝上向き・下り＝下向き）：軸の長さは幅の約3倍 */
+function elevArrow(cx,cy,u,up){const d=up?-1:1,H=6*u,hw=2.6*u,sw=1*u,hh=2.8*u;const tip=cy+d*H,base=cy-d*H,neck=tip-d*hh;
+  return `M${cx-sw} ${base} L${cx-sw} ${neck} L${cx-hw} ${neck} L${cx} ${tip} L${cx+hw} ${neck} L${cx+sw} ${neck} L${cx+sw} ${base} Z`;}
 function elevUnits(key,n){if(typeof gpsElev!=='function')return 0;let m=0;for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);if(e)m=Math.max(m,elevW((e>0?'打ち上げ':'打ち下ろし')+Math.abs(e)+'y')+4);}return m;}
 function elevW(t){return [...t].reduce((s,ch)=>s+(/[\x00-\x7f]/.test(ch)?2.7:4.4),0)+11.5;}
 function elevSvg(key,n,T0,pts,P,W,u,out,hzs){const it=elevItems(key,n,T0,pts,P);if(!it.length)return '';u=u||1;let v='';
@@ -327,9 +330,9 @@ function elevSvg(key,n,T0,pts,P,W,u,out,hzs){const it=elevItems(key,n,T0,pts,P);
     for(const s2 of [sd,-sd])for(let k=0;k<40;k++){const dy=(k%2?1:-1)*Math.ceil(k/2)*2*u;const yy=my-h/2+dy;if(!hit(px(s2),yy,w,h)){if(!best||Math.abs(dy)<best[2]-4*u)best=[s2,yy,Math.abs(dy)];break;}}
     if(!best)best=[sd,my-h/2,0];const x=px(best[0]),y=best[1];const sdd=best[0];busy.push([x,y,w,h]);const ex=sdd<0?x+w:x;const ly=y+h/2;
     v+=`<g><line x1="${ex}" y1="${ly}" x2="${mx+(sdd<0?-R:R)}" y2="${my}" stroke="${C}" stroke-width="${.5*u}" stroke-dasharray="${1.4*u} ${u}" opacity=".8"/>`
-     +`<circle cx="${mx}" cy="${my}" r="${R}" fill="${C}" stroke="#fff" stroke-width="${.6*u}"/><path d="${up?`M${mx} ${my-1.9*u} l${1.7*u} ${2.6*u} h${-3.4*u}z`:`M${mx} ${my+1.9*u} l${1.7*u} ${-2.6*u} h${-3.4*u}z`}" fill="#fff"/>`
+     +`<path d="${elevArrow(mx,my,u,up)}" fill="${C}" stroke="#fff" stroke-width="${.7*u}" stroke-linejoin="round"/>`
      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${2*u}" fill="#e3f2fd" stroke="${C}" stroke-width="${.6*u}"/>`
-     +`<path d="${up?`M${x+4.5*u} ${y+2.2*u} l${2.4*u} ${3.4*u} h${-4.8*u}z`:`M${x+4.5*u} ${y+5.6*u} l${2.4*u} ${-3.4*u} h${-4.8*u}z`}" fill="${C}"/>`
+     +`<path d="${elevArrow(x+4.6*u,y+h/2,u*.55,up)}" fill="${C}"/>`
      +`<text x="${x+8.5*u}" y="${y+5.4*u}" font-size="${4.4*u}" font-weight="bold" fill="${C}">${txt}</text>`
      +`<text x="${x+w/2}" y="${y+10.8*u}" font-size="${3.5*u}" font-weight="bold" fill="#455a64" text-anchor="middle">${sub}</text></g>`;});
   return v;}
