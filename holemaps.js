@@ -305,16 +305,28 @@ function illusView(I,hi,m,opt){m=tmAdjust(m);const L=(opt&&opt.L)||1;const DT=(o
     v+=`<line x1="${T0[0]}" y1="${T0[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#1565c0" stroke-width=".7"/><line x1="${q[0]}" y1="${q[1]}" x2="${P[0]}" y2="${P[1]}" stroke="#1565c0" stroke-width=".7" stroke-dasharray="1.5 1"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#1565c0" stroke="#fff" stroke-width=".8"/>`;
     v+=`<g transform="${SC(q[0],q[1])}"><rect x="${bx}" y="${q[1]-7}" width="50" height="14" rx="2" fill="#1565c0"/><text x="${bx+2.5}" y="${q[1]-1.2}" font-size="5.2" font-weight="bold" fill="#fff">ティーから ${ft}y</text><text x="${bx+2.5}" y="${q[1]+5}" font-size="5.2" font-weight="bold" fill="#fff">ピンまで ${tp}y</text></g>`;}
   if(opt&&opt.hz&&typeof hzSvg==='function')v+=hzSvg(opt.hz.key,opt.hz.n,DT,L*1.25,null,I.w,'out',IH);
-  if(opt&&opt.hz)v+=elevSvg(opt.hz.key,opt.hz.n,T0,pts,P,I.w,L,IH);
+  if(opt&&opt.hz)v+=elevSvg(opt.hz.key,opt.hz.n,T0,pts,P,I.w,L*1.25,true);
   return v+'</svg>';
 }
-/* 12/18 洋平さん「公式の図の“打ち上げ20Y”の表記が良かった。今の図にも」：HOLE_ELEV の打ち上げ・打ち下ろしを、その打数の線の横に青い矢印と数字で出す */
-function elevSvg(key,n,T0,pts,P,W,L,IH){if(typeof gpsElev!=='function')return '';L=L||1;let v='';const seen=new Set(),it=[];
-  for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);const id=e+':'+(k>1);if(!e||seen.has(id))continue;if(k>1&&!pts[k-2])continue;seen.add(id);it.push([k,e]);}
-  /* 図の上に文字を置かない決まり（11/24）なので、図のすぐ下にまとめて出す */
-  const h=11*L,gap=3*L;let y=(IH||0)+4*L;
-  it.forEach(([k,e])=>{const up=e>0;const lab=`${k===1?'1打目':k+'打目'}は${up?'打ち上げ':'打ち下ろし'} 約${Math.abs(e)}y`;const w=(lab.length*5.4+12)*L;const x=W/2-w/2;
-    v+=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${2.5*L}" fill="#e3f2fd" stroke="#1565c0" stroke-width="${.6*L}"/><text x="${W/2}" y="${y+h*.72}" font-size="${6*L}" font-weight="bold" fill="#1565c0" text-anchor="middle">${up?'▲':'▼'} ${lab}</text></g>`;y+=h+gap;});
+/* 12/18 洋平さん「公式の図の“打ち上げ20Y”のように、矢印付きで分かりやすく」：HOLE_ELEV（gpsElev）の打ち上げ・打ち下ろしを、
+   その打数の線の上に青い丸の矢印（▲上り・▼下り）、図の外（バンカーの札の少ない側）に「▲打ち上げ 約20y／2打目」の札を出して点線でつなぐ。out=false は図の中に小さく（印刷・PC） */
+function elevItems(key,n,T0,pts,P){if(typeof gpsElev!=='function')return [];const seen=new Set(),it=[];
+  for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);const id=e+':'+(k>1);if(!e||seen.has(id))continue;const a=k===1?T0:pts[k-2];if(!a)continue;seen.add(id);const b=pts[k-1]||P;it.push({k,e,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]});}
+  return it;}
+function elevUnits(key,n){if(typeof gpsElev!=='function')return 0;let m=0;for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);if(e)m=Math.max(m,elevW((e>0?'打ち上げ':'打ち下ろし')+Math.abs(e)+'y')+4);}return m;}
+function elevW(t){return [...t].reduce((s,ch)=>s+(/[\x00-\x7f]/.test(ch)?2.7:4.4),0)+11.5;}
+function elevSvg(key,n,T0,pts,P,W,u,out){const it=elevItems(key,n,T0,pts,P);if(!it.length)return '';u=u||1;let v='';
+  let side=null;if(out&&typeof hzBaseItems==='function'){try{const B=hzBaseItems(key,n,0).items||[];const l=B.filter(o=>o.h&&o.h.cx<W/2).length,r=B.length-l;side=l<r?-1:r<l?1:null;}catch(e){}}
+  it.forEach(o=>{const up=o.e>0,C=up?'#1565c0':'#0277bd';const [mx,my]=o.m;const R=3.2*u;
+    const txt=`${up?'打ち上げ':'打ち下ろし'}${Math.abs(o.e)}y`,sub=`${o.k}打目${o.k>1?'から':''}`;
+    const w=elevW(txt)*u,h=13*u;const sd=side||(mx<W/2?-1:1);
+    const x=out?(sd<0?-w-4*u:W+4*u):(sd<0?Math.max(1,mx-R-w-6*u):Math.min(W-w-1,mx+R+6*u)),y=my-h/2;const ex=sd<0?x+w:x;
+    v+=`<g><line x1="${ex}" y1="${my}" x2="${mx+(sd<0?-R:R)}" y2="${my}" stroke="${C}" stroke-width="${.5*u}" stroke-dasharray="${1.4*u} ${u}" opacity=".8"/>`
+     +`<circle cx="${mx}" cy="${my}" r="${R}" fill="${C}" stroke="#fff" stroke-width="${.6*u}"/><path d="${up?`M${mx} ${my-1.9*u} l${1.7*u} ${2.6*u} h${-3.4*u}z`:`M${mx} ${my+1.9*u} l${1.7*u} ${-2.6*u} h${-3.4*u}z`}" fill="#fff"/>`
+     +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${2*u}" fill="#e3f2fd" stroke="${C}" stroke-width="${.6*u}"/>`
+     +`<path d="${up?`M${x+4.5*u} ${y+2.2*u} l${2.4*u} ${3.4*u} h${-4.8*u}z`:`M${x+4.5*u} ${y+5.6*u} l${2.4*u} ${-3.4*u} h${-4.8*u}z`}" fill="${C}"/>`
+     +`<text x="${x+8.5*u}" y="${y+5.4*u}" font-size="${4.4*u}" font-weight="bold" fill="${C}">${txt}</text>`
+     +`<text x="${x+w/2}" y="${y+10.8*u}" font-size="${3.5*u}" font-weight="bold" fill="#455a64" text-anchor="middle">${sub}</text></g>`;});
   return v;}
 
 // ティー別のヤード（東条湖：公式／GDO、宝塚：公式スコアカード）

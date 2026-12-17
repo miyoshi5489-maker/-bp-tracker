@@ -45,11 +45,12 @@ function ybSvg(I,hi,m,o){
   if(typeof window!=='undefined'&&window.innerWidth<700&&typeof ybMode==='function'&&ybMode()==='day'){
     const hr=IH/I.w,figW=Math.min(.44*window.innerHeight/hr,window.innerWidth-190); // CSS（.yb-fig の height:min(44vh,(100vw-190px)*hr)）と同じ計算
     const gut=(window.innerWidth-figW)/2-18; // 図の外に使える幅（画面のはしまで。ふだと図をつなぐすき間の分も見て余裕をとる）
-    const lu=typeof hzLabUnits==='function'?hzLabUnits(o.hzk,o.n,DT):0;
+    const lu=Math.max(typeof hzLabUnits==='function'?hzLabUnits(o.hzk,o.n,DT):0,typeof elevUnits==='function'?elevUnits(o.hzk,o.n):0);
     const kmax=lu>0?gut/(lu*(figW/I.w)):1e9;
     KU=Math.max(K*.5,Math.min(K*.95,kmax));
   }
   if(o.hzk&&typeof hzSvg==='function')v+=`<g class="hzi">${hzSvg(o.hzk,o.n,DT,KU,null,I.w)}</g><g class="hzo">${hzSvg(o.hzk,o.n,DT,KU,null,I.w,'out',IH)}</g>`;
+  if(o.hzk&&typeof elevSvg==='function')v+=`<g class="hzi">${elevSvg(o.hzk,o.n,T0,pts,P,I.w,K*.5)}</g><g class="hzo">${elevSvg(o.hzk,o.n,T0,pts,P,I.w,KU,true)}</g>`; /* 12/18 打ち上げ・打ち下ろしの矢印 */
   pts.forEach((q,i)=>{v+=`<circle cx="${q[0]}" cy="${q[1]}" r="${1.9*K}" fill="#ffd54a" stroke="#e65100" stroke-width="${.35*K}"/><text x="${q[0]}" y="${q[1]+.9*K}" font-size="${2.6*K}" font-weight="bold" fill="#111" text-anchor="middle">${i+1}</text>`;});
   return v+'</svg>';
 }
