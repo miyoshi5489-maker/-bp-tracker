@@ -294,12 +294,12 @@ const rsTitle=h=>(h.textContent||'').replace(/[▾▸▲▼›]/g,'').trim();
 function rsUnits(root){const kids=[...root.children];const units=[];let pend=[];
   kids.forEach(c=>{const h=c.querySelector&&c.querySelector('h2.h2');if(c.id&&/^rs-/.test(c.id)&&!c.children.length&&!h){pend.push(c);return;}
     if(h&&c.id!=='gs-bar'){units.push({els:[...pend,c],sec:c,h,title:rsTitle(h)});pend=[];}});return units;}
-function rsOrder(root){if(!root||!root.querySelectorAll)return;let ord=[];try{ord=JSON.parse(localStorage.getItem('rsorder')||'[]');}catch(e){}
+function rsOrder(root){if(!root||!root.querySelectorAll)return;let ord=[];try{ord=JSON.parse(localStorage.getItem((window.RS_KEY||'rs')+'order')||'[]');}catch(e){}
   const units=rsUnits(root);if(units.length<2)return;const after=units[units.length-1].sec.nextSibling;
   if(ord.length){const rank=u=>{const i=ord.indexOf(u.title);return i<0?999:i;};
     const sorted=units.map((u,i)=>[u,i]).sort((a,b)=>(rank(a[0])-rank(b[0]))||(a[1]-b[1])).map(x=>x[0]);
     sorted.forEach(u=>u.els.forEach(e=>root.insertBefore(e,after)));}
-  const chips=root.children[1];if(chips&&!chips.querySelector('.rs-sortbtn')&&/今週/.test(chips.textContent)){
+  const chips=window.RS_HOST?root.querySelector(window.RS_HOST):root.children[1];if(chips&&!chips.querySelector('.rs-sortbtn')&&(window.RS_HOST||/今週/.test(chips.textContent))){
     const b=document.createElement('button');b.className='pill rs-sortbtn';b.textContent='↕ 並べかえ';b.onclick=()=>{window.RS_SORT=!window.RS_SORT;if(window.RS_SORT)rsSortUI(root);else renderRunStats();};chips.appendChild(b);}
   rsSortUI(root);}
 /* 12/17 洋平さん「ドラッグ＆ドロップで行けるように」：並べかえ中は欄を見出しだけにたたみ、見出しの左の ≡ をつかんで上下に動かす。
@@ -316,7 +316,7 @@ function rsSortUI(root){root.querySelectorAll('.rs-mv').forEach(x=>x.remove());c
   const tip=document.createElement('div');tip.className='rs-mv text-[12px] text-muted';tip.textContent='≡ をつかんで上下に動かし、置きたい所で指を離す';
   const first=units[0];if(first)root.insertBefore(tip,first.els[0]);
   if(!root.querySelector('.rs-reset')){const r=document.createElement('button');r.className='pill rs-reset rs-mv';r.textContent='元の並びに戻す';
-    r.onclick=()=>{try{localStorage.removeItem('rsorder');}catch(e){}window.RS_SORT=false;renderRunStats();};const sbb=root.querySelector('.rs-sortbtn');if(sbb)sbb.after(r);}}
+    r.onclick=()=>{try{localStorage.removeItem((window.RS_KEY||'rs')+'order');}catch(e){}window.RS_SORT=false;renderRunStats();};const sbb=root.querySelector('.rs-sortbtn');if(sbb)sbb.after(r);}}
 function rsDragStart(root,u,g,e){e.preventDefault();e.stopPropagation();try{g.setPointerCapture(e.pointerId);}catch(_){}
   const U=rsUnits(root);const me=U.findIndex(x=>x.title===u.title);if(me<0)return;
   const pageY=ev=>ev.clientY+scrollY;const y0=pageY(e);const R=U.map(x=>{const r=x.sec.getBoundingClientRect();return {top:r.top+scrollY,mid:r.top+scrollY+r.height/2};});
@@ -328,7 +328,7 @@ function rsDragStart(root,u,g,e){e.preventDefault();e.stopPropagation();try{g.se
   const up=()=>{cancelAnimationFrame(raf);g.removeEventListener('pointermove',move);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);
     U.forEach(x=>{x.sec.style.borderTop='';x.sec.style.borderBottom='';});sec.style.transform='';sec.style.position='';sec.style.zIndex='';sec.style.boxShadow='';sec.style.background='';sec.style.borderRadius='';
     if(to!==me){if(to<me)u.els.forEach(x=>root.insertBefore(x,U[to].els[0]));else{const ref=U[to].sec.nextSibling;u.els.forEach(x=>root.insertBefore(x,ref));}
-      try{localStorage.setItem('rsorder',JSON.stringify(rsUnits(root).map(x=>x.title)));}catch(_){}}
+      try{localStorage.setItem((window.RS_KEY||'rs')+'order',JSON.stringify(rsUnits(root).map(x=>x.title)));}catch(_){}}
     rsSortUI(root);};
   g.addEventListener('pointermove',move);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);}
 /* 12/17 洋平さん「ここらへん折り畳めるようにして」：ラン画面の見出し（h2）を押すと、その欄の中身をたたむ・開く。
@@ -336,7 +336,7 @@ function rsDragStart(root,u,g,e){e.preventDefault();e.stopPropagation();try{g.se
 function rsFold(root){if(!root||!root.querySelectorAll)return;root.querySelectorAll('h2.h2').forEach(h=>{
   let sec=h;while(sec.parentElement&&sec.parentElement!==root)sec=sec.parentElement;if(sec===h||sec.parentElement!==root)return;
   let head=h;while(head.parentElement!==sec)head=head.parentElement;
-  const title=rsTitle(h);const key='rsfold:'+title;
+  const title=rsTitle(h);const key=(window.RS_KEY||'rs')+'fold:'+title;
   const get=()=>{try{return localStorage.getItem(key)==='1';}catch(e){return false;}};
   const apply=c=>{[...sec.children].forEach(x=>{if(x!==head)x.style.display=c?'none':'';});mk.textContent=c?'▸':'▾';h.setAttribute('aria-expanded',c?'false':'true');};
   const mk=document.createElement('span');mk.className='rs-fold-mk';mk.style.cssText='display:inline-block;width:1.1em;margin-left:.3em;font-size:.8em;color:var(--muted)';

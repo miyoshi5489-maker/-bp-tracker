@@ -57,6 +57,8 @@ function sleepCard(S){const D=(S&&S.days)||{};const ks=Object.keys(D).sort().sli
    <div><div class="text-[10.5px] text-muted">安静時心拍</div><div class="num text-[18px] font-bold">${r(last.rhr)}</div><div class="text-[10.5px] text-muted">7日平均 ${r(av(x=>x.rhr))}</div></div>
    <div><div class="text-[10.5px] text-muted">HRV</div><div class="num text-[18px] font-bold">${r(last.hrv)}</div><div class="text-[10.5px] text-muted">7日平均 ${r(av(x=>x.hrv))}</div></div></div>
    <div class="mt-1 text-[11px] text-muted">7日平均の睡眠 ${h(av(x=>x.t))}。7時間に届かない日が続くと、トレーニングステータスが上がりにくくなります。</div></div>`;}
+function frWrap(root){let cur=null;[...root.children].forEach(c=>{if(c.tagName==='H2'&&c.classList.contains('h2')){cur=document.createElement('div');cur.className='grid gap-2';root.insertBefore(cur,c);cur.appendChild(c);}
+  else if(cur&&!(c.dataset&&c.dataset.rsfixed)&&!(c.querySelector&&c.querySelector('h2.h2'))&&c.id!=='fr-tools')cur.appendChild(c);else cur=null;});}
 function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.d<b.d?1:-1);const name=A.goal.name||(A.email.split('@')[0]);
   const g=toSec(A.goal.goal);const x=window.RUNPRED(R,t);
   const others=((A.fr&&A.fr.people)||[]).filter(p=>p.uid!==A.uid);
@@ -65,6 +67,7 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
   const st=A.stat;const conn=A.cred?(st?(st.ok?`<span style="color:var(--accent)">Garminとつながっています（${esc(st.at)}）</span>`:`<span style="color:#d32f2f">Garminにつながりませんでした：${esc(st.msg||'')}。メールとパスワードを確かめて、もう一度保存してください</span>`):'Garminのログインを受け取りました。次の取り込み（毎時23分ごろ）を待っています'):'まだGarminとつながっていません';
   $('fp').innerHTML=`
   <div class="flex items-baseline justify-between"><h1 class="text-[20px] font-bold">${esc(name)}のラン</h1><button class="text-[11px] text-muted underline" onclick="AUTH.signOut()">ログアウト</button></div>
+  <div id="fr-tools" class="flex flex-wrap gap-1.5"></div>
   <details class="card p-4" ${A.cred&&g?'':'open'}><summary class="cursor-pointer text-[13px] font-bold">⚙️ 目標タイムとGarmin <span class="font-normal text-[11.5px]">${conn}</span></summary>
    <div class="mt-2 grid gap-2 text-[12.5px]">
     <label>表示する名前<input id="acc-name" class="inp" value="${esc(A.goal.name||'')}" placeholder="${esc(name)}"></label>
@@ -81,14 +84,16 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
    <div class="mt-1 text-[11.5px] leading-relaxed text-muted">${x.pro?(a=>Array.isArray(a)?a.filter(Boolean).join('<br>'):String(a))(PROWHY(x)):'5km以上のランが入ると出ます'}</div></div>
   ${PREDCHART(R,t,{id:'acc',color:'var(--accent)',goal:g||undefined,goalLabel:g?A.goal.goal:undefined})}
   ${window.FPLAN&&(g||x.pro)?FPLAN.card(R,t,g||x.pro,PLAN.RACE,{fromPred:!g}):''}
-  ${window.TSTATUS?TSTATUS.card(R,t,{rest,max:190,race:PLAN.RACE},'friend'):''}
-  ${sleepCard(A.sleep)}
+  ${window.TSTATUS?`<h2 class="h2">トレーニングステータス</h2>${TSTATUS.card(R,t,{rest,max:190,race:PLAN.RACE},'friend')}`:''}
+  ${(c=>c?`<h2 class="h2">睡眠</h2>${c}`:'')(sleepCard(A.sleep))}
   ${window.runnerCardFor&&R.length?`<h2 class="h2">ランナーカード</h2>${runnerCardFor(name,t)}`:''}
   <h2 class="h2">週の距離（8週）</h2><div class="card p-4">${bars(weekKm(R,t),k=>md(k).replace(/（.*）/,'〜'))}</div>
   <h2 class="h2">最近のラン</h2><div class="card p-4 text-[12.5px] leading-relaxed">${R.slice(0,10).map(r=>`${md(r.d)} ${km1(r.km)}km・${paceStr(r.sec/r.km)}/km${r.hr?'・心拍'+r.hr:''}`).join('<br>')||'まだありません（Garminとつながると入ります）'}</div>
   ${others.length?`<h2 class="h2">仲間（走りだけ）</h2>${others.map(p=>{const pr=window.RUNPRED((p.runs||[]).slice().sort((a,b)=>a.d<b.d?1:-1),t);const w7=(p.runs||[]).filter(r=>r.d>addDays(t,-7)).reduce((a,r)=>a+r.km,0);const S=TSTATUS.statusAt(p.runs||[],t,{rest:60,max:190,race:PLAN.RACE});
     return `<div class="card p-4 text-[12.5px]"><div class="flex items-baseline justify-between"><b class="text-[14px]">${esc(p.name)}</b><span style="color:${TSTATUS.TS[S.key].c}">● ${TSTATUS.TS[S.key].jp}</span></div><div class="mt-1 grid grid-cols-3 gap-2 text-center"><div><div class="text-[10.5px] text-muted">フルの予想</div><div class="num font-bold">${pr.pro?FMTT(pr.pro):'—'}</div></div><div><div class="text-[10.5px] text-muted">直近7日</div><div class="num font-bold">${km1(w7)}km</div></div><div><div class="text-[10.5px] text-muted">目標</div><div class="num font-bold">${esc(p.goal||'—')}</div></div></div></div>`;}).join('')}`:''}
-  <div class="text-[11px] leading-relaxed text-muted">自分のGarminから、毎時23分ごろに自動で取り込みます。睡眠・安静時心拍・HRVは自分だけに出て、仲間には走りの記録だけが見えます。</div>`;}
+  <div data-rsfixed="1" class="text-[11px] leading-relaxed text-muted">自分のGarminから、毎時23分ごろに自動で取り込みます。睡眠・安静時心拍・HRVは自分だけに出て、仲間には走りの記録だけが見えます。</div>`;
+  /* 12/17 洋平さん「友だちのページにも、たたむ・並べかえを」：見出しごとに欄にまとめて、洋平さんの画面と同じ rsFold／rsOrder を使う（覚える場所は fr〜） */
+  frWrap($('fp'));window.RS_KEY='fr';window.RS_HOST='#fr-tools';if(window.rsFold){rsFold($('fp'));rsOrder($('fp'));}}
 async function startAccount(){try{$('fp').innerHTML='<div class="card p-4 text-[13px] text-muted">読み込み中…</div>';await loadAcc();if(ACC.uid===AUTH.OWNER){location.replace('/index.html');return;}renderAcc();}
   catch(e){$('fp').innerHTML=`<div class="card p-4 text-[13px]">${esc(e.message||'開けませんでした')}</div>`;}}
 window.AFTER_LOGIN=()=>startAccount();
