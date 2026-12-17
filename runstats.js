@@ -156,6 +156,9 @@ window.renderRunStats=async function(){
     return {kmw:R.reduce((s,r)=>s+r.runDist,0)/wks,nw:new Set(R.map(r=>r.date)).size/wks,ef:H.length?H.reduce((s,r)=>s+eff(r),0)/H.length:0,hard:M.length?M.filter(r=>pace(r)<300).length/wks:0,b10};};
   const race20=runs.find(r=>/バレンタイン/.test(r.note||''));
   const peak=race20?sumUp(addDays(race20.date,-70),addDays(race20.date,-1)):null,now=sumUp(addDays(t,-69),t);
+  /* 12/17 洋平さん「バレンタインの何日前にどういう状態だったかも。今と同じ“本番まであと何日”の時点で比べたい・毎日更新」：
+     今が篠山まで days 日なら、当時もバレンタインの days 日前までの10週で同じ数字を出す（毎日ずれていく） */
+  const sameD=race20&&days>0?addDays(race20.date,-days):null,same=sameD?sumUp(addDays(sameD,-69),sameD):null;
   const PS=window.PLAN.PACE_STAGES;
   /* 12/15 評価：段階は日付でなく走れた記録で開く。今どこにいて、次が開く条件は何かを出す */
   const pi=PS.indexOf(P);const ni=pi>=0?pi+1:PS.findIndex(x=>!window.PLAN.paceGateOpen(PS.indexOf(x)));
@@ -257,6 +260,14 @@ window.renderRunStats=async function(){
     <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="py-1.5 text-left">直前10週の平均</th><th class="py-1.5 text-right">当時</th><th class="py-1.5 text-right">今（〜${md(t).replace(/（.）/,'')}）</th></tr></thead><tbody>
     ${[['週の距離',x=>km1(x.kmw)+'km'],['走った日（週）',x=>x.nw.toFixed(1)+'日'],['5分/kmより速い練習（週）',x=>x.hard.toFixed(1)+'回'],['効率（心拍1回で進む距離）',x=>x.ef?x.ef.toFixed(2)+'m':'—'],['10km以上で一番速い',x=>x.b10?paceStr(pace(x.b10))+'/km':'—']].map(([n,f])=>`<tr class="border-t border-line"><td class="py-2">${n}</td><td class="num py-2 text-right font-bold">${f(peak)}</td><td class="num py-2 text-right">${f(now)}</td></tr>`).join('')}</tbody></table>
     <p class="mt-2 text-[12px] font-bold">${(()=>{const L=[['週の距離',now.kmw/peak.kmw],['走った日',now.nw/peak.nw],['速い練習',peak.hard?now.hard/peak.hard:1],['効率',peak.ef?now.ef/peak.ef:1]].map(([n,r])=>`${n} ${Math.round(Math.min(r,9.99)*100)}%`);return '当時と比べて今は：'+L.join('・');})()}</p>
+    ${same?`<div class="mt-4 mb-1 font-bold">本番まで あと${days}日 の時点で比べる</div>
+    <div class="mb-2 text-[12px] leading-relaxed text-muted">当時の${sameD.slice(0,4)}年${+sameD.slice(5,7)}月${+sameD.slice(8)}日は、バレンタインまで あと${days}日。今日（篠山まで あと${days}日）と同じ位置です。毎日1日ずつ進みます。</div>
+    <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="py-1.5 text-left">その日までの10週の平均</th><th class="py-1.5 text-right">当時 あと${days}日</th><th class="py-1.5 text-right">今 あと${days}日</th></tr></thead><tbody>
+    ${[['週の距離',x=>km1(x.kmw)+'km'],['走った日（週）',x=>x.nw.toFixed(1)+'日'],['5分/kmより速い練習（週）',x=>x.hard.toFixed(1)+'回'],['効率（心拍1回で進む距離）',x=>x.ef?x.ef.toFixed(2)+'m':'—'],['10km以上で一番速い',x=>x.b10?paceStr(pace(x.b10))+'/km':'—']].map(([n,f])=>`<tr class="border-t border-line"><td class="py-2">${n}</td><td class="num py-2 text-right font-bold">${f(same)}</td><td class="num py-2 text-right">${f(now)}</td></tr>`).join('')}</tbody></table>
+    <p class="mt-2 text-[12px] leading-relaxed">${(()=>{const up=(a,b,f)=>a&&b?`${f(a)}→${f(b)}`:'—';const L=[];
+      L.push(`週の距離 ${up(same.kmw,peak.kmw,v=>km1(v)+'km')}`);L.push(`速い練習 ${up(same.hard,peak.hard,v=>v.toFixed(1)+'回')}`);if(same.ef&&peak.ef)L.push(`効率 ${up(same.ef,peak.ef,v=>v.toFixed(2)+'m')}`);
+      const cmp=now.kmw>=same.kmw?'今の週の距離は、当時の同じ時期より多い（量では当時に勝っている）':'今の週の距離は、当時の同じ時期の'+Math.round(now.kmw/(same.kmw||1)*100)+'%';
+      return `<b>当時はここから本番までに</b>：${L.join('・')}。${cmp}。`;})()}</p>`:''}
     <p class="text-[11px] text-muted">更新：${md(t).replace(/（.）/,'')}　最新のラン ${runs.length?md(runs[runs.length-1].date).replace(/（.）/,''):'—'}${(window.RUN_FRIENDS_LIVE||{}).at?`・Garmin取り込み ${String(window.RUN_FRIENDS_LIVE.at).slice(5).replace('-','/')}`:''}（走るたびに自動で更新。「今」は今日までの10週の平均）</p>
     <p class="mt-2 text-[11.5px] leading-relaxed text-muted">当時は週4日ほど走り、週2回ほど5分/kmより速い練習（10kmを4'14"など）を入れていました。効率がこの頃の水準に近づくほど、3時間30分切りが現実になります。</p></div></div>`:''}
   <div class="grid gap-2"><h2 class="h2">1月からの変化</h2>
