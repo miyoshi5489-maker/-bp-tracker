@@ -87,7 +87,7 @@ window.POM_K=POM_K;
 const POM_WIN=new Set(['ko','sp','me','mt']);window.POM_WIN=POM_WIN;
 const POM_HANA=new Set(['ko','sp','me','mt']),POM_JEAL=new Set(['ko','sp','me','mt']);window.POM_HANA=POM_HANA;window.POM_JEAL=POM_JEAL;   /* 12/16 お花見・やきもち（絵があるタイプだけ） */
 const POM_SOUL=new Set(['ko','sp','me','mt']),POM_HUN=new Set(['ko','sp','me','mt']);window.POM_SOUL=POM_SOUL;window.POM_HUN=POM_HUN;   /* 12/16 魂が抜けた・はらぺこ（絵があるタイプだけ） */
-const POM_VAL=new Set(['ko','sp','me','mt']),POM_KOT=new Set(['ko','sp','me','mt']),POM_BED=new Set(['ko','sp','me','mt']);window.POM_VAL=POM_VAL;window.POM_KOT=POM_KOT;window.POM_BED=POM_BED;   /* 12/16 バレンタイン・こたつむり・寝ぐせ（絵があるタイプだけ） */
+const POM_VAL=new Set(['ko','sp','me','mt']),POM_KOT=new Set(['ko','sp','me','mt']),POM_BED=new Set(['ko','sp','me','mt']);window.POM_VAL=POM_VAL;window.POM_KOT=POM_KOT;window.POM_BED=POM_BED;const POM_NOON=new Set(['ko','sp','me','mt']),POM_SNOW=new Set(['ko','sp','me','mt']),POM_DIZZY=new Set(['ko','sp','me','mt']),POM_OSOJI=new Set(['ko','sp','me','mt']);window.POM_NOON=POM_NOON;window.POM_SNOW=POM_SNOW;window.POM_DIZZY=POM_DIZZY;window.POM_OSOJI=POM_OSOJI;const POM_SETSU=new Set(['ko','sp','me','mt']),POM_REN=new Set(['ko','sp','me','mt']);window.POM_SETSU=POM_SETSU;window.POM_REN=POM_REN;const POM_TANA=new Set(['ko','sp','me','mt']),POM_BASK=new Set(['ko','sp','me','mt']);window.POM_TANA=POM_TANA;window.POM_BASK=POM_BASK;   /* 12/17 お昼休みラン・雪うもれ（絵があるタイプだけ） */   /* 12/16 バレンタイン・こたつむり・寝ぐせ（絵があるタイプだけ） */
 const POM_NY=new Set(['ko','sp','me','mt']),POM_HW=new Set(['ko','sp','me','mt']),POM_SULK=new Set(['ko','sp','me','mt']);window.POM_NY=POM_NY;window.POM_HW=POM_HW;window.POM_SULK=POM_SULK;   /* 12/16 お正月・ハロウィン・へそ曲がり（絵があるタイプだけ） */
 // 12/14 きのこ・苔（失敗進化）：サボり育ちのおとなが7日以上走らない時の絵があるタイプ
 const POM_MOSS=new Set(['ko','sp','me','mt']);
@@ -107,6 +107,7 @@ function pomImg(o){
     else if(o.kinen&&POM_K[o.kinen]&&POM_K[o.kinen].has(t)&&m!=='sleep'){file=t+'_'+o.kinen;cls='hc-jump';}   // 記念の姿：その距離を初めて走った日から3日間
     else if(o.legend&&st===4&&m!=='sleep'){file=t+'_x4';cls='hc-jump';}   // 伝説の姿：目標タイムでフル完走
     else if(o.full&&st===2&&m!=='sleep'&&POM_FULL.has(t)){file=t+'_full';cls='hc-slow';}   /* 食べすぎ：ぽっちゃりが5日続いたこども */
+    else if(o.snow&&st===2&&POM_SNOW.has(t)){file=t+'_snow';cls='hc-slow';}   /* 雪うもれ：1〜2月に7日以上走っていないこども（ぽっちゃり・寝込みの日も） */
     else if(m==='sleep'){file=st>=3&&POM_MOOD.has(file+'_sleep')?file+'_sleep':t+'_sleep';cls='';}
     else if(st>=3&&m==='tired'&&POM_MOOD.has(file+'_tired')){file+='_tired';cls='hc-slow';}   // おとな・完全体のつかれ（絵があるものだけ）
     else if(o.heal&&st>=2){file=t+'_heal';cls='hc-bob';}   // 病み上がり：おやすみモード明けの3日間
@@ -120,6 +121,8 @@ function pomImg(o){
     else if(o.pb&&st===2&&POM_PB.has(t)){file=t+'_pb';cls='hc-jump';}   /* 自己ベストのドヤ顔（こども） */
     else if(o.late&&st===2&&POM_LATE.has(t)){file=t+'_late';cls='hc-slow';}   /* 夜ふかし：前の日に23時以降に走った（こども） */
     else if(o.hun&&st===2&&m==='normal'&&POM_HUN.has(t)){file=t+'_hun';cls='hc-slow';}   /* はらぺこ：おなか40〜54のこども */
+    else if(o.dizzy&&st===2&&POM_DIZZY.has(t)){file=t+'_dizzy';cls='hc-slow';}   /* ペースめちゃくちゃ：1kmのペースが2分以上ばらついた日（こども） */
+    else if(o.noon&&st===2&&POM_NOON.has(t)){file=t+'_noon';cls='hc-jump';}   /* お昼休みラン：11〜13時台に走った日（こども） */
     else if(o.bed&&st===2&&POM_BED.has(t)){file=t+'_bed';cls='hc-slow';}   /* 寝ぐせ：朝5〜8時台に走った日（こども） */
     else if(o.pol&&st===2&&m==='tired'&&POM_POL.has(t)){file=t+'_pol';cls='hc-slow';}   /* 花粉：2〜4月のつかれのこども */
     else if(o.bd&&st===2&&POM_BD.has(t)){file=t+'_bd';cls='hc-jump';}   // お誕生日（こども）
@@ -127,8 +130,13 @@ function pomImg(o){
     else if(o.hana&&st===2&&(m==='normal'||m==='happy')&&POM_HANA.has(t)){file=t+'_hana';cls='hc-bob';}   /* お花見：3/25〜4/7のこども */
     else if(o.val&&st===2&&(m==='normal'||m==='happy')&&POM_VAL.has(t)){file=t+'_val';cls='hc-bob';}   /* バレンタイン：2/10〜2/14のこども */
     else if(o.kot&&st===2&&(m==='normal'||m==='happy')&&POM_KOT.has(t)){file=t+'_kot';cls='hc-slow';}   /* こたつむり：12〜2月に2日以上走っていないこども */
+    else if(o.tana&&st===2&&(m==='normal'||m==='happy')&&POM_TANA.has(t)){file=t+'_tana';cls='hc-bob';}   /* 七夕：7/1〜7/7のこども */
+    else if(o.setsu&&st===2&&(m==='normal'||m==='happy')&&POM_SETSU.has(t)){file=t+'_setsu';cls='hc-bob';}   /* 節分：2/1〜2/3のこども */
+    else if(o.osoji&&st===2&&(m==='normal'||m==='happy')&&POM_OSOJI.has(t)){file=t+'_osoji';cls='hc-bob';}   /* 年末の大そうじ：12/28〜12/31のこども */
     else if(o.ny&&st===2&&(m==='normal'||m==='happy')&&POM_NY.has(t)){file=t+'_ny';cls='hc-bob';}   /* お正月：1/1〜1/3のこども */
     else if(o.hw&&st===2&&(m==='normal'||m==='happy')&&POM_HW.has(t)){file=t+'_hw';cls='hc-slow';}   /* ハロウィン：10/25〜10/31のこども */
+    else if(o.bask&&st===2&&m==='happy'&&POM_BASK.has(t)){file=t+'_bask';cls='hc-slow';}   /* ひなたぼっこ：走らない日のごきげんなこども */
+    else if(o.ren&&st===2&&(m==='normal'||m==='happy')&&POM_REN.has(t)){file=t+'_ren';cls='hc-jump';}   /* 3日つづけて走った（こども） */
     else if(o.spr&&st===2&&(m==='normal'||m==='happy')&&POM_SPR.has(t)){file=t+'_spr';cls=m==='happy'?'hc-jump':'hc-bob';}   // 春の姿：3〜5月
     else if(o.win&&st===2&&(m==='normal'||m==='happy')&&POM_WIN.has(t)){file=t+'_win';cls=m==='happy'?'hc-jump':'hc-bob';}   // 冬の姿：12〜2月
     else if(o.sum&&st===2&&(m==='normal'||m==='happy')&&POM_SUM.has(t)){file=t+'_sum';cls='hc-slow';}   // 夏の姿：6〜8月
