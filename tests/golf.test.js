@@ -197,6 +197,10 @@ t('sw.js の版が前のコミットより上がっている',()=>{
     changed=cp.execSync('git status --porcelain -- . ":!sw.js" ":!tests" ":!CLAUDE.md"',{cwd,stdio:['ignore','pipe','ignore']}).toString().trim()!=='';}catch{}
   if(changed)assert.ok(v>old,`JSを変えたのに sw.js の版が v${old} のまま`);
 });
+// ⑨ ホール図のショットの位置は「線からの左右」。ドッグレッグで曲がった先の横の位置を入れると、線から大きく外れる（12/18 吉川7番の2打目）
+t('ホール図のあるコースのショットは線から30y以内',()=>{const H=G('HOLE_MAPS'),I=G('ILLUS');const bad=[];
+  for(const k in H){if(!I[k]||k==='taka')continue;for(const n in H[k])(H[k][n].t||[]).forEach((q,i)=>{if(Math.abs(q[0])>30)bad.push(`${k} ${n}番 ${i+1}打目 x=${q[0]}`);});}
+  assert.ok(!bad.length,bad.join('、'));});
 // ⑧ sw.js の版が数字で入っている
 t('sw.js の版（yohei-training-vN）がある',()=>{const m=/yohei-training-v(\d+)/.exec(R('sw.js'));assert.ok(m&&+m[1]>0);});
 
