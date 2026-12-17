@@ -270,7 +270,9 @@ window.renderRunStats=async function(){
     <p class="mt-2 text-[12px] leading-relaxed">${(()=>{const up=(a,b,f)=>a&&b?`${f(a)}→${f(b)}`:'—';const L=[];
       L.push(`週の距離 ${up(same.kmw,peak.kmw,v=>km1(v)+'km')}`);L.push(`速い練習 ${up(same.hard,peak.hard,v=>v.toFixed(1)+'回')}`);if(same.ef&&peak.ef)L.push(`効率 ${up(same.ef,peak.ef,v=>v.toFixed(2)+'m')}`);
       const cmp=now.kmw>=same.kmw?'今の週の距離は、当時の同じ時期より多い（量では当時に勝っている）':'今の週の距離は、当時の同じ時期の'+Math.round(now.kmw/(same.kmw||1)*100)+'%';
-      return `<b>当時はここから本番までに</b>：${L.join('・')}。${cmp}。`;})()}</p>`:''}
+      const ms=[];for(let m=sameD.slice(0,7);m<=race20.date.slice(0,7);m=addDays(m+'-28',7).slice(0,7)){const v=runs.filter(r=>r.date.startsWith(m)&&r.date>=sameD&&r.date<=race20.date).reduce((x,r)=>x+ +r.runDist,0);ms.push(`${+m.slice(5)}月${m===sameD.slice(0,7)?`（${+sameD.slice(8)}日〜）`:m===race20.date.slice(0,7)?`（〜${+race20.date.slice(8)}日）`:''} ${Math.round(v)}km`);}
+      const mon=`当時のここから本番までの月ごとの距離：${ms.join('・')}。`;
+      return sameCov<21?mon:`<b>当時はここから本番までに</b>：${L.join('・')}。${cmp}。<br>${mon}`;})()}</p>`:''}
     <p class="text-[11px] text-muted">更新：${md(t).replace(/（.）/,'')}　最新のラン ${runs.length?md(runs[runs.length-1].date).replace(/（.）/,''):'—'}${(window.RUN_FRIENDS_LIVE||{}).at?`・Garmin取り込み ${String(window.RUN_FRIENDS_LIVE.at).slice(5).replace('-','/')}`:''}（走るたびに自動で更新。「今」は今日までの10週の平均）</p>
     <p class="mt-2 text-[11.5px] leading-relaxed text-muted">当時は週4日ほど走り、週2回ほど5分/kmより速い練習（10kmを4'14"など）を入れていました。効率がこの頃の水準に近づくほど、3時間30分切りが現実になります。</p></div></div>`:''}
   <div class="grid gap-2"><h2 class="h2">1月からの変化</h2>
