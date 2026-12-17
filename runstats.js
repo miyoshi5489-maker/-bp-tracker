@@ -222,7 +222,7 @@ window.renderRunStats=async function(){
     <p class="text-[11px] text-muted">月の目標：${MON_GOAL.map(([k,g])=>`${+k.slice(5)}月${g}km`).join('・')}。ペースは「今の練習ペース」の段階に合わせて自動で変わります。</p>
   </div>
 
-  ${predChart(MEPR,t)}${window.tstatusMe?tstatusMe(t):''}
+  ${predChart(MEPR,t)}${window.tstatusMe?`<div class="grid gap-2"><h2 class="h2">トレーニングステータス</h2>${tstatusMe(t)}</div>`:''}
   ${window.runDetailCard?runDetailCard():''}
   <details class="grid gap-2"><summary class="flex min-h-[44px] cursor-pointer list-none items-center"><h2 class="h2">予想タイムの出し方 ›</h2></summary>
     <div class="card p-4 text-[13px] leading-relaxed">2つの式の平均（マラソンの予想式の論文のまとめでも「1つの式に頼らず、いくつかの式で見る」のがおすすめ）。①直近8週の練習量と平均ペースから出すタンダの式。②直近6週で一番良いランを心拍の余裕の分だけ全力に直し、週の距離も入れて出すヴィッカーズの式（練習量が少ないとフルで失速する分まで入る）。12/17の10km本気走が入ると②がもっと正確になります。<div class="mt-1 text-[12px] text-muted">${esc(proWhy(ME))}</div></div>
@@ -271,14 +271,41 @@ window.renderRunStats=async function(){
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${runs.slice(-8).reverse().map(r=>`<tr class="border-t border-line first:border-0"><td class="px-3 py-2">${md(r.date)}</td><td class="num py-2 text-right font-bold">${km1(r.runDist)}km</td><td class="num py-2 text-right">${fmtT(r.runTime)}</td><td class="num py-2 text-right">${paceStr(pace(r))}</td><td class="num px-3 py-2 text-right">${r.runHr||'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">Garminで走ると自動で入ります。このページを開くと、Garminの取り込みもすぐ始めます（1〜2分）。</p></div>`;
   el.insertAdjacentHTML('beforeend',gsBar());gsAuto(); // 12/14 評価：道具の操作（取り込み）は一番下へ
-  rsFold(el);
+  rsOrder(el);rsFold(el);
 };
+/* 12/17 洋平さん「各項目うごかせるようにして」：上の目次の「↕ 並べかえ」で、見出しの横に ▲▼ が出る。押すと欄が1つ上・下へ。
+   順番は端末に覚える（localStorage rsorder＝見出しの並び）。目次の印（#rs-week など）は次の欄といっしょに動く。ヒーロー・目次・取り込みの欄は動かさない */
+const rsTitle=h=>(h.textContent||'').replace(/[▾▸▲▼›]/g,'').trim();
+function rsUnits(root){const kids=[...root.children];const units=[];let pend=[];
+  kids.forEach(c=>{const h=c.querySelector&&c.querySelector('h2.h2');if(c.id&&/^rs-/.test(c.id)&&!c.children.length&&!h){pend.push(c);return;}
+    if(h&&c.id!=='gs-bar'){units.push({els:[...pend,c],sec:c,h,title:rsTitle(h)});pend=[];}});return units;}
+function rsOrder(root){if(!root||!root.querySelectorAll)return;let ord=[];try{ord=JSON.parse(localStorage.getItem('rsorder')||'[]');}catch(e){}
+  const units=rsUnits(root);if(units.length<2)return;const after=units[units.length-1].sec.nextSibling;
+  if(ord.length){const rank=u=>{const i=ord.indexOf(u.title);return i<0?999:i;};
+    const sorted=units.map((u,i)=>[u,i]).sort((a,b)=>(rank(a[0])-rank(b[0]))||(a[1]-b[1])).map(x=>x[0]);
+    sorted.forEach(u=>u.els.forEach(e=>root.insertBefore(e,after)));}
+  const chips=root.children[1];if(chips&&!chips.querySelector('.rs-sortbtn')&&/今週/.test(chips.textContent)){
+    const b=document.createElement('button');b.className='pill rs-sortbtn';b.textContent='↕ 並べかえ';b.onclick=()=>{window.RS_SORT=!window.RS_SORT;rsSortUI(root);};chips.appendChild(b);}
+  rsSortUI(root);}
+function rsSortUI(root){root.querySelectorAll('.rs-mv').forEach(x=>x.remove());const on=!!window.RS_SORT;
+  const sb=root.querySelector('.rs-sortbtn');if(sb){sb.textContent=on?'✓ 並べかえ終わり':'↕ 並べかえ';sb.style.background=on?'var(--accent)':'';sb.style.color=on?'var(--surface)':'';}
+  if(!on)return;const units=rsUnits(root);
+  units.forEach((u,i)=>{const box=document.createElement('span');box.className='rs-mv';box.style.cssText='display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle';
+    [['▲',-1],['▼',1]].forEach(([s,d])=>{const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-label',d<0?'上へ':'下へ');
+      b.style.cssText='min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;color:var(--fg)'+((d<0&&!i)||(d>0&&i===units.length-1)?';opacity:.3':'');
+      b.onclick=e=>{e.preventDefault();e.stopPropagation();const U=rsUnits(root);const j=U.findIndex(x=>x.title===u.title),k=j+d;if(k<0||k>=U.length)return;
+        if(d<0)U[j].els.forEach(x=>root.insertBefore(x,U[k].els[0]));else{const ref=U[k].sec.nextSibling;U[j].els.forEach(x=>root.insertBefore(x,ref));}
+        try{localStorage.setItem('rsorder',JSON.stringify(rsUnits(root).map(x=>x.title)));}catch(e2){}rsSortUI(root);
+        const y=u.h.getBoundingClientRect().top;if(y<80||y>innerHeight-80)u.h.scrollIntoView({block:'center'});};box.appendChild(b);});
+    u.h.after(box);});
+  if(!root.querySelector('.rs-reset')&&on){const r=document.createElement('button');r.className='pill rs-reset rs-mv';r.textContent='元の並びに戻す';
+    r.onclick=()=>{try{localStorage.removeItem('rsorder');}catch(e){}window.RS_SORT=false;renderRunStats();};root.querySelector('.rs-sortbtn').after(r);}}
 /* 12/17 洋平さん「ここらへん折り畳めるようにして」：ラン画面の見出し（h2）を押すと、その欄の中身をたたむ・開く。
    開け閉めは端末に覚える（localStorage rsfold:見出し）。描き直しても同じ状態で出す */
 function rsFold(root){if(!root||!root.querySelectorAll)return;root.querySelectorAll('h2.h2').forEach(h=>{
   let sec=h;while(sec.parentElement&&sec.parentElement!==root)sec=sec.parentElement;if(sec===h||sec.parentElement!==root)return;
   let head=h;while(head.parentElement!==sec)head=head.parentElement;
-  const title=(h.textContent||'').replace(/[▾▸]/g,'').trim();const key='rsfold:'+title;
+  const title=rsTitle(h);const key='rsfold:'+title;
   const get=()=>{try{return localStorage.getItem(key)==='1';}catch(e){return false;}};
   const apply=c=>{[...sec.children].forEach(x=>{if(x!==head)x.style.display=c?'none':'';});mk.textContent=c?'▸':'▾';h.setAttribute('aria-expanded',c?'false':'true');};
   const mk=document.createElement('span');mk.className='rs-fold-mk';mk.style.cssText='display:inline-block;width:1.1em;margin-left:.3em;font-size:.8em;color:var(--muted)';

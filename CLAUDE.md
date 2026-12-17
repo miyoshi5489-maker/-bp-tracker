@@ -184,7 +184,8 @@
 - 390pxの実測のしかた：plan.js〜runner.js を vm で読んで renderRunStats() のHTMLを作り、index.html の head を付けて保存 → preview で測る（高さ・44px未満の数・コントラスト比）。
 
 ## ラン画面の見出しで畳む（12/17 洋平さん「ここらへん折り畳めるようにして」）
-- runstats.js の rsFold：ラン画面の見出し（h2.h2）を押すと、その欄の中身をたたむ・開く（▾／▸）。状態は端末に保存（localStorage rsfold:見出し）。新しい欄も h2.h2 の見出しなら自動で畳める。
+- runstats.js の rsFold：ラン画面の見出し（h2.h2）を押すと、その欄の中身をたたむ・開く（▾／▸）。状態は端末に保存（localStorage rsfold:見出し）。新しい欄も h2.h2 の見出しなら自動で畳める。トレーニングステータスにも見出しを付けた（runstats.js で tstatusMe を h2 の欄で包む）。
+- 並べかえ（12/17 洋平さん「各項目うごかせるように」）：目次の「↕ 並べかえ」を押すと各見出しの横に ▲▼（44px）、押すと欄が1つ上・下へ。順番は localStorage rsorder（見出しの並び）。目次の印（#rs-week など）は次の欄といっしょに動く。ヒーロー・目次・取り込み（#gs-bar）は動かさない。「元の並びに戻す」で消す（rsOrder／rsSortUI／rsUnits）。
 
 ## 記入欄は出さない（12/15 洋平さん「いらんこれ」→記入欄まるごと）
 - 「今日の記録をつける」（actual.js の renderActual・#act-box）と、メニューの行の「記録」ボタン（actOpen）は「今日」から外した。actual.js のコードは残してある。戻す時は app.js の renderToday に `<div id="act-box">` と renderActual の呼び出しを足す。
