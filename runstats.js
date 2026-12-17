@@ -271,7 +271,7 @@ window.renderRunStats=async function(){
     <div class="card overflow-hidden"><table class="w-full text-[13px]"><tbody>${runs.slice(-8).reverse().map(r=>`<tr class="border-t border-line first:border-0"><td class="px-3 py-2">${md(r.date)}</td><td class="num py-2 text-right font-bold">${km1(r.runDist)}km</td><td class="num py-2 text-right">${fmtT(r.runTime)}</td><td class="num py-2 text-right">${paceStr(pace(r))}</td><td class="num px-3 py-2 text-right">${r.runHr||'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="text-[11px] text-muted">Garminで走ると自動で入ります。このページを開くと、Garminの取り込みもすぐ始めます（1〜2分）。</p></div>`;
   el.insertAdjacentHTML('beforeend',gsBar());gsAuto(); // 12/14 評価：道具の操作（取り込み）は一番下へ
-  rsOrder(el);rsFold(el);
+  rsFold(el);rsOrder(el);
 };
 /* 12/17 洋平さん「各項目うごかせるようにして」：上の目次の「↕ 並べかえ」で、見出しの横に ▲▼ が出る。押すと欄が1つ上・下へ。
    順番は端末に覚える（localStorage rsorder＝見出しの並び）。目次の印（#rs-week など）は次の欄といっしょに動く。ヒーロー・目次・取り込みの欄は動かさない */
@@ -285,21 +285,36 @@ function rsOrder(root){if(!root||!root.querySelectorAll)return;let ord=[];try{or
     const sorted=units.map((u,i)=>[u,i]).sort((a,b)=>(rank(a[0])-rank(b[0]))||(a[1]-b[1])).map(x=>x[0]);
     sorted.forEach(u=>u.els.forEach(e=>root.insertBefore(e,after)));}
   const chips=root.children[1];if(chips&&!chips.querySelector('.rs-sortbtn')&&/今週/.test(chips.textContent)){
-    const b=document.createElement('button');b.className='pill rs-sortbtn';b.textContent='↕ 並べかえ';b.onclick=()=>{window.RS_SORT=!window.RS_SORT;rsSortUI(root);};chips.appendChild(b);}
+    const b=document.createElement('button');b.className='pill rs-sortbtn';b.textContent='↕ 並べかえ';b.onclick=()=>{window.RS_SORT=!window.RS_SORT;if(window.RS_SORT)rsSortUI(root);else renderRunStats();};chips.appendChild(b);}
   rsSortUI(root);}
+/* 12/17 洋平さん「ドラッグ＆ドロップで行けるように」：並べかえ中は欄を見出しだけにたたみ、見出しの左の ≡ をつかんで上下に動かす。
+   指を離した所に入る。画面の上下の端まで持っていくと自動でスクロール。終わったら描き直して、たたみの状態を元に戻す */
 function rsSortUI(root){root.querySelectorAll('.rs-mv').forEach(x=>x.remove());const on=!!window.RS_SORT;
   const sb=root.querySelector('.rs-sortbtn');if(sb){sb.textContent=on?'✓ 並べかえ終わり':'↕ 並べかえ';sb.style.background=on?'var(--accent)':'';sb.style.color=on?'var(--surface)':'';}
   if(!on)return;const units=rsUnits(root);
-  units.forEach((u,i)=>{const box=document.createElement('span');box.className='rs-mv';box.style.cssText='display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle';
-    [['▲',-1],['▼',1]].forEach(([s,d])=>{const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-label',d<0?'上へ':'下へ');
-      b.style.cssText='min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;color:var(--fg)'+((d<0&&!i)||(d>0&&i===units.length-1)?';opacity:.3':'');
-      b.onclick=e=>{e.preventDefault();e.stopPropagation();const U=rsUnits(root);const j=U.findIndex(x=>x.title===u.title),k=j+d;if(k<0||k>=U.length)return;
-        if(d<0)U[j].els.forEach(x=>root.insertBefore(x,U[k].els[0]));else{const ref=U[k].sec.nextSibling;U[j].els.forEach(x=>root.insertBefore(x,ref));}
-        try{localStorage.setItem('rsorder',JSON.stringify(rsUnits(root).map(x=>x.title)));}catch(e2){}rsSortUI(root);
-        const y=u.h.getBoundingClientRect().top;if(y<80||y>innerHeight-80)u.h.scrollIntoView({block:'center'});};box.appendChild(b);});
-    u.h.after(box);});
-  if(!root.querySelector('.rs-reset')&&on){const r=document.createElement('button');r.className='pill rs-reset rs-mv';r.textContent='元の並びに戻す';
-    r.onclick=()=>{try{localStorage.removeItem('rsorder');}catch(e){}window.RS_SORT=false;renderRunStats();};root.querySelector('.rs-sortbtn').after(r);}}
+  units.forEach(u=>{let head=u.h;while(head.parentElement!==u.sec)head=head.parentElement;[...u.sec.children].forEach(x=>{if(x!==head)x.style.display='none';});
+    const g=document.createElement('span');g.className='rs-mv rs-grip';g.textContent='≡';g.setAttribute('aria-label','つかんで動かす');g.dataset.noswipe='1';
+    g.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-right:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;color:var(--fg);touch-action:none;cursor:grab;vertical-align:middle;user-select:none;-webkit-user-select:none';
+    g.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
+    g.addEventListener('pointerdown',e=>rsDragStart(root,u,g,e));u.h.before(g);});
+  const tip=document.createElement('div');tip.className='rs-mv text-[12px] text-muted';tip.textContent='≡ をつかんで上下に動かし、置きたい所で指を離す';
+  const first=units[0];if(first)root.insertBefore(tip,first.els[0]);
+  if(!root.querySelector('.rs-reset')){const r=document.createElement('button');r.className='pill rs-reset rs-mv';r.textContent='元の並びに戻す';
+    r.onclick=()=>{try{localStorage.removeItem('rsorder');}catch(e){}window.RS_SORT=false;renderRunStats();};const sbb=root.querySelector('.rs-sortbtn');if(sbb)sbb.after(r);}}
+function rsDragStart(root,u,g,e){e.preventDefault();e.stopPropagation();try{g.setPointerCapture(e.pointerId);}catch(_){}
+  const U=rsUnits(root);const me=U.findIndex(x=>x.title===u.title);if(me<0)return;
+  const pageY=ev=>ev.clientY+scrollY;const y0=pageY(e);const R=U.map(x=>{const r=x.sec.getBoundingClientRect();return {top:r.top+scrollY,mid:r.top+scrollY+r.height/2};});
+  const sec=u.sec;sec.style.position='relative';sec.style.zIndex='30';sec.style.boxShadow='0 8px 24px rgba(0,0,0,.25)';sec.style.background='var(--surface)';sec.style.borderRadius='14px';g.style.cursor='grabbing';
+  let to=me,lastY=e.clientY,raf=0;const mark=()=>{U.forEach((x,i)=>{x.sec.style.borderTop=(i===to&&to!==me&&to<me)?'3px solid var(--accent)':'';x.sec.style.borderBottom=(i===to&&to!==me&&to>me)?'3px solid var(--accent)':'';});};
+  const move=ev=>{lastY=ev.clientY;const dy=pageY(ev)-y0;sec.style.transform=`translateY(${dy}px)`;const c=R[me].mid+dy;
+    to=me;for(let i=0;i<U.length;i++){if(i<me&&c<R[i].mid){to=i;break;}}for(let i=U.length-1;i>me;i--){if(c>R[i].mid){to=i;break;}}mark();};
+  const edge=()=>{const v=lastY<90?-12:lastY>innerHeight-130?12:0;if(v){scrollBy(0,v);move({clientY:lastY});}raf=requestAnimationFrame(edge);};raf=requestAnimationFrame(edge);
+  const up=()=>{cancelAnimationFrame(raf);g.removeEventListener('pointermove',move);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);
+    U.forEach(x=>{x.sec.style.borderTop='';x.sec.style.borderBottom='';});sec.style.transform='';sec.style.position='';sec.style.zIndex='';sec.style.boxShadow='';sec.style.background='';sec.style.borderRadius='';
+    if(to!==me){if(to<me)u.els.forEach(x=>root.insertBefore(x,U[to].els[0]));else{const ref=U[to].sec.nextSibling;u.els.forEach(x=>root.insertBefore(x,ref));}
+      try{localStorage.setItem('rsorder',JSON.stringify(rsUnits(root).map(x=>x.title)));}catch(_){}}
+    rsSortUI(root);};
+  g.addEventListener('pointermove',move);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);}
 /* 12/17 洋平さん「ここらへん折り畳めるようにして」：ラン画面の見出し（h2）を押すと、その欄の中身をたたむ・開く。
    開け閉めは端末に覚える（localStorage rsfold:見出し）。描き直しても同じ状態で出す */
 function rsFold(root){if(!root||!root.querySelectorAll)return;root.querySelectorAll('h2.h2').forEach(h=>{
