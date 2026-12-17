@@ -305,15 +305,16 @@ function illusView(I,hi,m,opt){m=tmAdjust(m);const L=(opt&&opt.L)||1;const DT=(o
     v+=`<line x1="${T0[0]}" y1="${T0[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#1565c0" stroke-width=".7"/><line x1="${q[0]}" y1="${q[1]}" x2="${P[0]}" y2="${P[1]}" stroke="#1565c0" stroke-width=".7" stroke-dasharray="1.5 1"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#1565c0" stroke="#fff" stroke-width=".8"/>`;
     v+=`<g transform="${SC(q[0],q[1])}"><rect x="${bx}" y="${q[1]-7}" width="50" height="14" rx="2" fill="#1565c0"/><text x="${bx+2.5}" y="${q[1]-1.2}" font-size="5.2" font-weight="bold" fill="#fff">ティーから ${ft}y</text><text x="${bx+2.5}" y="${q[1]+5}" font-size="5.2" font-weight="bold" fill="#fff">ピンまで ${tp}y</text></g>`;}
   if(opt&&opt.hz&&typeof hzSvg==='function')v+=hzSvg(opt.hz.key,opt.hz.n,DT,L*1.25,null,I.w,'out',IH);
-  if(opt&&opt.hz)v+=elevSvg(opt.hz.key,opt.hz.n,T0,pts,P,I.w,L);
+  if(opt&&opt.hz)v+=elevSvg(opt.hz.key,opt.hz.n,T0,pts,P,I.w,L,IH);
   return v+'</svg>';
 }
 /* 12/18 洋平さん「公式の図の“打ち上げ20Y”の表記が良かった。今の図にも」：HOLE_ELEV の打ち上げ・打ち下ろしを、その打数の線の横に青い矢印と数字で出す */
-function elevSvg(key,n,T0,pts,P,W,L){if(typeof gpsElev!=='function')return '';L=L||1;let v='';const seen=new Set();
-  for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);if(!e||seen.has(e+':'+(k>1)))continue;const a=k===1?T0:pts[k-2];if(!a)continue;seen.add(e+':'+(k>1));
-    const b=pts[k-1]||P;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const up=e>0;const lab=(up?'打ち上げ':'打ち下ろし')+Math.abs(e)+'y';
-    const w=(lab.length*5.2+11)*L,h=10*L,left=mx>W/2;const x=left?Math.max(1,mx-w-12*L):Math.min(W-w-1,mx+12*L),y=my-h/2;const ax=left?x+w:x;
-    v+=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${2*L}" fill="#fff" fill-opacity=".92" stroke="#1565c0" stroke-width="${.6*L}"/><text x="${x+w/2}" y="${y+h*.72}" font-size="${5.6*L}" font-weight="bold" fill="#1565c0" text-anchor="middle">${up?'▲':'▼'}${lab}</text><line x1="${ax}" y1="${my}" x2="${mx}" y2="${my}" stroke="#1565c0" stroke-width="${.5*L}" stroke-dasharray="1.5 1"/></g>`;}
+function elevSvg(key,n,T0,pts,P,W,L,IH){if(typeof gpsElev!=='function')return '';L=L||1;let v='';const seen=new Set(),it=[];
+  for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);const id=e+':'+(k>1);if(!e||seen.has(id))continue;if(k>1&&!pts[k-2])continue;seen.add(id);it.push([k,e]);}
+  /* 図の上に文字を置かない決まり（11/24）なので、図のすぐ下にまとめて出す */
+  const h=11*L,gap=3*L;let y=(IH||0)+4*L;
+  it.forEach(([k,e])=>{const up=e>0;const lab=`${k===1?'1打目':k+'打目'}は${up?'打ち上げ':'打ち下ろし'} 約${Math.abs(e)}y`;const w=(lab.length*5.4+12)*L;const x=W/2-w/2;
+    v+=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${2.5*L}" fill="#e3f2fd" stroke="#1565c0" stroke-width="${.6*L}"/><text x="${W/2}" y="${y+h*.72}" font-size="${6*L}" font-weight="bold" fill="#1565c0" text-anchor="middle">${up?'▲':'▼'} ${lab}</text></g>`;y+=h+gap;});
   return v;}
 
 // ティー別のヤード（東条湖：公式／GDO、宝塚：公式スコアカード）
