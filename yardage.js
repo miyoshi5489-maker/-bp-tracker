@@ -145,8 +145,9 @@ function ybDay(x,h,shots,sides,PIN,key){
   const sl=ybSideLine(sides).replace(/ <span class="text-muted">（[^]*?）<\/span>$/,'').replace(/<span class="text-muted">[^<]*は情報なし<\/span>/,'').replace(/<span class="yb-sd">[^<]*<\/span>/g,'').trim().split('　').filter(v=>v.startsWith('<span class="text-warn">')).join('　'); // 危ない側だけ（セーフ・狙い目は図で見る）
   const n=shots.length;const last=shots[n-1];const fin=ybDayFinal(h[6]);const ev1=typeof gpsElev==='function'?gpsElev(key,h[0],1):0;
   const chain=shots.slice(1).map(s=>`<span class="yb-dc"><i>${s.n}</i><b>${esc(s.club||'')}</b> ${s.d}y</span>`).join('<span class="yb-da">→</span>');
-  let rest='';if(last&&last.rest>=15){const c=fin&&fin.club?fin.club:(typeof clubFor==='function'&&clubFor(last.rest)?clubFor(last.rest).c:'');
-    rest=`<div class="yb-dr">${PIN?'ピンまで':'残り'} <b>${last.rest}y</b>${fin&&fin.adj?`<span class="yb-dadj">${esc(fin.adj)}</span>`:''}${c?` → <b class="yb-dclub">${esc(c)}</b>`:''}</div>`;}
+  let rest='';if(last&&last.rest>=15){const evN=typeof gpsElev==='function'?gpsElev(key,h[0],n+1):0;const eff=last.rest+evN; /* 12/18：次の打数の上り下りを足した距離で番手を選ぶ */
+    const c=fin&&fin.club?fin.club:(typeof clubFor==='function'&&clubFor(eff)?clubFor(eff).c:'');const adj=evN?`${evN>0?'上り':'下り'}で実際${eff}y`:(fin&&fin.adj||'');
+    rest=`<div class="yb-dr">${PIN?'ピンまで':'残り'} <b>${last.rest}y</b>${adj?`<span class="yb-dadj">${esc(adj)}</span>`:''}${c?` → <b class="yb-dclub">${esc(c)}</b>`:''}</div>`;}
   let pin='';if(PIN){const g=greenOf(key,h[0]);const f=Math.round(g.d/2+PIN.y),lx=Math.round(PIN.x);pin=`<div class="yb-dpin">⛳ 今日のピン 手前から<b>${f}y</b>・${lx?(lx>0?'右':'左')+Math.abs(lx)+'y':'まん中'}</div>`;}
   return `<div class="yb-day">
    <div class="yb-d1"><span class="yb-dk">1打目</span><b>${esc(h[5])}</b>${shots[0]?` <span class="yb-dd">${shots[0].d}y</span>`:(h[1]===3?` <span class="yb-dd">${h[2]}y${ev1?`<span class="yb-dadj">実際 ${h[2]+ev1}y</span>`:''}</span>`:'')}${aim?`<div class="yb-daim">${ybEmph(esc(aim))}</div>`:''}</div>
