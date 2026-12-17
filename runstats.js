@@ -158,7 +158,10 @@ window.renderRunStats=async function(){
   const peak=race20?sumUp(addDays(race20.date,-70),addDays(race20.date,-1)):null,now=sumUp(addDays(t,-69),t);
   /* 12/17 洋平さん「バレンタインの何日前にどういう状態だったかも。今と同じ“本番まであと何日”の時点で比べたい・毎日更新」：
      今が篠山まで days 日なら、当時もバレンタインの days 日前までの10週で同じ数字を出す（毎日ずれていく） */
-  const sameD=race20&&days>0?addDays(race20.date,-days):null,same=sameD?sumUp(addDays(sameD,-69),sameD):null;
+  const sameD=race20&&days>0?addDays(race20.date,-days):null;
+  /* 記録は2019年11月16日から（それより前はない）。10週の窓が記録の始まりより前に出る時は、記録のある日から数えて平均し、何日分かを書く */
+  const firstD=runs.length?runs.map(r=>r.date).sort()[0]:null;const sameA=sameD?(firstD&&addDays(sameD,-69)<firstD?firstD:addDays(sameD,-69)):null;
+  const sameCov=sameD?diffDays(sameA,sameD)+1:0,same=sameD&&sameCov>=1?sumUp(sameA,sameD):null;
   const PS=window.PLAN.PACE_STAGES;
   /* 12/15 評価：段階は日付でなく走れた記録で開く。今どこにいて、次が開く条件は何かを出す */
   const pi=PS.indexOf(P);const ni=pi>=0?pi+1:PS.findIndex(x=>!window.PLAN.paceGateOpen(PS.indexOf(x)));
@@ -261,7 +264,7 @@ window.renderRunStats=async function(){
     ${[['週の距離',x=>km1(x.kmw)+'km'],['走った日（週）',x=>x.nw.toFixed(1)+'日'],['5分/kmより速い練習（週）',x=>x.hard.toFixed(1)+'回'],['効率（心拍1回で進む距離）',x=>x.ef?x.ef.toFixed(2)+'m':'—'],['10km以上で一番速い',x=>x.b10?paceStr(pace(x.b10))+'/km':'—']].map(([n,f])=>`<tr class="border-t border-line"><td class="py-2">${n}</td><td class="num py-2 text-right font-bold">${f(peak)}</td><td class="num py-2 text-right">${f(now)}</td></tr>`).join('')}</tbody></table>
     <p class="mt-2 text-[12px] font-bold">${(()=>{const L=[['週の距離',now.kmw/peak.kmw],['走った日',now.nw/peak.nw],['速い練習',peak.hard?now.hard/peak.hard:1],['効率',peak.ef?now.ef/peak.ef:1]].map(([n,r])=>`${n} ${Math.round(Math.min(r,9.99)*100)}%`);return '当時と比べて今は：'+L.join('・');})()}</p>
     ${same?`<div class="mt-4 mb-1 font-bold">本番まで あと${days}日 の時点で比べる</div>
-    <div class="mb-2 text-[12px] leading-relaxed text-muted">当時の${sameD.slice(0,4)}年${+sameD.slice(5,7)}月${+sameD.slice(8)}日は、バレンタインまで あと${days}日。今日（篠山まで あと${days}日）と同じ位置です。毎日1日ずつ進みます。</div>
+    <div class="mb-2 text-[12px] leading-relaxed text-muted">当時の${sameD.slice(0,4)}年${+sameD.slice(5,7)}月${+sameD.slice(8)}日は、バレンタインまで あと${days}日。今日（篠山まで あと${days}日）と同じ位置です。毎日1日ずつ進みます。${sameCov<70?`<br><b class="text-fg">当時の記録は${md(firstD).replace(/（.）/,'')}（${firstD.slice(0,4)}年）からしかないため、当時の数字は${sameCov}日分の平均です${sameCov<21?'（まだ参考程度。日がたつほど正確になります）':''}。</b>`:''}</div>
     <table class="w-full"><thead><tr class="text-[11px] text-muted"><th class="py-1.5 text-left">その日までの10週の平均</th><th class="py-1.5 text-right">当時 あと${days}日</th><th class="py-1.5 text-right">今 あと${days}日</th></tr></thead><tbody>
     ${[['週の距離',x=>km1(x.kmw)+'km'],['走った日（週）',x=>x.nw.toFixed(1)+'日'],['5分/kmより速い練習（週）',x=>x.hard.toFixed(1)+'回'],['効率（心拍1回で進む距離）',x=>x.ef?x.ef.toFixed(2)+'m':'—'],['10km以上で一番速い',x=>x.b10?paceStr(pace(x.b10))+'/km':'—']].map(([n,f])=>`<tr class="border-t border-line"><td class="py-2">${n}</td><td class="num py-2 text-right font-bold">${f(same)}</td><td class="num py-2 text-right">${f(now)}</td></tr>`).join('')}</tbody></table>
     <p class="mt-2 text-[12px] leading-relaxed">${(()=>{const up=(a,b,f)=>a&&b?`${f(a)}→${f(b)}`:'—';const L=[];
