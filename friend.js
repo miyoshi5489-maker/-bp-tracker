@@ -93,7 +93,7 @@ function renderAcc(){const A=ACC,t=today();const R=A.runs.slice().sort((a,b)=>a.
     return `<div class="card p-4 text-[12.5px]"><div class="flex items-baseline justify-between"><b class="text-[14px]">${esc(p.name)}</b><span style="color:${TSTATUS.TS[S.key].c}">● ${TSTATUS.TS[S.key].jp}</span></div><div class="mt-1 grid grid-cols-3 gap-2 text-center"><div><div class="text-[10.5px] text-muted">フルの予想</div><div class="num font-bold">${pr.pro?FMTT(pr.pro):'—'}</div></div><div><div class="text-[10.5px] text-muted">直近7日</div><div class="num font-bold">${km1(w7)}km</div></div><div><div class="text-[10.5px] text-muted">目標</div><div class="num font-bold">${esc(p.goal||'—')}</div></div></div></div>`;}).join('')}`:''}
   <div data-rsfixed="1" class="text-[11px] leading-relaxed text-muted">自分のGarminから、毎時23分ごろに自動で取り込みます。睡眠・安静時心拍・HRVは自分だけに出て、仲間には走りの記録だけが見えます。</div>`;
   /* 12/17 洋平さん「友だちのページにも、たたむ・並べかえを」：見出しごとに欄にまとめて、洋平さんの画面と同じ rsFold／rsOrder を使う（覚える場所は fr〜） */
-  frWrap($('fp'));window.RS_KEY='fr';window.RS_HOST='#fr-tools';if(window.rsFold){rsFold($('fp'));rsOrder($('fp'));}}
+  frWrap($('fp'));window.RS_KEY='fr';window.RS_HOST='#fr-tools';if(window.rsFold){window.rsFold($('fp'));window.rsOrder($('fp'));}}
 async function startAccount(){try{$('fp').innerHTML='<div class="card p-4 text-[13px] text-muted">読み込み中…</div>';await loadAcc();if(ACC.uid===AUTH.OWNER){location.replace('/index.html');return;}renderAcc();}
   catch(e){$('fp').innerHTML=`<div class="card p-4 text-[13px]">${esc(e.message||'開けませんでした')}</div>`;}}
 window.AFTER_LOGIN=()=>startAccount();

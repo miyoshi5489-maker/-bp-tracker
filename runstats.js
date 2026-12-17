@@ -370,4 +370,6 @@ function gsNext(){const n=new Date();const m=n.getMinutes();const t=new Date(n.g
 function gsMsg(m){GS.msg=m;const e=$('gs-msg');if(e)e.textContent=m;}
 // ページを開いた時：前の取り込みから20分以上たっていたら、自動で今すぐ取り込む（鍵がある時だけ）
 function gsAuto(){if(!gsTok()||GS.busy)return;let last=0;try{last=+localStorage.getItem(GS_LAST)||0;}catch{}if(Date.now()-last>20*60*1000)gsRun(false);}
+/* 12/17 友だちのページ（friend.js）からも使う */
+window.rsFold=rsFold;window.rsOrder=rsOrder;
 })();
