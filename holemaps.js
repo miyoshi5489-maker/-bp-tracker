@@ -318,6 +318,7 @@ function elevW(t){return [...t].reduce((s,ch)=>s+(/[\x00-\x7f]/.test(ch)?2.7:4.4
 function elevSvg(key,n,T0,pts,P,W,u,out,hzs){const it=elevItems(key,n,T0,pts,P);if(!it.length)return '';u=u||1;let v='';
   /* 12/18：バンカーの札（hzs＝hzSvgの文字列）と重ならない高さ・側を探す */
   const busy=[];if(hzs)for(const m of String(hzs).matchAll(/<rect x="([-\d.e]+)" y="([-\d.e]+)" width="([\d.e]+)" height="([\d.e]+)"/g))busy.push([+m[1],+m[2],+m[3],+m[4]]);
+  let side=null;if(out&&typeof hzBaseItems==='function'){try{const B=hzBaseItems(key,n,0).items||[];const l=B.filter(o=>o.h&&o.h.cx<W/2).length,r=B.length-l;side=l<r?-1:r<l?1:null;}catch(e){}}
   const hit=(x,y,w,h)=>busy.some(b=>x<b[0]+b[2]+u&&x+w+u>b[0]&&y<b[1]+b[3]+u&&y+h+u>b[1]);
   it.forEach(o=>{const up=o.e>0,C=up?'#1565c0':'#0277bd';const [mx,my]=o.m;const R=3.2*u;
     const txt=`${up?'打ち上げ':'打ち下ろし'}${Math.abs(o.e)}y`,sub=`${o.k}打目${o.k>1?'から':''}`;
