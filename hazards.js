@@ -41,8 +41,18 @@ function hzLoad(key,n){
   const IL=(ILLUS[key]||[]).find(v=>v.holes[n]);if(!IL)return Promise.resolve(null);
   const url=IL.base+IL.ext(n);
   return fetch(url,{mode:'cors'}).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ng;im.src=URL.createObjectURL(b);}))
-    .then(im=>{const res=hzDetect(im,IL.holes[n]);HZ_CACHE[ck]=res;try{localStorage.setItem(ck,JSON.stringify(res));}catch(_){}return res;}).catch(()=>{HZ_CACHE[ck]=[];return [];});
+    .then(im=>{const res=hzDetect(im,IL.holes[n]);HZ_CACHE[ck]=res;try{localStorage.setItem(ck,JSON.stringify(res));}catch(_){}return res;}).catch(()=>{const syn=hzSynth(key,n);HZ_CACHE[ck]=syn;return syn;});
 }
+/* 12/18 吉川ロイヤル：公式の図はほかのサイトから読めない（CORS）ので、図から自動で測れない。
+   その時は HOLE_MAPS のバンカー・池（衛星写真・公式の図から付けた位置）を図のルートの上に置いて、同じ形のラベルを出す */
+function hzSynth(key,n){const IL=(ILLUS[key]||[]).find(v=>v.holes[n]);const m=(typeof HOLE_MAPS!=='undefined'&&HOLE_MAPS[key]||{})[n];if(!IL||!m||!m.c)return [];
+  const hi=IL.holes[n],r=hi.r,s=hi.s;const c=m.c;const gp0=c[c.length-1];let gl=0;for(let i=1;i<c.length;i++)gl+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);gl=Math.round(gl);
+  const at=d=>{let acc=0;for(let i=1;i<r.length;i++){const ax=r[i-1][0],ay=r[i-1][1],bx=r[i][0],by=r[i][1];const L=Math.hypot(bx-ax,by-ay);const last=i===r.length-1;
+    if(d<=acc+L||last){const t=Math.max(i===1?-1e9:0,d-acc);const ux=(bx-ax)/L,uy=(by-ay)/L;return [ax+ux*t,ay+uy*t,ux,uy];}acc+=L;}return [r[0][0],r[0][1],0,-1];};
+  return (m.hz||[]).filter(h=>(h.t==='b'||h.t==='w')&&h.y!=null).map(h=>{const e=h.t==='w'?(h.ry||10):(h.ry||6);
+    const lat=(h.x||0)-(typeof alongPt==='function'?alongPt(c,h.y)[0]:0);const [qx,qy,ux,uy]=at(h.y*s);
+    const g=!!h.nd||h.y>=gl-28;return {t:h.t,f:Math.round(h.y-e),c:Math.round(h.y+e),x:Math.round(lat),g,gl,ge:Math.round(Math.hypot((h.x||0)-gp0[0],h.y-gp0[1])),gp:h.y<gl-4?'手前':h.y>gl+4?'奥':'横',
+      cx:Math.round(qx+lat*s*(-uy)),cy:Math.round(qy+lat*s*ux),hw:Math.max(3,Math.round((h.t==='w'?(h.rx||8):6)*s))};}).sort((a,b)=>a.f-b.f);}
 function hzLoadAll(key,holes){return Promise.all(holes.map(n=>hzLoad(key,n)));}
 // 表示用の文：ティーから（ティーの位置のずれ dt を引く）
 function hzSide(x){return x>8?'右':x<-8?'左':'中央';}
