@@ -304,8 +304,8 @@ function illusView(I,hi,m,opt){m=tmAdjust(m);const L=(opt&&opt.L)||1;const DT=(o
   if(HM&&HM.tap){const q=HM.tap;const ft=Math.round(Math.hypot(q[0]-T0[0],q[1]-T0[1])/s),tp=Math.round(Math.hypot(P[0]-q[0],P[1]-q[1])/s);const bx=q[0]<I.w/2?q[0]+5:q[0]-5-50;
     v+=`<line x1="${T0[0]}" y1="${T0[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#1565c0" stroke-width=".7"/><line x1="${q[0]}" y1="${q[1]}" x2="${P[0]}" y2="${P[1]}" stroke="#1565c0" stroke-width=".7" stroke-dasharray="1.5 1"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#1565c0" stroke="#fff" stroke-width=".8"/>`;
     v+=`<g transform="${SC(q[0],q[1])}"><rect x="${bx}" y="${q[1]-7}" width="50" height="14" rx="2" fill="#1565c0"/><text x="${bx+2.5}" y="${q[1]-1.2}" font-size="5.2" font-weight="bold" fill="#fff">ティーから ${ft}y</text><text x="${bx+2.5}" y="${q[1]+5}" font-size="5.2" font-weight="bold" fill="#fff">ピンまで ${tp}y</text></g>`;}
-  if(opt&&opt.hz&&typeof hzSvg==='function')v+=hzSvg(opt.hz.key,opt.hz.n,DT,L*1.25,null,I.w,'out',IH);
-  if(opt&&opt.hz)v+=elevSvg(opt.hz.key,opt.hz.n,T0,pts,P,I.w,L*1.25,true);
+  let HZS='';if(opt&&opt.hz&&typeof hzSvg==='function'){HZS=hzSvg(opt.hz.key,opt.hz.n,DT,L*1.25,null,I.w,'out',IH);v+=HZS;}
+  if(opt&&opt.hz)v+=elevSvg(opt.hz.key,opt.hz.n,T0,pts,P,I.w,L*1.25,true,HZS);
   return v+'</svg>';
 }
 /* 12/18 洋平さん「公式の図の“打ち上げ20Y”のように、矢印付きで分かりやすく」：HOLE_ELEV（gpsElev）の打ち上げ・打ち下ろしを、
@@ -315,13 +315,17 @@ function elevItems(key,n,T0,pts,P){if(typeof gpsElev!=='function')return [];cons
   return it;}
 function elevUnits(key,n){if(typeof gpsElev!=='function')return 0;let m=0;for(let k=1;k<=3;k++){const e=gpsElev(key,n,k);if(e)m=Math.max(m,elevW((e>0?'打ち上げ':'打ち下ろし')+Math.abs(e)+'y')+4);}return m;}
 function elevW(t){return [...t].reduce((s,ch)=>s+(/[\x00-\x7f]/.test(ch)?2.7:4.4),0)+11.5;}
-function elevSvg(key,n,T0,pts,P,W,u,out){const it=elevItems(key,n,T0,pts,P);if(!it.length)return '';u=u||1;let v='';
-  let side=null;if(out&&typeof hzBaseItems==='function'){try{const B=hzBaseItems(key,n,0).items||[];const l=B.filter(o=>o.h&&o.h.cx<W/2).length,r=B.length-l;side=l<r?-1:r<l?1:null;}catch(e){}}
+function elevSvg(key,n,T0,pts,P,W,u,out,hzs){const it=elevItems(key,n,T0,pts,P);if(!it.length)return '';u=u||1;let v='';
+  /* 12/18：バンカーの札（hzs＝hzSvgの文字列）と重ならない高さ・側を探す */
+  const busy=[];if(hzs)for(const m of String(hzs).matchAll(/<rect x="([-\d.e]+)" y="([-\d.e]+)" width="([\d.e]+)" height="([\d.e]+)"/g))busy.push([+m[1],+m[2],+m[3],+m[4]]);
+  const hit=(x,y,w,h)=>busy.some(b=>x<b[0]+b[2]+u&&x+w+u>b[0]&&y<b[1]+b[3]+u&&y+h+u>b[1]);
   it.forEach(o=>{const up=o.e>0,C=up?'#1565c0':'#0277bd';const [mx,my]=o.m;const R=3.2*u;
     const txt=`${up?'打ち上げ':'打ち下ろし'}${Math.abs(o.e)}y`,sub=`${o.k}打目${o.k>1?'から':''}`;
     const w=elevW(txt)*u,h=13*u;const sd=side||(mx<W/2?-1:1);
-    const x=out?(sd<0?-w-4*u:W+4*u):(sd<0?Math.max(1,mx-R-w-6*u):Math.min(W-w-1,mx+R+6*u)),y=my-h/2;const ex=sd<0?x+w:x;
-    v+=`<g><line x1="${ex}" y1="${my}" x2="${mx+(sd<0?-R:R)}" y2="${my}" stroke="${C}" stroke-width="${.5*u}" stroke-dasharray="${1.4*u} ${u}" opacity=".8"/>`
+    const px=s2=>out?(s2<0?-w-4*u:W+4*u):(s2<0?Math.max(1,mx-R-w-6*u):Math.min(W-w-1,mx+R+6*u));let best=null;
+    for(const s2 of [sd,-sd])for(let k=0;k<40;k++){const dy=(k%2?1:-1)*Math.ceil(k/2)*2*u;const yy=my-h/2+dy;if(!hit(px(s2),yy,w,h)){if(!best||Math.abs(dy)<best[2]-4*u)best=[s2,yy,Math.abs(dy)];break;}}
+    if(!best)best=[sd,my-h/2,0];const x=px(best[0]),y=best[1];const sdd=best[0];busy.push([x,y,w,h]);const ex=sdd<0?x+w:x;const ly=y+h/2;
+    v+=`<g><line x1="${ex}" y1="${ly}" x2="${mx+(sdd<0?-R:R)}" y2="${my}" stroke="${C}" stroke-width="${.5*u}" stroke-dasharray="${1.4*u} ${u}" opacity=".8"/>`
      +`<circle cx="${mx}" cy="${my}" r="${R}" fill="${C}" stroke="#fff" stroke-width="${.6*u}"/><path d="${up?`M${mx} ${my-1.9*u} l${1.7*u} ${2.6*u} h${-3.4*u}z`:`M${mx} ${my+1.9*u} l${1.7*u} ${-2.6*u} h${-3.4*u}z`}" fill="#fff"/>`
      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${2*u}" fill="#e3f2fd" stroke="${C}" stroke-width="${.6*u}"/>`
      +`<path d="${up?`M${x+4.5*u} ${y+2.2*u} l${2.4*u} ${3.4*u} h${-4.8*u}z`:`M${x+4.5*u} ${y+5.6*u} l${2.4*u} ${-3.4*u} h${-4.8*u}z`}" fill="${C}"/>`

@@ -49,8 +49,8 @@ function ybSvg(I,hi,m,o){
     const kmax=lu>0?gut/(lu*(figW/I.w)):1e9;
     KU=Math.max(K*.5,Math.min(K*.95,kmax));
   }
-  if(o.hzk&&typeof hzSvg==='function')v+=`<g class="hzi">${hzSvg(o.hzk,o.n,DT,KU,null,I.w)}</g><g class="hzo">${hzSvg(o.hzk,o.n,DT,KU,null,I.w,'out',IH)}</g>`;
-  if(o.hzk&&typeof elevSvg==='function')v+=`<g class="hzi">${elevSvg(o.hzk,o.n,T0,pts,P,I.w,K*.5)}</g><g class="hzo">${elevSvg(o.hzk,o.n,T0,pts,P,I.w,KU,true)}</g>`; /* 12/18 打ち上げ・打ち下ろしの矢印 */
+  let HI='',HO='';if(o.hzk&&typeof hzSvg==='function'){HI=hzSvg(o.hzk,o.n,DT,KU,null,I.w);HO=hzSvg(o.hzk,o.n,DT,KU,null,I.w,'out',IH);v+=`<g class="hzi">${HI}</g><g class="hzo">${HO}</g>`;}
+  if(o.hzk&&typeof elevSvg==='function')v+=`<g class="hzi">${elevSvg(o.hzk,o.n,T0,pts,P,I.w,K*.5,false,HI)}</g><g class="hzo">${elevSvg(o.hzk,o.n,T0,pts,P,I.w,KU,true,HO)}</g>`; /* 12/18 打ち上げ・打ち下ろしの矢印 */
   pts.forEach((q,i)=>{v+=`<circle cx="${q[0]}" cy="${q[1]}" r="${1.9*K}" fill="#ffd54a" stroke="#e65100" stroke-width="${.35*K}"/><text x="${q[0]}" y="${q[1]+.9*K}" font-size="${2.6*K}" font-weight="bold" fill="#111" text-anchor="middle">${i+1}</text>`;});
   return v+'</svg>';
 }
