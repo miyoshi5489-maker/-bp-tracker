@@ -245,20 +245,23 @@ const weekAt=(w,R)=>{const st=sub330Status(R);const o=st.on&&w.mon>=st.from&&SUB
 const runWeeks=R=>RUN_WEEKS.map(w=>weekAt(w,R));
 const runWeek=(s,R)=>{const w=RUN_WEEKS.find(w=>w.mon===mondayOf(s));return w?weekAt(w,R):null;}; /* 12/15 評価：差し替えだけ window.RUN_RECS を見ていた */
 const weekText=w=>{const P=paceAt(w.mon);return w.key.map(k=>`${k[0]} ${k[1]}（${k[2](P)}）`).join('／')+'／'+w.easy+`（${P.easy}）`;};
+/* 12/17 洋平さん：親知らずの抜歯（下の歯・切開あり）で「2〜3日は激しい運動をしない」と言われた。
+   この日はランも筋トレも置かない（週のメニューの組み直し・達成率の判定でも外す）。12/20はEXTRA_RUNの様子見ジョグだけ */
+const REST_PIN={'2026-12-18':'抜歯のあと（2〜3日は激しい運動なし）','2026-12-19':'抜歯のあと（2〜3日は激しい運動なし）','2026-12-20':'抜歯のあと3日目（様子見のジョグだけ）'};
 function planFor0(s){const p=planDay(s);const w=runWeek(s);if(!w||s===RACE||!p.phase)return p;
-  const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label)));
+  const items=p.items.filter(i=>i.kind!=='run'&&!(i.kind==='off'&&/走らない|OFF/.test(i.label))&&!(REST_PIN[s]&&/gym|genie|goltore|pilates/.test(i.kind)));
   // 靴（12/1 洋平さん：ペースが速い練習はズームフライ6）。最初の2週は慣らし（Tenforde医師：短いテンポ走から長い距離へ少しずつ）
   const shoe=shoeNote(w);
   const sc=weekSchedule(w.mon,window.RUN_RECS||[],today());const dd=sc&&sc.days.find(x=>x.d===s);
   if(dd&&dd.plan.length)dd.plan.forEach(r=>items.push(it('run',r.name,{km:r.km,detail:r.detail,extra:'👟 '+r.shoe+(r.cut?'（今週は量を調整）':'')})));
-  else if(dd&&!dd.done.length)items.push(it('off','ランはお休み',{detail:dd.blocked?'ゴルフの日・前日':'今週のメニューはほかの日'}));
+  else if(dd&&!dd.done.length)items.push(it('off','ランはお休み',{detail:REST_PIN[s]?REST_PIN[s]+'。筋トレ・ジムもお休み。歩く・ほぐし・パターはOK':dd.blocked?'ゴルフの日・前日':'今週のメニューはほかの日'}));
   return {...p,items};}
 
 
 // 12/13 洋平さん：しゃがむ検査（腕を上げて深くしゃがむ）が引っかかった→前傾が起きる・骨盤が前に出る対策として毎日6分（TPI・FMS）。特別な日も含めて毎日出す
 function planFor(s){const r=planFor0(s);if(s<'2026-12-13'||s===RACE)return r;const H=[(s>='2026-12-15'?it('mob','家でスイング作り（17分）',{detail:'【はじめに 30秒】棒を頭上に持って立ち、腕が耳の横まで来るかを鏡で見る（最後にもう一度見て比べる）\n【① ほぐす 3分】\n①フォームローラーを背中の上（肩甲骨の間〜下）に横に置き、ゆっくり転がす 60秒\n②横向きで脇の下（広背筋）にローラーを当てて転がす 左右45秒\n【② 動かす 5分】\n③胸の背骨を反らす：ローラーを肩甲骨の下に置いて仰向けになり、両手を頭の後ろか上にのばす。肋骨を締めたまま胸を広げて戻す 5回×3か所（少しずつ上へ）\n④広背筋：四つ這いから手を前にすべらせ、お尻をかかとへ引く 30秒×2（ひじを椅子に乗せてもよい）\n⑤オープンブック：横向きで両ひざを曲げ、上の腕を大きく後ろへ開く 左右8回\n【③ 目覚めさせる 3分】\n⑥うつ伏せで腕をY字・T字に。親指を天井へ向け、肩甲骨を下げて寄せて持ち上げる 各10回\n⑦壁に背中・頭・お尻をつけ、ひじと手の甲を壁につけたまま腕を上げ下げ 10回（腰を反らさない）\n【④ つなげる 3分】\n⑧柱につかまって深くしゃがむ 30秒×2（かかとをつけて・胸を張る）\n⑨棒を頭上に持ち、ゆっくりしゃがむ 5回（下で2秒止まる。前に倒れる時は壁の前で）\n【⑤ スイング 1分】\n⑩壁ドリル：お尻を壁につけて構え、腕は胸の前で組む。右のお尻→左のお尻を壁につけて回す 10回\n【⑥ テンポ 2分】\n⑪逆さ素振り：ドライバーを逆さに持ち（ヘッドの近くを握る）、ヒュンと鳴る位置を聞く 10回。ボールより左（先）で鳴ればOK、右（手前）で鳴るのはヘッドを早く放している。握りはやわらかく、息を吐きながら上げる（佐伯三貴プロ）。振り上げはゆっくりにしない。下ろしてから振り抜くまでを「1」で\n※外か天井の高い所で。家の中ではやわらかい素振り棒でもよい',extra:'ほぐす→動かす→目覚めさせる→つなげる→スイングの順（NASM・TPIのやり方）。週3〜4回以上・4〜7週が目安。2週ごとに体のチェックの写真を撮り直す',vids:[['① 背中の上を転がす','wHGciG8uUL4',11],['② 脇の下（広背筋）を転がす','abUi5p02-7I',40],['③ 胸の背骨を反らす（伊勢崎スポーツ整形外科）','kTUZ1sTFH8o',0],['④ 広背筋を伸ばす','CKgXWE-5GXM',9],['⑤ オープンブック','YCIjmJkHOmo',8],['⑥ うつ伏せY・T','3OU6nUVI-P4',5],['⑦ 壁で腕の上げ下げ','y5MKGwAk32o',10],['⑧ しゃがめるようになる','FkqIvm3u9iA',210],['⑨ 棒を頭上にしゃがむ','dCJ2wsEYF8Q',9],['⑩ 壁ドリル（諸見里しのぶ）','_dxeWHfElas',47],['⑪ 逆さ素振りで音の位置（佐伯三貴プロ）','1dLGJkBAZ90',317]]}):it('mob','しゃがみの可動域（6分）',{detail:'①足首：壁から足先10cm、かかとをつけたまま、ひざを壁に当てる 左右30秒×2（届かなければ足を近づける。10cmで届くのが目安）\n②90/90：座って両ひざを90°に曲げ、ひざを左右にパタンと倒す 10往復（背すじは立てたまま）\n③深くしゃがんで止まる：柱かドアの枠につかまり、かかとを床につけたまま30秒×3（胸を張る・ひざはつま先の向き）',extra:'2週ごとに腕を上げてしゃがむ検査をやり直す。打つ前のウォームアップにも'}))];if(s>='2026-12-15'&&s<='2027-02-22')H.push(homeGolf(s));if(EXTRA_RUN[s])H.unshift(it('run',EXTRA_RUN[s][0],{km:EXTRA_RUN[s][1],detail:EXTRA_RUN[s][2]}));return {...r,items:[...(r.items||[]),...H]};}
 /* 12/16 洋平さん「夜また1.5kmだけスロージョギング入れる」：洋平さんが足した日の追加ラン */
-const EXTRA_RUN={'2026-12-16':['夜のスロージョグ（追加）',1.5,"1.5kmだけ、話せるくらいのゆっくり（7'00\"/km より遅くてOK）。明日の10km本気走の前なので、速くしない・流しも入れない。ピッチ172以上で"]};
+const EXTRA_RUN={'2026-12-20':['様子見のゆっくりジョグ（できれば）',4,"出血・腫れ・ズキズキが落ち着いていたら、30分以内（4kmまで）・会話できるゆっくり（7'00\"/km より遅くてOK）・心拍140以下。血の味がする・ズキズキしたら歩いて中止。不安なら休みでOK（LSDは今週はなし）"],'2026-12-16':['夜のスロージョグ（追加）',1.5,"1.5kmだけ、話せるくらいのゆっくり（7'00\"/km より遅くてOK）。明日の10km本気走の前なので、速くしない・流しも入れない。ピッチ172以上で"]};
 function homeGolf(s){const w=new Date(s+'T00:00:00').getDay();const ph=s<='2026-12-28'?'第1期（〜12/28）：体を開く':s<='2027-01-25'?'第2期（〜1/25）：新しい動きを覚える':'第3期（〜2/22）：スイングに落とし込む';
 if(w===2||w===4||w===6)return it('chip','家でアプローチ（10分）',{detail:'用意：スポンジボールかやわらかい練習ボール、じゅうたんかマット、タオル1枚（家具・窓に向けて打たない）\n【① 構え 1分】足幅をせまく、左足に体重を6〜7割。ボールは真ん中、手元は左ももの前。最後まで左足に乗ったまま\n【② タオルドリル 4分】ボールの8〜10cm後ろにタオルを置き、タオルに触れずにボールだけ打つ 10球×2。何球触れずに打てたか数える（触れる＝体重が右に残る・すくい打ち）\n【③ 前傾のまま背中で回す 3分】左ひざを動かさず、構えた前傾の角度のまま胸と背中で回して打つ。手首で上げようとしない（ボールはクラブのロフトが上げる）\n【④ 1y・3y・5y 打ち分け 2分】いちばん小さい振り（1y）から。ゆるまずに振り幅だけで距離を変える',extra:ph+'。目安：タオル 10球中7（12/28）→8（1/25）',vids:[['①② 左足体重でトップを防ぐ（宮下芳雄プロ）','E1437wg-d0k',60],['③ ザックリ・トップしないアプローチ（河本結プロ）','2dCbQdufkHI',52],['④ スポンジボールで1ヤードから（マーク金井）','ac36QOfF_0U',172]]});
 return it('putt','家でパター（10分）',{detail:'用意：パター、ボール3〜5個、ティー2本（ペンでもよい）、じゅうたんかパターマット\n【① 芯で打つ 3分】ボールの5cm後ろにティー（ペン）を置き、触れないように打つ 10球。ヘッドが少し上がりながら当たり、上下の芯に当たる\n【② 1mをティーに当てる 4分】1m先にティーを立てて当てる。強さは当たって10〜15cm先で止まるくらい（ジャストタッチ）。10球×2、何球当たったか数える\n【③ 毎回ちがう距離 3分】50cm→2m→1m…と、同じ距離を2回続けて打たない。止まった所から次を打つ 10球。目標の30cm以内に何球止まったか数える',extra:ph+'。目安：② 10球中7（12/28）→8（1/25）',vids:[['① 芯で打つ（ティーを後ろに・MIURA CLUB）','JpSybluXawI',85],['② 1mをティーに当てる（南秀樹プロ）','NfbfSHR8p_Q',67],['③ 毎回ちがう距離で打つ（マーク金井）','B8RklFU3NuI',165]]});}
@@ -295,7 +298,9 @@ function weekAdjust(mon,R,t){
   const prevTarget=prevSc?prevSc.target:weekTarget(pm,R);const pR=runsIn(R,pm,pe);let done=sumKm(pR);
   if(live)done+=prevSc.days.filter(d=>d.d>=t&&!(d.d===t&&d.done.length)).reduce((a,d)=>a+d.plan.reduce((b,p)=>b+p.km,0),0);
   let target=base;const comp=prevTarget?done/prevTarget:1;const lab=live?'今週の見込み（残りを予定どおり走った場合）':'先週の達成率';
-  if(runWeek(pm,R)&&prevTarget){
+  const excused=Object.keys(REST_PIN).some(d=>d>=pm&&d<=pe);
+  if(excused&&comp<0.9)notes.push(`${lab} ${Math.round(comp*100)}%（抜歯でお休みした週なので、達成率では減らさない）`);
+  else if(runWeek(pm,R)&&prevTarget){
     if(comp>=0.9)notes.push(`${lab} ${Math.round(comp*100)}%（${km1(done)} / ${Math.round(prevTarget)}km）→ 90%以上で順調。予定どおり`);
     else if(comp>=0.75){target=Math.min(base,prevTarget);notes.push(`${lab} ${Math.round(comp*100)}% → 75〜90%なので、先週と同じ量（${Math.round(target)}km）で足固め`);}
     else{target=Math.min(base,Math.round(Math.max(done*1.1,prevTarget*0.85)));notes.push(`${lab} ${Math.round(comp*100)}% → 75%未満なので、実績の1.1倍（${Math.round(target)}km）まで戻す`);}}
@@ -364,7 +369,7 @@ function weekSchedule(mon,R,t){
   const P=paceAt(mon,R);const days=[...Array(7)].map((_,i)=>addDays(mon,i)); /* 12/15 評価：ペースだけグローバルを見ていた */
   const keys=w.key.map(keyInfo).map(k=>sizeKey(k,adj,P));
   const target=adj.target;
-  const blocked=d=>{const p=planDay(d);return d===RACE||d===addDays(RACE,-1)||p.items.some(i=>i.kind==='event'||i.kind==='prep');}; // 12/14 評価：本番の前日にもランを置かない
+  const blocked=d=>{const p=planDay(d);return !!REST_PIN[d]||d===RACE||d===addDays(RACE,-1)||p.items.some(i=>i.kind==='event'||i.kind==='prep');}; // 12/14 評価：本番の前日にもランを置かない
   const di=d=>days.indexOf(d);
   // 理想の日：関門→木、ロング→関門がある週は日・ない週は木、そのほかのポイント→空いている日（日→土）
   const hasGate=keys.some(k=>k.type==='gate');

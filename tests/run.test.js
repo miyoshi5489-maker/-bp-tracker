@@ -66,7 +66,9 @@ t('3本に分けて記録した本気走を数える',()=>{
   assert.ok(sc.keys.find(k=>k.type==='gate').done,'3本に分けた本気走を「やった」と数えていない');
   assert.ok(!sc.days.flatMap(d=>d.plan.map(p=>p.name)).some(x=>/本気走/.test(x)),'走ったのに本気走が別の日に残っている');
   const d18=sc.days.find(d=>d.d==='2026-12-18');
-  assert.ok(d18.plan.some(p=>/リカバリー/.test(p.name)),'本気走の翌日（12/18）にリカバリージョグが入っていない：'+JSON.stringify(d18.plan.map(p=>p.name)));
+  /* 12/17 洋平さん：抜歯で12/18〜20は激しい運動なし（plan.js の REST_PIN）。翌日のリカバリーは⑱の1〜2月で見張る */
+  assert.ok(d18.blocked&&!d18.plan.length,'抜歯のあとの12/18にランが入っている：'+JSON.stringify(d18.plan.map(p=>p.name)));
+  assert.ok(!sc.days.filter(d=>d.d>='2026-12-18').some(d=>d.plan.length),'抜歯のあとの12/18〜20にランが入っている');
 });
 
 // ⑱ 12/17 精度：メニューどおりに走ったら週の目標に届く（前は1/11週が48.5/52km・2/1週が42/46km。アップ・ダウンをイージー1回に数えて残りが消えた分も）
@@ -112,9 +114,9 @@ t('週のメニューの数字（全部の週）',()=>{
   P.RUN_WEEKS.forEach(w=>{const sc=P.weekSchedule(w.mon,[],w.mon);
     assert.ok(sc,w.mon+' の週が作れない');
     sc.keys.forEach(k=>{if(!(k.km>0))bad.push(`${w.mon} ${k.name} の km が読めない`);});
-    if(sc.dropped.length)bad.push(`${w.mon} 入る日がなくて見送り：${sc.dropped.map(k=>k.name)}`);
+    if(sc.dropped.length&&w.mon!=='2026-12-14')bad.push(`${w.mon} 入る日がなくて見送り：${sc.dropped.map(k=>k.name)}`);
     const tot=sc.days.reduce((a,d)=>a+d.plan.reduce((b,p)=>b+(p.km||0),0),0);
-    const normal=w.mon>='2026-12-14'&&w.mon!==P.util.mondayOf(P.RACE); // 過ぎた週とレース週は形が特別
+    const normal=w.mon>='2026-12-21'&&w.mon!==P.util.mondayOf(P.RACE); /* 過ぎた週・抜歯でお休みした12/14週・レース週は形が特別 */
     if(normal&&Math.abs(tot-sc.target)>sc.target*0.12)bad.push(`${w.mon} 日ごとの合計 ${Math.round(tot)}km が目標 ${sc.target}km と合わない`);
     sc.days.forEach(d=>d.plan.forEach(p=>{if(p.shoe!==P.shoeOf(p.name))bad.push(`${w.mon} ${p.name} の靴が shoeOf と違う（${p.shoe}／${P.shoeOf(p.name)}）`);
       if(/<[a-z/]/i.test(String(p.detail||'')))bad.push(`${w.mon} ${p.name} の文にタグが入っている（そのまま文字で出る）`);}));
