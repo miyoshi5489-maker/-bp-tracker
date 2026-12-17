@@ -292,7 +292,8 @@ function rsOrder(root){if(!root||!root.querySelectorAll)return;let ord=[];try{or
 function rsSortUI(root){root.querySelectorAll('.rs-mv').forEach(x=>x.remove());const on=!!window.RS_SORT;
   const sb=root.querySelector('.rs-sortbtn');if(sb){sb.textContent=on?'✓ 並べかえ終わり':'↕ 並べかえ';sb.style.background=on?'var(--accent)':'';sb.style.color=on?'var(--surface)':'';}
   if(!on)return;const units=rsUnits(root);
-  units.forEach(u=>{let head=u.h;while(head.parentElement!==u.sec)head=head.parentElement;[...u.sec.children].forEach(x=>{if(x!==head)x.style.display='none';});
+  units.forEach(u=>{if(u.h.parentElement===u.sec){/* 見出しが欄の直下だと ≡ が別の行になるので、横に並べる箱で包む */const w=document.createElement('div');w.style.cssText='display:flex;align-items:center';u.sec.insertBefore(w,u.h);w.appendChild(u.h);}
+    let head=u.h;while(head.parentElement!==u.sec)head=head.parentElement;[...u.sec.children].forEach(x=>{if(x!==head)x.style.display='none';});
     const g=document.createElement('span');g.className='rs-mv rs-grip';g.textContent='≡';g.setAttribute('aria-label','つかんで動かす');g.dataset.noswipe='1';
     g.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-right:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;color:var(--fg);touch-action:none;cursor:grab;vertical-align:middle;user-select:none;-webkit-user-select:none';
     g.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
