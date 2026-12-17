@@ -41,7 +41,7 @@ function hzLoad(key,n){
   const IL=(ILLUS[key]||[]).find(v=>v.holes[n]);if(!IL)return Promise.resolve(null);
   const url=IL.base+IL.ext(n);
   return fetch(url,{mode:'cors'}).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ng;im.src=URL.createObjectURL(b);}))
-    .then(im=>{const res=hzDetect(im,IL.holes[n]);HZ_CACHE[ck]=res;try{localStorage.setItem(ck,JSON.stringify(res));}catch(_){}return res;}).catch(()=>{const syn=hzSynth(key,n);HZ_CACHE[ck]=syn;return syn;});
+    .then(im=>{let res=hzDetect(im,IL.holes[n]);if(!res.length)res=hzSynth(key,n); /* 12/18 図の色で見つからない時（吉川5番）は出典の位置で */HZ_CACHE[ck]=res;try{localStorage.setItem(ck,JSON.stringify(res));}catch(_){}return res;}).catch(()=>{const syn=hzSynth(key,n);HZ_CACHE[ck]=syn;return syn;});
 }
 /* 12/18 吉川ロイヤル：公式の図はほかのサイトから読めない（CORS）ので、図から自動で測れない。
    その時は HOLE_MAPS のバンカー・池（衛星写真・公式の図から付けた位置）を図のルートの上に置いて、同じ形のラベルを出す */
