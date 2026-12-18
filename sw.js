@@ -1,5 +1,5 @@
 // ネット優先（新しい版をすぐ反映）＋オフライン時はキャッシュ
-const CACHE='yohei-training-v1593';
+const CACHE='yohei-training-v1594';
 const CORE=['./','./index.html','./app.js','./runstats.js','./tstatus.js','./rundetail.js','./runner.js','./body.js','./cond.js','./plan.js','./exercises.js','./theme.js','./actual.js','./voice.js','./study.js','./auth.js','./rounds.js','./holemaps.js','./hazards.js','./golfguide.js','./yardage.js','./gps.js','./d300.js','./resume.js','./clubs.js','./swing.js','./swingcard.js','./gmapdata.js','./gmap.js','./golfcourses.json','./golfhome.js','./app.css','./manifest.json','./icon-192.png','./apple-touch-icon.png','./favicon.svg','./favicon-32.png'];
 // 12/14 評価：addAll は1つでも取れないと全部あきらめるので、1つずつ入れる。
 //            古いキャッシュは、新しい方に大事なファイルがそろってから消す（版を上げた直後に圏外になっても真っ白にならない）
