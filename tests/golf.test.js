@@ -61,7 +61,7 @@ t('GPSの枠の番手の決め方（gpsClub）',()=>{
   assert.deepStrictEqual([...r(12,173,2)],['58°','刻む']);
   assert.deepStrictEqual([...r(18,334,2)],['3H','作戦']);   // 番手表より遠い
   assert.deepStrictEqual([...r(1,143,2)],['7I','表']);
-  assert.strictEqual(G(`gpsClub('arima',4,${H(4)},165,1,clubFor(165)).alt.c`),'5H');
+  assert.strictEqual(G(`gpsClub('arima',4,${H(4)},165,1,clubFor(165)).alt.c`),'6I'); /* 12/19の番手表：6I 152〜167y */
 });
 // ④c GPSの枠を実際に描く（12/14：コメントが行の続きを消して ReferenceError になった版を一度公開したので、描けることを機械で見る）
 t('GPSの枠が本当に描ける（1打目・2打目・手で固定）',()=>{
@@ -104,7 +104,8 @@ t('高低差：作戦の文と HOLE_ELEV が同じ数字',()=>{
 });
 // ⑥ 当日の行（作戦の文の番手）と番手表（clubFor）の食い違いが増えていない（12/14：7・10・18番の3つ（高低差込み）。表は「となりとのまん中で区切る」・文は「届く番手」）
 t('当日の行と番手表の番手の食い違いが増えていない',()=>{
-  const x=G("ROUND_BASE('2026-12-15')");const bad=[];
+  /* 12/19：終わった有馬ではなく、次のラウンド（ぜん 1/11）で見る。番手表が変わったら作戦の文も直す */
+  const x=G("ROUND_BASE('2027-01-11')");const bad=[];
   x.holes.forEach(h=>{const fin=G(`ybDayFinal(${JSON.stringify(h[6])})`);if(!fin)return;
     const auto=G(`(()=>{const x=ROUND_BASE('${x.date}'),h=x.holes.find(r=>r[0]===${h[0]});let m=HOLE_MAPS[x.mapKey][${h[0]}];
       const tc=teeCodeOf(x,h);if(tc&&h[1]>3&&m.t&&m.t[0])m={...m,t:[[m.t[0][0],m.t[0][1],tc,m.t[0][3]],...m.t.slice(1)]};
